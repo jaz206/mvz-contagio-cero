@@ -53,7 +53,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         title: t.missions.fleshSleeps.title,
         description: t.missions.fleshSleeps.description,
         objectives: t.missions.fleshSleeps.objectives,
-        location: { state: 'Nevada', coordinates: [-115.1398, 36.1699] },
+        location: { state: 'New Jersey', coordinates: [-74.4, 40.2] },
         threatLevel: 'MEDIA',
         type: 'STANDARD',
         alignment: 'BOTH',

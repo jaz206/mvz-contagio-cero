@@ -39,9 +39,9 @@ export const translations = {
         },
         factions: {
             magneto: { name: "Edén Roto (Magneto)" },
-            kingpin: { name: "Imperio de la Carne" },
+            kingpin: { name: "Imperio de la Carne (Kingpin)" },
             hulk: { name: "Tierras Baldías (Hulk)" },
-            doom: { name: "Doomsberg (Latveria)" },
+            doom: { name: "Doomsberg (Nueva Latveria)" },
             neutral: { name: "Zona Neutral" }
         },
         login: {
@@ -344,9 +344,9 @@ export const translations = {
         },
         factions: {
             magneto: { name: "Broken Eden (Magneto)" },
-            kingpin: { name: "Empire of Flesh" },
+            kingpin: { name: "Empire of Flesh (Kingpin)" },
             hulk: { name: "Hulk's Wasteland" },
-            doom: { name: "Doomsberg (Latveria)" },
+            doom: { name: "Doomsberg (New Latveria)" },
             neutral: { name: "Neutral Zone" }
         },
         login: {
