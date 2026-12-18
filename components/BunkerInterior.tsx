@@ -35,6 +35,9 @@ interface BunkerInteriorProps {
     onTransformHero?: (heroId: string, targetAlignment: 'ALIVE' | 'ZOMBIE') => void;
     onTickerUpdate?: (message: string) => void;
     omegaCylinders?: number;
+    totalVialsFound?: number;
+    permanentlyZombifiedAliases?: string[];
+    onMarkHeroFallen?: (heroId: string) => void;
     onSearchAllies?: () => void;
     ownedExpansions: Set<string>;
 }
@@ -208,7 +211,7 @@ const BiometricMonitor = ({ alignment, compact = false }: { alignment: 'ALIVE' |
 };
 
 export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
-    heroes, missions, completedMissions = [], completedMissionIds = new Set(), zoneControlConfig, onAssign, onUnassign, onAddHero, onToggleObjective, onBack, language, playerAlignment, onTransformHero, onTickerUpdate, omegaCylinders = 0, onSearchAllies, ownedExpansions
+    heroes, missions, completedMissions = [], completedMissionIds = new Set(), zoneControlConfig, onAssign, onUnassign, onAddHero, onToggleObjective, onBack, language, playerAlignment, onTransformHero, onTickerUpdate, omegaCylinders = 0, totalVialsFound = omegaCylinders, permanentlyZombifiedAliases = [], onMarkHeroFallen, onSearchAllies, ownedExpansions
 }) => {
     const [selectedHeroId, setSelectedHeroId] = useState<string | null>(null);
     const [heroDossierTab, setHeroDossierTab] = useState<'EXPEDIENTE' | 'HISTORIA' | 'PODERES'>('EXPEDIENTE');
@@ -458,10 +461,59 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
         });
     };
 
+    const isHeroPermanentlyZombified = (hero: Hero) => {
+        if (hero.permanentlyZombified) return true;
+        const key = normalizeAlias(hero.alias)
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[^a-z0-9]+/g, '')
+            .trim();
+        return key.length > 0 && permanentlyZombifiedAliases.includes(key);
+    };
+
+    const handleReportHeroFallen = (hero: Hero) => {
+        if (!onMarkHeroFallen) return;
+        const alreadyCured = (hero.cureCount || 0) >= 1;
+        openConfirm({
+            isOpen: true,
+            title: alreadyCured
+                ? (isSpanishLanguage(language) ? 'BAJA IRREVERSIBLE (2.ª CAÍDA)' : 'PERMANENT LOSS (2ND FALL)')
+                : (isSpanishLanguage(language) ? 'REPORTAR CAÍDA A 0 SALUD' : 'REPORT FALLEN TO 0 HEALTH'),
+            message: alreadyCured
+                ? (isSpanishLanguage(language)
+                    ? `${hero.alias} ya fue curado una vez con Suero Omega. Si cae de nuevo, el bio-patógeno se vuelve irreversible y queda ZOMBI PARA SIEMPRE.`
+                    : `${hero.alias} was already cured once with Omega Serum. Falling again makes the bio-pathogen irreversible: ZOMBIFIED FOREVER.`)
+                : (isSpanishLanguage(language)
+                    ? `${hero.alias} pasará al mazo enemigo de Héroes Zombis. Podréis recapturarlo y curarlo 1 sola vez en la Nevera Omega.`
+                    : `${hero.alias} moves to the enemy Zombie Hero deck. You may recapture and cure them once in the Omega Vault.`),
+            confirmText: alreadyCured
+                ? (isSpanishLanguage(language) ? 'CONFIRMAR ZOMBI PERMANENTE' : 'CONFIRM PERMANENT ZOMBIE')
+                : (isSpanishLanguage(language) ? 'CONFIRMAR INFECCIÓN' : 'CONFIRM INFECTION'),
+            type: 'WARNING',
+            onConfirm: () => {
+                setSelectedHeroId(null);
+                onMarkHeroFallen(hero.id);
+            }
+        });
+    };
+
     const handlePrisonAction = (hero: Hero) => {
         if (!onTransformHero) return;
 
         const targetAlignment = playerAlignment === 'ZOMBIE' ? 'ZOMBIE' : 'ALIVE';
+        if (targetAlignment === 'ALIVE' && (isHeroPermanentlyZombified(hero) || (hero.cureCount || 0) >= 1)) {
+            openConfirm({
+                isOpen: true,
+                title: isSpanishLanguage(language) ? 'SUJETO IRRECUPERABLE' : 'UNRECOVERABLE SUBJECT',
+                message: isSpanishLanguage(language)
+                    ? `${hero.alias} ya fue curado 1 vez y volvió a caer. El Suero Omega no funciona una segunda vez: queda Zombi para siempre.`
+                    : `${hero.alias} was already cured once and fell again. Omega Serum only works once: permanently zombified.`,
+                confirmText: isSpanishLanguage(language) ? 'ENTENDIDO' : 'UNDERSTOOD',
+                type: 'WARNING',
+                onConfirm: () => { }
+            });
+            return;
+        }
         if (targetAlignment === 'ALIVE' && omegaCylinders <= 0) {
             openConfirm({
                 isOpen: true,
@@ -784,18 +836,22 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                             {capturedHeroes.length > 0 ? (
                                 capturedHeroes.map((hero) => {
                                     const isAlivePlayer = playerAlignment === 'ALIVE';
-                                    const actionLabel = isAlivePlayer
-                                        ? (isSpanishLanguage(language) ? 'INYECTAR VIAL DE CURA' : 'INJECT CURE VIAL')
-                                        : (isSpanishLanguage(language) ? 'INFECTAR SUJETO' : 'INFECT SUBJECT');
+                                    const unrecoverable = isAlivePlayer && (isHeroPermanentlyZombified(hero) || (hero.cureCount || 0) >= 1);
+                                    const actionLabel = unrecoverable
+                                        ? (isSpanishLanguage(language) ? 'IRRECUPERABLE (2.ª CAÍDA)' : 'UNRECOVERABLE (2ND FALL)')
+                                        : isAlivePlayer
+                                            ? (isSpanishLanguage(language) ? 'INYECTAR VIAL DE CURA' : 'INJECT CURE VIAL')
+                                            : (isSpanishLanguage(language) ? 'INFECTAR SUJETO' : 'INFECT SUBJECT');
                                     return (
                                         <RosterHeroCard
                                             key={hero.id}
                                             hero={hero}
                                             language={language}
+                                            playerAlignment={playerAlignment === 'ZOMBIE' ? 'ZOMBIE' : 'ALIVE'}
                                             onClick={() => setSelectedHeroId(hero.id)}
-                                            actionIcon={isAlivePlayer ? '💉' : '🧟'}
+                                            actionIcon={unrecoverable ? '☠' : (isAlivePlayer ? '💉' : '🧟')}
                                             actionLabel={actionLabel}
-                                            actionMuted={isAlivePlayer && omegaCylinders <= 0}
+                                            actionMuted={unrecoverable || (isAlivePlayer && omegaCylinders <= 0)}
                                             onAction={() => handlePrisonAction(hero)}
                                         />
                                     );
@@ -828,16 +884,34 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
 
                         <div className="mt-4 rounded border border-blue-900/30 bg-black/40 p-3">
                             <div className="flex gap-1.5 overflow-hidden">
-                                {[...Array(15)].map((_, i) => (
-                                    <div
-                                        key={i}
-                                        className={`w-3 h-10 shrink-0 skew-x-[-10deg] border border-slate-700 ${i < omegaCylinders ? 'bg-cyan-500 shadow-[0_0_10px_#06b6d4]' : 'bg-slate-800/50'}`}
-                                    ></div>
-                                ))}
+                                {[...Array(15)].map((_, i) => {
+                                    const isAvailable = i < omegaCylinders;
+                                    const isSpent = !isAvailable && i < totalVialsFound;
+                                    return (
+                                        <div
+                                            key={i}
+                                            title={isAvailable ? 'Disponible' : isSpent ? 'Gastado en campaña' : 'Sin encontrar'}
+                                            className={`w-3 h-10 shrink-0 skew-x-[-10deg] border ${
+                                                isAvailable
+                                                    ? 'border-cyan-400 bg-cyan-500 shadow-[0_0_10px_#06b6d4]'
+                                                    : isSpent
+                                                        ? 'border-violet-700/70 bg-violet-950/70'
+                                                        : 'border-slate-700 bg-slate-800/50'
+                                            }`}
+                                        ></div>
+                                    );
+                                })}
                             </div>
                             <div className="mt-3 flex items-center justify-between gap-3">
-                                <div className="text-[8px] uppercase tracking-[0.24em] text-slate-500">
-                                    {isSpanishLanguage(language) ? 'RESERVA ACTIVA' : 'ACTIVE STOCK'}
+                                <div>
+                                    <div className="text-[8px] uppercase tracking-[0.24em] text-slate-500">
+                                        {isSpanishLanguage(language) ? 'RESERVA ACTIVA' : 'ACTIVE STOCK'}
+                                    </div>
+                                    <div className="mt-1 text-[9px] font-bold uppercase tracking-[0.18em] text-violet-300/90">
+                                        {isSpanishLanguage(language)
+                                            ? `${totalVialsFound} / 15 ENCONTRADOS EN CAMPAÑA`
+                                            : `${totalVialsFound} / 15 FOUND IN CAMPAIGN`}
+                                    </div>
                                 </div>
                                 <div className="text-right">
                                     <div className="text-3xl font-black text-white leading-none">{omegaCylinders}</div>
@@ -1039,12 +1113,45 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                                 </div>
 
                                 <div className="min-h-0 flex-1 overflow-y-auto border border-slate-800 bg-black/40 p-4">
-                                        {heroDossierTab === 'EXPEDIENTE' && (
+                                    {heroDossierTab === 'EXPEDIENTE' && (
                                             <div className="space-y-4 text-[11px] leading-[1.5] text-slate-300">
                                                 <div className="border border-slate-800 bg-slate-950/70 p-3">
                                                     <div className="text-[8px] font-bold uppercase tracking-[0.25em] text-gray-500">{heroDossierUi.series}</div>
                                                     <div className="mt-1 text-sm font-black uppercase text-white">{selectedHeroSheet?.set || heroDossierUi.series}</div>
                                                 </div>
+
+                                                {playerAlignment !== 'ZOMBIE' && selectedHero.status !== 'CAPTURED' && (
+                                                    <div className="border border-amber-900/50 bg-amber-950/15 p-3 space-y-2.5">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <div className="text-[8px] font-black uppercase tracking-[0.25em] text-amber-400">
+                                                                {isSpanishLanguage(language) ? 'INMUNIDAD AL SUERO OMEGA' : 'OMEGA SERUM IMMUNITY'}
+                                                            </div>
+                                                            <span className={`px-2 py-0.5 text-[8px] font-black uppercase border ${(selectedHero.cureCount || 0) >= 1 ? 'border-amber-500 bg-amber-950/60 text-amber-300' : 'border-emerald-700 bg-emerald-950/40 text-emerald-300'}`}>
+                                                                {(selectedHero.cureCount || 0) >= 1
+                                                                    ? (isSpanishLanguage(language) ? 'CURADO 1/1 · ÚLTIMA OPORTUNIDAD' : 'CURED 1/1 · LAST CHANCE')
+                                                                    : (isSpanishLanguage(language) ? 'SIN INFECCIÓN PREVIA (0/1)' : 'NO PRIOR INFECTION (0/1)')}
+                                                            </span>
+                                                        </div>
+                                                        <p className="text-[10px] text-slate-300 leading-relaxed">
+                                                            {(selectedHero.cureCount || 0) >= 1
+                                                                ? (isSpanishLanguage(language)
+                                                                    ? 'Este héroe ya recibió 1 Vial de Cura. Si vuelve a caer a 0 de Salud, quedará Zombi para siempre.'
+                                                                    : 'This hero already received 1 Cure Vial. Falling to 0 Health again turns them into a Zombie forever.')
+                                                                : (isSpanishLanguage(language)
+                                                                    ? 'Si cae a 0 de Salud, pasará al mazo enemigo de Héroes Zombis y podrá ser recapturado y curado 1 sola vez.'
+                                                                    : 'If reduced to 0 Health, they join the enemy Zombie Hero deck and can be recaptured and cured once.')}
+                                                        </p>
+                                                        {onMarkHeroFallen && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleReportHeroFallen(selectedHero)}
+                                                                className="w-full border border-red-800/80 bg-red-950/30 px-3 py-2 text-[9px] font-black uppercase tracking-[0.22em] text-red-300 hover:bg-red-900/50 transition-colors"
+                                                            >
+                                                                {isSpanishLanguage(language) ? 'REPORTAR CAÍDA EN COMBATE (0 SALUD)' : 'REPORT FALLEN IN COMBAT (0 HEALTH)'}
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                )}
                                         </div>
                                     )}
 
@@ -1129,6 +1236,11 @@ const RosterHeroCard = ({ hero, language, playerAlignment, onClick, actionIcon, 
                         {hero.status !== 'AVAILABLE' && (
                             <span className={`border px-2 py-1 text-[8px] font-bold uppercase tracking-widest ${hero.status === 'DEPLOYED' ? 'border-yellow-700 bg-yellow-950/40 text-yellow-300' : 'border-red-800 bg-red-950/40 text-red-300'}`}>
                                 {hero.status}
+                            </span>
+                        )}
+                        {(hero.cureCount || 0) >= 1 && hero.status !== 'CAPTURED' && (
+                            <span className="border border-amber-600/80 bg-amber-950/50 px-2 py-1 text-[8px] font-bold uppercase tracking-widest text-amber-300">
+                                {isSpanishLanguage(language) ? 'CURADO 1/1' : 'CURED 1/1'}
                             </span>
                         )}
                     </div>

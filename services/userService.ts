@@ -46,7 +46,11 @@ interface UserProfileData {
     heroes: Hero[];
     completedMissionIds: string[];
     prisonerIds: string[];
-    resources: { omegaCylinders: number };
+    resources: {
+        omegaCylinders: number;
+        totalVialsFound?: number;
+        permanentlyZombifiedAliases?: string[];
+    };
     lastUpdated: any;
 }
 
@@ -120,7 +124,11 @@ export const saveUserProfile = async (
     campaignMode: 'ALIVE' | 'ZOMBIE',
     heroes: Hero[],
     completedMissionIds: string[],
-    resources?: { omegaCylinders: number },
+    resources?: {
+        omegaCylinders: number;
+        totalVialsFound?: number;
+        permanentlyZombifiedAliases?: string[];
+    },
     meta?: UserCampaignMeta
 ): Promise<void> => {
     if (!isDbReady() || !db) return;

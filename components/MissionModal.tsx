@@ -15,6 +15,8 @@ interface MissionModalProps {
     isCompleted?: boolean;
     isEditorMode?: boolean;
     disableClose?: boolean;
+    /** False when the campaign cap of 15 total Cure Vials has been reached. */
+    canFindMoreVials?: boolean;
 }
 
 export const MissionModal: React.FC<MissionModalProps> = ({
@@ -28,7 +30,8 @@ export const MissionModal: React.FC<MissionModalProps> = ({
     language,
     isCompleted,
     isEditorMode,
-    disableClose = false
+    disableClose = false,
+    canFindMoreVials = true
 }) => {
     const [reporting, setReporting] = useState(false);
     const [reportSuccess, setReportSuccess] = useState(false);
@@ -44,6 +47,7 @@ export const MissionModal: React.FC<MissionModalProps> = ({
     const isPdfAttachment = mission.pdfUrl?.toLowerCase().includes('.pdf') ?? false;
     const vialChance = Math.max(0, Math.min(100, mission.cureVialChance || 0));
     const rollCureVial = () => {
+        if (!canFindMoreVials) return false;
         if (mission.guaranteedCureVial) return true;
         if (vialChance <= 0) return false;
         return Math.random() * 100 < vialChance;

@@ -71,6 +71,10 @@ export interface Hero {
   imageParams?: ImageParams;
   playableSheets?: HeroPlayableSheetsByLanguage;
   isSelectable?: boolean;
+  /** Number of times this hero has been cured with Omega Serum (max 1 allowed). */
+  cureCount?: number;
+  /** True when the hero fell a second time after already being cured once. */
+  permanentlyZombified?: boolean;
 }
 
 export interface HeroTemplate {
@@ -91,6 +95,10 @@ export interface HeroTemplate {
   imageParams?: ImageParams;
   playableSheets?: HeroPlayableSheetsByLanguage;
   isSelectable?: boolean;
+  /** Number of times this hero has been cured with Omega Serum (max 1 allowed). */
+  cureCount?: number;
+  /** True when the hero fell a second time after already being cured once. */
+  permanentlyZombified?: boolean;
 }
 
 export type ZoneControlKey = 'magneto' | 'kingpin' | 'hulk' | 'doom';

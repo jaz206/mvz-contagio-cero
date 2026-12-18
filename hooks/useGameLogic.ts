@@ -59,7 +59,14 @@ const getCampaignCacheKey = (uid?: string | null, alignment?: 'ALIVE' | 'ZOMBIE'
 };
 const getGalactusPlanKey = (uid?: string | null) => uid ? `shield_galactus_plan_${uid}` : 'shield_galactus_plan_guest';
 type FlowStep = 'story' | 'setup' | 'intro' | 'mission0' | 'tutorial' | 'map';
-type CampaignCache = { heroes: Hero[]; completedMissionIds: string[]; omegaCylinders: number; prisonerIds: string[] };
+type CampaignCache = {
+    heroes: Hero[];
+    completedMissionIds: string[];
+    omegaCylinders: number;
+    totalVialsFound: number;
+    permanentlyZombifiedAliases: string[];
+    prisonerIds: string[];
+};
 type GalactusEventPlan = {
     anomalyAt: number;
     surferAt: number;
@@ -69,9 +76,26 @@ type StoredCampaignProgress = CampaignCache | {
     heroes: Hero[];
     completedMissionIds: string[];
     prisonerIds?: string[];
-    resources?: { omegaCylinders?: number };
+    resources?: {
+        omegaCylinders?: number;
+        totalVialsFound?: number;
+        permanentlyZombifiedAliases?: string[];
+    };
     omegaCylinders?: number;
+    totalVialsFound?: number;
+    permanentlyZombifiedAliases?: string[];
 };
+
+/** Normalizes hero alias for tracking permanent zombification across zombie/living variants. */
+const normalizeHeroAliasKey = (alias?: string): string => (
+    (alias || '')
+        .toLowerCase()
+        .replace(/\(z\)|\(zombie\)|zombie/g, '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '')
+        .trim()
+);
 
 const getSavedFlowStep = (uid?: string | null): FlowStep | null => {
     const saved = localStorage.getItem(getFlowStepKey(uid));
@@ -104,10 +128,18 @@ const readCampaignCache = (uid?: string | null, alignment?: 'ALIVE' | 'ZOMBIE' |
 
     try {
         const parsed = JSON.parse(raw);
+        const omegaCylinders = typeof parsed?.omegaCylinders === 'number' ? parsed.omegaCylinders : 0;
+        const totalVialsFound = typeof parsed?.totalVialsFound === 'number'
+            ? Math.max(omegaCylinders, Math.min(MAX_OMEGA_CYLINDERS, parsed.totalVialsFound))
+            : omegaCylinders;
         return {
             heroes: Array.isArray(parsed?.heroes) ? parsed.heroes : [],
             completedMissionIds: Array.isArray(parsed?.completedMissionIds) ? parsed.completedMissionIds : [],
-            omegaCylinders: typeof parsed?.omegaCylinders === 'number' ? parsed.omegaCylinders : 0,
+            omegaCylinders,
+            totalVialsFound,
+            permanentlyZombifiedAliases: Array.isArray(parsed?.permanentlyZombifiedAliases)
+                ? parsed.permanentlyZombifiedAliases.filter((a: unknown): a is string => typeof a === 'string')
+                : [],
             prisonerIds: Array.isArray(parsed?.prisonerIds) ? parsed.prisonerIds.filter((id: unknown): id is string => typeof id === 'string') : []
         };
     } catch {
@@ -120,12 +152,17 @@ const writeCampaignCache = (
     completedMissionIds: Iterable<string>,
     omegaCylinders: number,
     uid?: string | null,
-    alignment?: 'ALIVE' | 'ZOMBIE' | null
+    alignment?: 'ALIVE' | 'ZOMBIE' | null,
+    totalVialsFound?: number,
+    permanentlyZombifiedAliases?: string[]
 ) => {
+    const safeTotalFound = Math.max(omegaCylinders, Math.min(MAX_OMEGA_CYLINDERS, totalVialsFound ?? omegaCylinders));
     localStorage.setItem(getCampaignCacheKey(uid, alignment), JSON.stringify({
         heroes,
         completedMissionIds: Array.from(completedMissionIds),
         omegaCylinders,
+        totalVialsFound: safeTotalFound,
+        permanentlyZombifiedAliases: Array.isArray(permanentlyZombifiedAliases) ? permanentlyZombifiedAliases : [],
         prisonerIds: heroes.filter((hero) => hero.status === 'CAPTURED').map((hero) => hero.id)
     }));
 };
@@ -180,11 +217,30 @@ const createGalactusEventPlan = (): GalactusEventPlan => {
 };
 
 const getStoredOmegaCylinders = (progress: StoredCampaignProgress) => {
-    if ('omegaCylinders' in progress) {
+    if ('omegaCylinders' in progress && typeof progress.omegaCylinders === 'number') {
         return Math.max(0, Math.min(MAX_OMEGA_CYLINDERS, progress.omegaCylinders));
     }
 
     return Math.max(0, Math.min(MAX_OMEGA_CYLINDERS, progress.resources?.omegaCylinders || 0));
+};
+
+const getStoredTotalVialsFound = (progress: StoredCampaignProgress) => {
+    const stock = getStoredOmegaCylinders(progress);
+    const rawTotal = ('totalVialsFound' in progress && typeof progress.totalVialsFound === 'number')
+        ? progress.totalVialsFound
+        : progress.resources?.totalVialsFound;
+    if (typeof rawTotal === 'number') {
+        return Math.max(stock, Math.min(MAX_OMEGA_CYLINDERS, rawTotal));
+    }
+    return stock;
+};
+
+const getStoredPermanentZombies = (progress: StoredCampaignProgress): string[] => {
+    const raw = ('permanentlyZombifiedAliases' in progress && Array.isArray(progress.permanentlyZombifiedAliases))
+        ? progress.permanentlyZombifiedAliases
+        : progress.resources?.permanentlyZombifiedAliases;
+    if (!Array.isArray(raw)) return [];
+    return Array.from(new Set(raw.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)));
 };
 
 const applyCapturedHeroIds = (heroes: Hero[], capturedIds: string[] = []) => {
@@ -213,6 +269,8 @@ export const useGameLogic = () => {
     const [heroes, setHeroes] = useState<Hero[]>([]);
     const [completedMissionIds, setCompletedMissionIds] = useState<Set<string>>(new Set());
     const [omegaCylinders, setOmegaCylinders] = useState<number>(0);
+    const [totalVialsFound, setTotalVialsFound] = useState<number>(0);
+    const [permanentlyZombifiedAliases, setPermanentlyZombifiedAliases] = useState<string[]>([]);
 
     const [worldStage, setWorldStage] = useState<WorldStage>('NORMAL');
     const [activeGlobalEvent, setActiveGlobalEvent] = useState<GlobalEvent | null>(null);
@@ -480,6 +538,8 @@ export const useGameLogic = () => {
             const campaignHeroes = hasLoadedCampaign ? loadedHeroes : hydratedCoreHeroes;
             const campaignCompletedMissions = hasLoadedCampaign ? new Set(loadedCampaign?.completedMissionIds || []) : new Set<string>();
             const campaignOmega = hasLoadedCampaign ? getStoredOmegaCylinders(loadedCampaign || { heroes: [], completedMissionIds: [] }) : 0;
+            const campaignTotalVials = hasLoadedCampaign ? getStoredTotalVialsFound(loadedCampaign || { heroes: [], completedMissionIds: [] }) : 0;
+            const campaignPermZombies = hasLoadedCampaign ? getStoredPermanentZombies(loadedCampaign || { heroes: [], completedMissionIds: [] }) : [];
             const applyCampaignState = (options: {
                 staff?: StaffAccount | null;
                 editorMode: boolean;
@@ -497,6 +557,8 @@ export const useGameLogic = () => {
                 setHeroes(campaignHeroes);
                 setCompletedMissionIds(campaignCompletedMissions);
                 setOmegaCylinders(campaignOmega);
+                setTotalVialsFound(campaignTotalVials);
+                setPermanentlyZombifiedAliases(campaignPermZombies);
                 setWorldStage('NORMAL');
                 isDataLoadedRef.current = true;
             };
@@ -658,9 +720,11 @@ export const useGameLogic = () => {
             setHeroes(campaignHeroes);
             setCompletedMissionIds(campaignCompletedMissions);
             setOmegaCylinders(campaignOmega);
+            setTotalVialsFound(campaignTotalVials);
+            setPermanentlyZombifiedAliases(campaignPermZombies);
             setWorldStage('NORMAL');
             if (hasLoadedCampaign) {
-                writeCampaignCache(campaignHeroes, campaignCompletedMissions, campaignOmega, currentUser.uid, preferredAlignment);
+                writeCampaignCache(campaignHeroes, campaignCompletedMissions, campaignOmega, currentUser.uid, preferredAlignment, campaignTotalVials, campaignPermZombies);
             }
             if (!hasSavedCampaignProgress) {
                 setShowStory(true);
@@ -700,11 +764,20 @@ export const useGameLogic = () => {
         loadMissions();
     }, []);
 
-    const saveData = useCallback(async (currentHeroes: Hero[], currentMissions: Set<string>, currentCylinders: number) => {
+    const saveData = useCallback(async (
+        currentHeroes: Hero[],
+        currentMissions: Set<string>,
+        currentCylinders: number,
+        currentTotalVials?: number,
+        currentPermZombies?: string[]
+    ) => {
         if (!playerAlignment || !isDataLoadedRef.current) return;
 
+        const nextTotalVials = Math.max(currentCylinders, Math.min(MAX_OMEGA_CYLINDERS, currentTotalVials ?? totalVialsFound));
+        const nextPermZombies = currentPermZombies ?? permanentlyZombifiedAliases;
+
         setIsSaving(true);
-        writeCampaignCache(currentHeroes, currentMissions, currentCylinders, user?.uid, playerAlignment || 'ALIVE');
+        writeCampaignCache(currentHeroes, currentMissions, currentCylinders, user?.uid, playerAlignment || 'ALIVE', nextTotalVials, nextPermZombies);
         try {
             if (user) {
                 await saveUserProfile(
@@ -712,7 +785,11 @@ export const useGameLogic = () => {
                     playerAlignment,
                     currentHeroes,
                     Array.from(currentMissions),
-                    { omegaCylinders: currentCylinders },
+                    {
+                        omegaCylinders: currentCylinders,
+                        totalVialsFound: nextTotalVials,
+                        permanentlyZombifiedAliases: nextPermZombies
+                    },
                     { alignment: playerAlignment, flowStep: getSavedFlowStep(user.uid) }
                 );
             }
@@ -721,18 +798,20 @@ export const useGameLogic = () => {
         } finally {
             setTimeout(() => setIsSaving(false), 1000);
         }
-    }, [user, playerAlignment]);
+    }, [user, playerAlignment, totalVialsFound, permanentlyZombifiedAliases]);
 
     const persistHeroes = useCallback(async (nextHeroes: Hero[]) => {
         setHeroes(nextHeroes);
-        await saveData(nextHeroes, completedMissionIds, omegaCylinders);
-    }, [completedMissionIds, omegaCylinders, saveData]);
+        await saveData(nextHeroes, completedMissionIds, omegaCylinders, totalVialsFound, permanentlyZombifiedAliases);
+    }, [completedMissionIds, omegaCylinders, totalVialsFound, permanentlyZombifiedAliases, saveData]);
 
     const persistOmegaCylinders = useCallback(async (nextCylinders: number) => {
         const safeCylinders = Math.max(0, Math.min(MAX_OMEGA_CYLINDERS, nextCylinders));
+        const nextTotal = Math.max(totalVialsFound, safeCylinders);
         setOmegaCylinders(safeCylinders);
-        await saveData(heroes, completedMissionIds, safeCylinders);
-    }, [heroes, completedMissionIds, saveData]);
+        setTotalVialsFound(nextTotal);
+        await saveData(heroes, completedMissionIds, safeCylinders, nextTotal, permanentlyZombifiedAliases);
+    }, [heroes, completedMissionIds, totalVialsFound, permanentlyZombifiedAliases, saveData]);
 
     useEffect(() => {
         if (user || isDataLoadedRef.current || playerAlignment === null) return;
@@ -743,17 +822,19 @@ export const useGameLogic = () => {
         setHeroes(cached.heroes);
         setCompletedMissionIds(new Set(cached.completedMissionIds));
         setOmegaCylinders(cached.omegaCylinders);
+        setTotalVialsFound(cached.totalVialsFound);
+        setPermanentlyZombifiedAliases(cached.permanentlyZombifiedAliases);
         isDataLoadedRef.current = true;
     }, [user, playerAlignment]);
 
     useEffect(() => {
         if (heroes.length === 0) return;
         const timeout = setTimeout(() => {
-            saveData(heroes, completedMissionIds, omegaCylinders);
+            saveData(heroes, completedMissionIds, omegaCylinders, totalVialsFound, permanentlyZombifiedAliases);
         }, 2000);
 
         return () => clearTimeout(timeout);
-    }, [heroes, completedMissionIds, omegaCylinders, saveData]);
+    }, [heroes, completedMissionIds, omegaCylinders, totalVialsFound, permanentlyZombifiedAliases, saveData]);
 
     useEffect(() => {
         if (!playerAlignment || showStory || isEditorMode) return;
@@ -1046,22 +1127,33 @@ export const useGameLogic = () => {
             setSurferTurnCount((prev) => prev + 1);
         }
 
-        const foundCureVial = reward?.foundCureVial === true;
+        const canClaimVial = totalVialsFound < MAX_OMEGA_CYLINDERS;
+        const foundCureVial = reward?.foundCureVial === true && canClaimVial;
         const nextCylinders = foundCureVial
             ? Math.min(MAX_OMEGA_CYLINDERS, omegaCylinders + 1)
             : omegaCylinders;
+        const nextTotalVials = foundCureVial
+            ? Math.min(MAX_OMEGA_CYLINDERS, totalVialsFound + 1)
+            : totalVialsFound;
 
         if (foundCureVial) {
             setOmegaCylinders(nextCylinders);
+            setTotalVialsFound(nextTotalVials);
             handleTickerUpdate(
                 lang === 'es'
-                    ? 'HABEIS ENCONTRADO UN VIAL DE CURA.'
-                    : 'YOU HAVE FOUND A CURE VIAL.'
+                    ? `HABÉIS ENCONTRADO UN VIAL DE CURA (${nextTotalVials}/${MAX_OMEGA_CYLINDERS} DE CAMPAÑA).`
+                    : `YOU HAVE FOUND A CURE VIAL (${nextTotalVials}/${MAX_OMEGA_CYLINDERS} CAMPAIGN TOTAL).`
+            );
+        } else if (reward?.foundCureVial === true && !canClaimVial) {
+            handleTickerUpdate(
+                lang === 'es'
+                    ? 'NEVERA OMEGA: LÍMITE DE 15 VIALES DE CAMPAÑA ALCANZADO.'
+                    : 'OMEGA VAULT: CAMPAIGN LIMIT OF 15 CURE VIALS REACHED.'
             );
         }
 
         if (user && playerAlignment) {
-            await saveData(heroes, nextSet, nextCylinders);
+            await saveData(heroes, nextSet, nextCylinders, nextTotalVials, permanentlyZombifiedAliases);
         }
 
         if (id === 'boss-galactus') {
@@ -1122,6 +1214,8 @@ export const useGameLogic = () => {
         setWorldStage('NORMAL');
         setActiveGlobalEvent(null);
         setOmegaCylinders(0);
+        setTotalVialsFound(0);
+        setPermanentlyZombifiedAliases([]);
         setSurferTurnCount(0);
         clearGalactusEventPlan(user?.uid);
     };
@@ -1165,6 +1259,8 @@ export const useGameLogic = () => {
         setWorldStage('NORMAL');
         setActiveGlobalEvent(null);
         setOmegaCylinders(0);
+        setTotalVialsFound(0);
+        setPermanentlyZombifiedAliases([]);
         setSurferTurnCount(0);
         setHeroes([]);
         setSelectedMission(null);
@@ -1206,6 +1302,24 @@ export const useGameLogic = () => {
         if (heroIndex === -1) return;
 
         const currentHero = heroes[heroIndex];
+        const aliasKey = normalizeHeroAliasKey(currentHero.alias);
+
+        if (
+            targetAlignment === 'ALIVE'
+            && (
+                currentHero.permanentlyZombified
+                || (currentHero.cureCount || 0) >= 1
+                || (aliasKey && permanentlyZombifiedAliases.includes(aliasKey))
+            )
+        ) {
+            alert(
+                lang === 'es'
+                    ? `INMUNIDAD AL SUERO OMEGA AGOTADA.\n\n${currentHero.alias.toUpperCase()} ya fue recuperado una vez y volvió a caer infectado. El bio-patógeno se ha vuelto irreversible: queda Zombi para siempre.`
+                    : `OMEGA SERUM IMMUNITY EXHAUSTED.\n\n${currentHero.alias.toUpperCase()} was already cured once and fell again. The bio-pathogen is now irreversible: permanently zombified.`
+            );
+            return;
+        }
+
         const allTemplates = await getHeroTemplates();
         const transformAvailability = getHeroTransformAvailability(currentHero, targetAlignment, allTemplates, ownedExpansions);
         const targetTemplate = transformAvailability.targetTemplate;
@@ -1249,7 +1363,8 @@ export const useGameLogic = () => {
             relatedHeroId: currentHero.templateId || currentHero.id,
             imageParams: targetTemplate.imageParams,
             playableSheets: targetTemplate.playableSheets,
-            isSelectable: targetTemplate.isSelectable
+            isSelectable: targetTemplate.isSelectable,
+            cureCount: targetAlignment === 'ALIVE' ? (currentHero.cureCount || 0) + 1 : (currentHero.cureCount || 0)
         };
 
         const nextHeroes = [...heroes];
@@ -1257,14 +1372,49 @@ export const useGameLogic = () => {
         setHeroes(nextHeroes);
 
         if (targetAlignment === 'ALIVE') {
-            handleTickerUpdate(`SUJETO ${transformedHero.alias} CURADO.`);
+            handleTickerUpdate(`SUJETO ${transformedHero.alias} CURADO (ÚLTIMA OPORTUNIDAD).`);
             const nextCylinders = Math.max(0, Math.min(MAX_OMEGA_CYLINDERS, omegaCylinders - 1));
             setOmegaCylinders(nextCylinders);
-            await saveData(nextHeroes, completedMissionIds, nextCylinders);
+            await saveData(nextHeroes, completedMissionIds, nextCylinders, totalVialsFound, permanentlyZombifiedAliases);
         } else {
             handleTickerUpdate(`SUJETO ${transformedHero.alias} INFECTADO.`);
-            await saveData(nextHeroes, completedMissionIds, omegaCylinders);
+            await saveData(nextHeroes, completedMissionIds, omegaCylinders, totalVialsFound, permanentlyZombifiedAliases);
         }
+    };
+
+    /**
+     * Handles a Super Hero falling to 0 Health during a campaign mission.
+     * 1st fall: exits roster into the enemy Zombie deck (can be recaptured and cured once).
+     * 2nd fall (after already cured once): permanently zombified for the rest of the campaign.
+     */
+    const handleMarkHeroFallen = async (heroId: string) => {
+        const hero = heroes.find((item) => item.id === heroId);
+        if (!hero) return;
+
+        const nextHeroes = heroes.filter((item) => item.id !== heroId);
+        const alreadyCuredOnce = (hero.cureCount || 0) >= 1;
+        const aliasKey = normalizeHeroAliasKey(hero.alias);
+        const nextPermZombies = alreadyCuredOnce && aliasKey
+            ? Array.from(new Set([...permanentlyZombifiedAliases, aliasKey]))
+            : permanentlyZombifiedAliases;
+
+        setHeroes(nextHeroes);
+        if (alreadyCuredOnce) {
+            setPermanentlyZombifiedAliases(nextPermZombies);
+            handleTickerUpdate(
+                lang === 'es'
+                    ? `BAJA IRREVERSIBLE: ${hero.alias.toUpperCase()} QUEDA ZOMBI PARA SIEMPRE.`
+                    : `PERMANENT LOSS: ${hero.alias.toUpperCase()} IS ZOMBIFIED FOREVER.`
+            );
+        } else {
+            handleTickerUpdate(
+                lang === 'es'
+                    ? `BAJA EN COMBATE: ${hero.alias.toUpperCase()} INFECTADO (RECUPERABLE 1 VEZ).`
+                    : `KIA: ${hero.alias.toUpperCase()} INFECTED (RECOVERABLE ONCE).`
+            );
+        }
+
+        await saveData(nextHeroes, completedMissionIds, omegaCylinders, totalVialsFound, nextPermZombies);
     };
 
     const toggleZone = (zone: string) => {
@@ -1350,6 +1500,8 @@ export const useGameLogic = () => {
             heroes,
             completedMissionIds,
             omegaCylinders,
+            totalVialsFound,
+            permanentlyZombifiedAliases,
             worldStage,
             activeGlobalEvent,
             surferTurnCount,
@@ -1445,6 +1597,7 @@ export const useGameLogic = () => {
             handleEventAcknowledge,
             handleToggleHeroObjective,
             handleTransformHero,
+            handleMarkHeroFallen,
             toggleZone,
             setSurferTurnCount
         }
