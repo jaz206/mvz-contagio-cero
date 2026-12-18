@@ -57,7 +57,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         threatLevel: 'MEDIA',
         type: 'STANDARD',
         alignment: 'BOTH',
-        prereqs: ['m_intro_0']
+        prereqs: ['m_kraven']
     },
     {
         id: 'm_base_alpha',

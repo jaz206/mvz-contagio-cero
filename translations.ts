@@ -196,11 +196,11 @@ export const translations = {
                 ]
             },
             fleshSleeps: {
-                title: "DONDE DUERME LA CARNE",
-                description: ["Hemos detectado una instalación subterránea donde Kingpin almacena 'carne fresca'.", "Es una granja de humanos. Debemos liberarlos."],
+                title: "MH2: EL MATADERO DEL KINGPIN (LA NEVERA)",
+                description: ["El testimonio del contable rescatado en el metro nos lleva a 'La Nevera', la antigua prisión reconvertida en central frigorífica de Wilson Fisk para abastecer a Nueva Latveria y el Edén Roto.", "Dos de los nuestros siguen encerrados dentro y Kraven bloquea la retirada."],
                 objectives: [
-                    { title: "Infiltración", desc: "Entrar en la instalación sin ser detectados." },
-                    { title: "Liberación", desc: "Liberar a los prisioneros." }
+                    { title: "Sabotear la maquinaria", desc: "Destruir los 4 ganchos de carga y terminales de Fisk." },
+                    { title: "El Dilema de la Celda Doble", desc: "Liberar a los civiles y abrir una de las dos celdas acorazadas." }
                 ]
             },
             bases: {
@@ -501,11 +501,11 @@ export const translations = {
                 ]
             },
             fleshSleeps: {
-                title: "WHERE FLESH SLEEPS",
-                description: ["We have detected an underground facility where Kingpin stores 'fresh meat'.", "It's a human farm. We must liberate them."],
+                title: "MH2: KINGPIN'S SLAUGHTERHOUSE (THE FRIDGE)",
+                description: ["The accountant rescued in the subway led us to 'The Fridge', an old prison turned into Wilson Fisk's cold-storage hub supplying New Latveria and Broken Eden.", "Two of our own are locked inside and Kraven is blocking the exit."],
                 objectives: [
-                    { title: "Infiltration", desc: "Enter the facility undetected." },
-                    { title: "Liberation", desc: "Free the prisoners." }
+                    { title: "Sabotage the Machinery", desc: "Destroy the 4 loading hooks and Fisk terminals." },
+                    { title: "The Twin Cell Dilemma", desc: "Rescue the civilians and open one of the two armored cells." }
                 ]
             },
             bases: {
