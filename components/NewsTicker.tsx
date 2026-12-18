@@ -9,11 +9,11 @@ interface NewsTickerProps {
 
 const NEWS_ALIVE = [
     "⚠ ALERTA: Horda masiva detectada moviéndose hacia la Costa Este.",
-    "📡 COMUNICACIONES: La señal del Helicarrier es débil pero constante.",
+    "📡 ARGUS: Ventana de vuelo ciego del Quinjet disponible sobre la Costa Este.",
     "🧪 CIENCIA: Reed Richards solicita muestras de tejido necrótico nivel 5.",
-    "🛡️ SHIELD: Se buscan reclutas con inmunidad psíquica para operación en Genosha.",
-    "⚠ URGENTE: Evacuar sector 7, Hulk ha sido avistado.",
-    "👁️ VIGILANCIA: Satélites detectan actividad inusual en Latveria.",
+    "🛡️ SHIELD: Se buscan reclutas con inmunidad psíquica para operación en el Edén Roto (Oregón).",
+    "⚠ URGENTE: Evacuar sector 7, Hulk ha sido avistado en las Tierras Baldías.",
+    "👁️ VIGILANCIA: Satélites del Protocolo Purga detectan anomalías en Doomsberg (Nueva Latveria).",
     "💊 SUMINISTROS: Convoy de medicinas emboscado en la Ruta 66."
 ];
 

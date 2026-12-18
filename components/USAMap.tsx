@@ -59,6 +59,7 @@ export const USAMap: React.FC<USAMapProps> = ({
 
     const [tokensReleased, setTokensReleased] = useState(false);
     const [tooltip, setTooltip] = useState<{ x: number, y: number, mission: Mission, factionName: string } | null>(null);
+    const [hoveredSector, setHoveredSector] = useState<{ stateName: string; factionKey: 'magneto' | 'kingpin' | 'hulk' | 'doom' | null; factionName: string } | null>(null);
 
     const [hulkLocation, setHulkLocation] = useState<[number, number]>([-98.5, 39.8]);
     const [surferLocation, setSurferLocation] = useState<[number, number] | null>(null);
@@ -400,6 +401,18 @@ export const USAMap: React.FC<USAMapProps> = ({
                 return 'none';
             })
             .style('stroke-width', (d: any) => (isControlledState(d.properties.name) ? 2.5 : 1))
+            .on('mouseenter', (_event, d: any) => {
+                const stateName = d?.properties?.name || '';
+                const factionKey = getZoneKeyForState(stateName);
+                setHoveredSector({
+                    stateName,
+                    factionKey,
+                    factionName: getFactionName(stateName)
+                });
+            })
+            .on('mouseleave', () => {
+                setHoveredSector(null);
+            })
             .on('click', (event, d: any) => {
                 event.stopPropagation();
                 const bounds = pathGenerator.bounds(d);
@@ -1004,6 +1017,64 @@ export const USAMap: React.FC<USAMapProps> = ({
             </div>
 
             <svg ref={svgRef} className="w-full h-full relative z-10"></svg>
+
+            {/* Live hovered sector HUD */}
+            {hoveredSector && !tooltip && (
+                <div className="absolute top-3 left-3 z-30 pointer-events-none bg-slate-950/80 backdrop-blur-md border border-slate-700/70 px-3 py-2 rounded-sm shadow-lg font-mono">
+                    <div className="text-[9px] uppercase tracking-[0.25em] text-slate-400">
+                        {t.map.sector} // {hoveredSector.stateName}
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-2 text-xs font-black uppercase tracking-wider text-white">
+                        <span
+                            className={`inline-block w-2 h-2 rounded-full ${
+                                hoveredSector.factionKey === 'magneto'
+                                    ? 'bg-red-500'
+                                    : hoveredSector.factionKey === 'kingpin'
+                                    ? 'bg-purple-500'
+                                    : hoveredSector.factionKey === 'hulk'
+                                    ? 'bg-lime-500'
+                                    : hoveredSector.factionKey === 'doom'
+                                    ? 'bg-cyan-500'
+                                    : 'bg-slate-500'
+                            }`}
+                        />
+                        <span>{hoveredSector.factionName}</span>
+                    </div>
+                </div>
+            )}
+
+            {/* Compact tactical territory legend */}
+            <div className="hidden sm:flex flex-col gap-1.5 absolute bottom-4 right-4 z-30 pointer-events-none bg-slate-950/75 backdrop-blur-md border border-slate-700/60 px-3 py-2.5 rounded-sm shadow-xl font-mono text-[10px]">
+                <div className="text-[9px] font-black uppercase tracking-[0.22em] text-cyan-400/90 border-b border-slate-800 pb-1 mb-0.5">
+                    {language === 'es' ? 'TERRITORIOS // EE. UU.' : 'TERRITORIES // U.S.A.'}
+                </div>
+                {(
+                    [
+                        { key: 'kingpin' as const, dot: 'bg-purple-500', label: t.factions.kingpin.name },
+                        { key: 'magneto' as const, dot: 'bg-red-500', label: t.factions.magneto.name },
+                        { key: 'doom' as const, dot: 'bg-cyan-500', label: t.factions.doom.name },
+                        { key: 'hulk' as const, dot: 'bg-lime-500', label: t.factions.hulk.name },
+                    ]
+                ).map((item) => {
+                    const lockedInZombie = playerAlignment === 'ZOMBIE' && !isZoneUnlocked(item.key);
+                    const isActive = hoveredSector?.factionKey === item.key;
+                    return (
+                        <div
+                            key={item.key}
+                            className={`flex items-center gap-2 transition-opacity ${
+                                lockedInZombie ? 'opacity-35' : isActive ? 'text-white font-bold' : 'text-slate-300'
+                            }`}
+                        >
+                            <span className={`w-2 h-2 rounded-full shrink-0 ${item.dot}`} />
+                            <span className="truncate">{item.label}</span>
+                        </div>
+                    );
+                })}
+                <div className="flex items-center gap-2 pt-1 mt-0.5 border-t border-slate-800/80 text-slate-400">
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${playerAlignment === 'ZOMBIE' ? 'bg-lime-400' : 'bg-cyan-400'}`} />
+                    <span>{playerAlignment === 'ZOMBIE' ? `${t.map.hive} (Ohio)` : `${t.map.bunker} (Ohio)`}</span>
+                </div>
+            </div>
 
             {tooltip && (
                 <div className="fixed z-50 pointer-events-none glass-panel p-4 shadow-2xl rounded-sm min-w-[240px] font-sans animate-fade-in border-cyan-500/50" style={{ left: Math.min(tooltip.x + 15, window.innerWidth - 260), top: Math.min(tooltip.y + 15, window.innerHeight - 150) }}>
