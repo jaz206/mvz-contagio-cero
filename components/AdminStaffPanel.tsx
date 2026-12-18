@@ -12,6 +12,7 @@ import { deleteHeroInDB, getHeroTemplates, syncHeroRepositoryToDB, updateHeroTem
 import { preferGithubCharacterImage } from '../services/characterGithubImageService';
 import { isStoryLockedAlias } from '../services/storyLockService';
 import { getDefaultZoneControlConfig } from '../services/zoneControlService';
+import { getDefaultStoryConfig } from '../services/storyService';
 import { CharacterEditor } from './CharacterEditor';
 
 interface AdminStaffPanelProps {
@@ -357,6 +358,10 @@ export const AdminStaffPanel: React.FC<AdminStaffPanelProps> = ({
             next.slides = [...next.slides, createEmptyStorySlide(next.slides.length + 1)];
             return next;
         });
+    };
+
+    const handleResetStoryFromCode = () => {
+        setStoryDraft(cloneStoryConfig(getDefaultStoryConfig()));
     };
 
     const handleSaveStory = async () => {
@@ -965,6 +970,12 @@ export const AdminStaffPanel: React.FC<AdminStaffPanelProps> = ({
                             </div>
 
                             <div className="flex items-center gap-2">
+                                <button
+                                    onClick={handleResetStoryFromCode}
+                                    className="border border-amber-800 bg-amber-900/20 px-3 py-2 text-xs font-black uppercase text-amber-300 hover:bg-amber-900/40"
+                                >
+                                    Cargar del Codigo
+                                </button>
                                 <button
                                     onClick={addStorySlide}
                                     className="border border-cyan-800 bg-cyan-900/20 px-3 py-2 text-xs font-black uppercase text-cyan-300 hover:bg-cyan-900/40"

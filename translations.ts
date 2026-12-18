@@ -96,11 +96,11 @@ export const translations = {
             cancel: "CANCELAR",
             maxHeroes: "CAPACIDAD MÁXIMA ALCANZADA",
             omega: {
-                title: "CILINDROS OMEGA",
-                desc: "Nanobots reprogramados capaces de revertir la infección.",
+                title: "VIALES DE CURA (NEVERA OMEGA)",
+                desc: "Suero Omega desarrollado por Reed Richards: nanobots reprogramados capaces de revertir el bio-patógeno.",
                 empty: "RESERVAS AGOTADAS",
                 find: "BUSCAR SUMINISTROS",
-                found: "¡CILINDRO ENCONTRADO!",
+                found: "¡VIAL DE CURA ENCONTRADO!",
                 notFound: "BÚSQUEDA FALLIDA"
             },
             rooms: {
@@ -210,7 +210,7 @@ export const translations = {
                 delta: "BASE DELTA",
                 epsilon: "BASE EPSILON",
                 zeta: "BASE ZETA",
-                desc: "Antigua base de operaciones de S.H.I.E.L.D. Puede contener suministros vitales.",
+                desc: "Antigua base de operaciones de S.H.I.E.L.D. bloqueada por el Protocolo Purga. Puede contener suministros vitales.",
                 objSecure: "Asegurar el perímetro",
                 objRetrieve: "Recuperar datos"
             },
@@ -272,16 +272,16 @@ export const translations = {
             slides: [
                 { text: "No hubo trompetas. No hubo cielos rojos ni profecías antiguas cumpliéndose. El fin del mundo no vino del espacio exterior, ni de una dimensión oscura.", image: "https://i.pinimg.com/1200x/18/99/ec/1899ec756f8731e015eb941d7122fbec.jpg" },
                 { text: "Lo construimos nosotros. Aquí. En casa.\nO mejor dicho, lo construyeron ellos.", image: "https://i.pinimg.com/1200x/71/06/7d/71067db72856dfd6ca03d0d51a679bd6.jpg" },
-                { text: "Fue en un laboratorio estéril. Tres hombres se reunieron allí: Victor Von Doom, Magneto y Wilson Fisk.\nDecidieron que la humanidad era demasiado caótica. Su solución fue la ciencia fría y dura: el Pulso Nulificador.", image: "https://i.pinimg.com/1200x/71/06/7d/71067db72856dfd6ca03d0d51a679bd6.jpg" },
-                { text: "Necesitaban cuerpos para afinar la fórmula. Usaron a Jamie Madrox para ver cómo se multiplicaba la infección. Usaron a los Reavers para ver si el metal podía enfermar. Y funcionó.", image: "https://i.pinimg.com/1200x/99/80/1e/99801e7603e4a770127ce29530f13f87.jpg" },
+                { text: "Fue en un laboratorio estéril. Tres hombres se reunieron allí: Victor Von Doom, Magneto y Wilson Fisk.\nDecidieron que la humanidad era demasiado caótica. Su solución fue la ciencia fría y dura: el Pulso Nulificador, un bio-patógeno nanotecnológico activado por pulso neural para apagar el libre albedrío y convertir a los dioses en soldados obedientes.", image: "https://i.pinimg.com/1200x/71/06/7d/71067db72856dfd6ca03d0d51a679bd6.jpg" },
+                { text: "Necesitaban cuerpos para afinar la fórmula. Usaron a Jamie Madrox para multiplicar la replicación celular de la cepa. Usaron a los Reavers para ver si el metal y la carne cibernética podían enfermar. Y funcionó.", image: "https://i.pinimg.com/1200x/99/80/1e/99801e7603e4a770127ce29530f13f87.jpg" },
                 { text: "Pero la arrogancia es una pistola cargada que siempre apunta hacia atrás.", image: "https://i.pinimg.com/1200x/19/26/53/1926533335a2b27c4a79c9d2632ec83d.jpg" },
-                { text: "Decidieron probar su obra maestra en Bruce Banner. Buscaban una fuente de energía infinita; lo que consiguieron fue una bomba biológica.", image: "https://i.pinimg.com/1200x/b2/06/15/b20615925dfa53cdf9622fb596cdd5e3.jpg" },
-                { text: "Cuando el virus tocó la sangre gamma, no murió. Se enfureció. Banner no cayó. La cosa que despertó ya no tenía a nadie al volante.", image: "https://i.pinimg.com/1200x/a8/e9/b7/a8e9b76d6a9a87de0cfba509d5fef534.jpg" },
-                { text: "El estallido no fue de fuego, fue de contagio. Hulk roared, y en ese rugido viajaba la extinción.", image: "https://i.pinimg.com/1200x/eb/db/e8/ebdbe8d5738acd105654dc8ddad8216f.jpg" },
+                { text: "Decidieron probar su obra maestra en Bruce Banner. Buscaban un reactor biológico infinito; lo que consiguieron fue una bomba de extinción.", image: "https://i.pinimg.com/1200x/b2/06/15/b20615925dfa53cdf9622fb596cdd5e3.jpg" },
+                { text: "Cuando el virus tocó la sangre gamma, no obedeció. Se enfureció. La radiación quemó los protocolos de control y mutó la fórmula en necrosis viva y hambre insaciable. Banner no cayó. La cosa que despertó ya no tenía a nadie al volante.", image: "https://i.pinimg.com/1200x/a8/e9/b7/a8e9b76d6a9a87de0cfba509d5fef534.jpg" },
+                { text: "El estallido no fue de fuego, fue de contagio. Hulk rugió, y en ese rugido viajaba el fin del mundo.", image: "https://i.pinimg.com/1200x/eb/db/e8/ebdbe8d5738acd105654dc8ddad8216f.jpg" },
                 { text: "En cuestión de horas, Nueva York era un matadero. Los Vengadores cayeron primero, destrozados por los amigos que intentaban salvar.", image: "https://i.pinimg.com/1200x/b9/0a/18/b90a18369639b131f91273f019b699cd.jpg" },
-                { text: "¿Y la Tríada? Doom, Magneto, y Fisk fueron alcanzados por su propia creación. Pero el destino tiene un sentido del humor cruel.", image: "https://i.pinimg.com/1200x/e1/02/86/e102864e130bfa5b5f2ffc5a9d9ed9c0.jpg" },
-                { text: "No perdieron la mente. Sus cuerpos se pudrieron, pero su intelecto permaneció intacto. Ahora se sientan en tronos de huesos, gobernando facciones de pesadilla.", image: "https://i.pinimg.com/1200x/e2/5c/3a/e25c3ac26e5fc65f9119b6073912e856.jpg" },
-                { text: "Pero hay algo más ahí fuera. S.H.I.E.L.D. sigue activo. No es una agencia; es un fantasma armado. Una IA paranoica que ha decidido que la única forma de mantener el orden es eliminar todo lo que se mueva.", image: "https://i.pinimg.com/1200x/39/c8/cd/39c8cde0a5b56acc78b41c4eecf91f0a.jpg" },
+                { text: "¿Y la Tríada? Doom, Magneto y Fisk fueron alcanzados por su propia creación. Pero el destino tiene un sentido del humor cruel.", image: "https://i.pinimg.com/1200x/e1/02/86/e102864e130bfa5b5f2ffc5a9d9ed9c0.jpg" },
+                { text: "Sus contramedidas parciales contra el pulso salvaron sus mentes, pero no sus cuerpos. La piel se les cayó a tiras, pero su intelecto permaneció intacto. Ahora se sientan en tronos de huesos, gobernando facciones de pesadilla: Doomsberg, el Edén Roto y el Imperio de la Carne.", image: "https://i.pinimg.com/1200x/e2/5c/3a/e25c3ac26e5fc65f9119b6073912e856.jpg" },
+                { text: "Pero hay algo más ahí fuera. S.H.I.E.L.D. sigue activo bajo el Protocolo Purga. No es una agencia; es un fantasma armado. Una IA paranoica cuyos drones 'Mata-Capas' y androides LMD eliminan todo lo que se mueva, vivo o podrido.", image: "https://i.pinimg.com/1200x/39/c8/cd/39c8cde0a5b56acc78b41c4eecf91f0a.jpg" },
                 { text: "Así que aquí estás. De pie sobre las cenizas. Ya no se trata de salvar el mundo. Se trata de ver quién queda en pie.", image: "https://i.pinimg.com/1200x/45/7d/c5/457dc515c61d470eb26cf1727ebd67ea.jpg" },
                 { text: "Dime, superviviente... en esta nueva era de monstruos y máquinas: ¿QUÉ ERES TÚ?", image: "https://i.pinimg.com/1200x/18/85/ee/1885ee42132b6976d36896a81f33ad8c.jpg" }
             ],
@@ -402,11 +402,11 @@ export const translations = {
             cancel: "CANCEL",
             maxHeroes: "MAXIMUM CAPACITY REACHED",
             omega: {
-                title: "OMEGA CYLINDERS",
-                desc: "Reprogrammed nanobots capable of reversing the infection.",
+                title: "CURE VIALS (OMEGA VAULT)",
+                desc: "Omega Serum developed by Reed Richards: reprogrammed nanobots capable of reversing the bio-pathogen.",
                 empty: "RESERVES DEPLETED",
                 find: "SCAVENGE SUPPLIES",
-                found: "CYLINDER FOUND!",
+                found: "CURE VIAL FOUND!",
                 notFound: "SEARCH FAILED"
             },
             rooms: {
@@ -454,7 +454,7 @@ export const translations = {
             anomaly: {
                 alive: {
                     title: "COSMIC ANOMALY DETECTED",
-                    desc: "UNKNOWN ENERGY READINGS IN DEEP SPACE. REED RICHARDS CONFIRMA: A PLANET IN THE VEGA SYSTEM CEASED TO EXIST INSTANTANEOUSLY.",
+                    desc: "UNKNOWN ENERGY READINGS IN DEEP SPACE. REED RICHARDS CONFIRMS: A PLANET IN THE VEGA SYSTEM CEASED TO EXIST INSTANTANEOUSLY.",
                     ack: "CONTINUE MONITORING"
                 },
                 zombie: {
@@ -516,7 +516,7 @@ export const translations = {
                 delta: "BASE DELTA",
                 epsilon: "BASE EPSILON",
                 zeta: "BASE ZETA",
-                desc: "Former S.H.I.E.L.D. operating base. May contain vital supplies.",
+                desc: "Former S.H.I.E.L.D. operating base locked down by the Purge Protocol. May contain vital supplies.",
                 objSecure: "Secure the perimeter",
                 objRetrieve: "Retrieve data"
             },
@@ -577,16 +577,16 @@ export const translations = {
             slides: [
                 { text: "There were no trumpets. No red skies or ancient prophecies being fulfilled. The end of the world didn't come from outer space, nor from a dark dimension.", image: "https://i.pinimg.com/1200x/18/99/ec/1899ec756f8731e015eb941d7122fbec.jpg" },
                 { text: "We built it. Here. At home.\nOr rather, *they* built it.", image: "https://i.pinimg.com/1200x/71/06/7d/71067db72856dfd6ca03d0d51a679bd6.jpg" },
-                { text: "It happened in a sterile laboratory. Three men met there: Victor Von Doom, Magneto, and Wilson Fisk.\nThey decided that humanity was too chaotic. Their solution was cold, hard science: the Nullifier Pulse.", image: "https://i.pinimg.com/1200x/71/06/7d/71067db72856dfd6ca03d0d51a679bd6.jpg" },
-                { text: "They needed bodies to fine-tune the formula. They used Jamie Madrox to see how the infection multiplied. They used the Reavers to see if metal could get sick. And it worked.", image: "https://i.pinimg.com/1200x/99/80/1e/99801e7603e4a770127ce29530f13f87.jpg" },
+                { text: "It happened in a sterile laboratory. Three men met there: Victor Von Doom, Magneto, and Wilson Fisk.\nThey decided that humanity was too chaotic. Their solution was cold, hard science: the Nullifier Pulse, a nanotech bio-pathogen triggered by a neural pulse to shut down free will and turn gods into obedient soldiers.", image: "https://i.pinimg.com/1200x/71/06/7d/71067db72856dfd6ca03d0d51a679bd6.jpg" },
+                { text: "They needed bodies to fine-tune the formula. They used Jamie Madrox to multiply cellular replication of the strain. They used the Reavers to see if metal and cybernetic flesh could get sick. And it worked.", image: "https://i.pinimg.com/1200x/99/80/1e/99801e7603e4a770127ce29530f13f87.jpg" },
                 { text: "But arrogance is a loaded gun that always points back at you.", image: "https://i.pinimg.com/1200x/19/26/53/1926533335a2b27c4a79c9d2632ec83d.jpg" },
-                { text: "They decided to test their masterpiece on Bruce Banner. They sought an infinite power source; what they got was a biological bomb.", image: "https://i.pinimg.com/1200x/b2/06/15/b20615925dfa53cdf9622fb596cdd5e3.jpg" },
-                { text: "When the virus touched the gamma blood, it didn't die. It became enraged. Banner didn't fall. The thing that woke up had no one at the wheel anymore.", image: "https://i.pinimg.com/1200x/a8/e9/b7/a8e9b76d6a9a87de0cfba509d5fef534.jpg" },
-                { text: "The blast wasn't fire, it was contagion. Hulk roared, and extinction traveled in that roar.", image: "https://i.pinimg.com/1200x/eb/db/e8/ebdbe8d5738acd105654dc8ddad8216f.jpg" },
+                { text: "They decided to test their masterpiece on Bruce Banner. They sought an infinite biological reactor; what they got was an extinction bomb.", image: "https://i.pinimg.com/1200x/b2/06/15/b20615925dfa53cdf9622fb596cdd5e3.jpg" },
+                { text: "When the virus touched the gamma blood, it didn't obey. It became enraged. Radiation burned away the control protocols and mutated the formula into living necrosis and insatiable hunger. Banner didn't fall. The thing that woke up had no one at the wheel anymore.", image: "https://i.pinimg.com/1200x/a8/e9/b7/a8e9b76d6a9a87de0cfba509d5fef534.jpg" },
+                { text: "The blast wasn't fire, it was contagion. Hulk roared, and the end of the world traveled in that roar.", image: "https://i.pinimg.com/1200x/eb/db/e8/ebdbe8d5738acd105654dc8ddad8216f.jpg" },
                 { text: "In a matter of hours, New York was a slaughterhouse. The Avengers fell first, torn apart by the friends they were trying to save.", image: "https://i.pinimg.com/1200x/b9/0a/18/b90a18369639b131f91273f019b699cd.jpg" },
                 { text: "And the Triad? Doom, Magneto, and Fisk were caught by their own creation. But fate has a cruel sense of humor.", image: "https://i.pinimg.com/1200x/e1/02/86/e102864e130bfa5b5f2ffc5a9d9ed9c0.jpg" },
-                { text: "They didn't lose their minds. Their bodies rotted, but their intellect remained intact. Now they sit on thrones of bone, ruling nightmare factions.", image: "https://i.pinimg.com/1200x/e2/5c/3a/e25c3ac26e5fc65f9119b6073912e856.jpg" },
-                { text: "But there is something else out there. S.H.I.E.L.D. is still active. It is not an agency; it is a weaponized ghost. A paranoid AI that has decided the only way to maintain order is to eliminate everything that moves.", image: "https://i.pinimg.com/1200x/39/c8/cd/39c8cde0a5b56acc78b41c4eecf91f0a.jpg" },
+                { text: "Their partial countermeasures against the pulse saved their minds, but not their bodies. Their flesh rotted away, yet their intellect remained intact. Now they sit on thrones of bone, ruling nightmare factions: Doomsberg, Broken Eden, and the Empire of Flesh.", image: "https://i.pinimg.com/1200x/e2/5c/3a/e25c3ac26e5fc65f9119b6073912e856.jpg" },
+                { text: "But there is something else out there. S.H.I.E.L.D. is still active under the Purge Protocol. It is not an agency; it is a weaponized ghost. A paranoid AI whose 'Cape-Killer' drones and LMD androids eliminate everything that moves, living or rotten.", image: "https://i.pinimg.com/1200x/39/c8/cd/39c8cde0a5b56acc78b41c4eecf91f0a.jpg" },
                 { text: "So here you are. Standing on the ashes. It's no longer about saving the world. It's about seeing who is left standing.", image: "https://i.pinimg.com/1200x/45/7d/c5/457dc515c61d470eb26cf1727ebd67ea.jpg" },
                 { text: "Tell me, survivor... in this new era of monsters and machines: WHAT ARE YOU?", image: "https://i.pinimg.com/1200x/18/85/ee/1885ee42132b6976d36896a81f33ad8c.jpg" }
             ],
