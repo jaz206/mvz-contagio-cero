@@ -188,11 +188,15 @@ export const translations = {
         },
         missions: {
             kraven: {
-                title: "LA CACERÍA DE KRAVEN",
-                description: ["Kraven el Cazador ha establecido una zona de caza en Central Park. Está usando supervivientes como cebo.", "Debemos detenerlo antes de que mate a más inocentes."],
+                title: "MH1: LA CAZA MAYOR DE KRAVEN",
+                description: [
+                    "Kraven el Cazador, el predador zombi de Wilson Fisk, ha marcado las ruinas del sector como su coto de caza personal para asegurar 'mercancía' viva.",
+                    "Vuestro único acceso seguro es el túnel del Metro. Debéis evacuar a los supervivientes escondidos antes de que Kraven cobre 2 víctimas y escapar por el Metro."
+                ],
                 objectives: [
-                    { title: "Localizar a Kraven", desc: "Rastrear sus movimientos en Central Park." },
-                    { title: "Neutralizar a Kraven", desc: "Acabar con la amenaza." }
+                    { title: "¡Detén la cacería!", desc: "Rescatar y evacuar por el Metro a 3/5 supervivientes (1–4 Héroes) o 4/5 (5–6 Héroes). Entregar un civil en EXIT es gratis y cura +1 Salud." },
+                    { title: "Sobrevivir a Kraven (Inmortal)", desc: "Kraven (Res 3, 1 Acc., no capturable) caza a los escoltas y vuelve al Punto A al ser abatido. Derrota si devora 2 Transeúntes." },
+                    { title: "Escapar por el Metro (EXIT)", desc: "Una vez completada la cuota, todos los Superhéroes vivos escapan por la Zona EXIT sin enemigos." }
                 ]
             },
             fleshSleeps: {
@@ -493,11 +497,15 @@ export const translations = {
         },
         missions: {
             kraven: {
-                title: "KRAVEN'S HUNT",
-                description: ["Kraven the Hunter has established a hunting zone in Central Park. He is using survivors as bait.", "We must stop him before he kills more innocents."],
+                title: "MH1: KRAVEN'S GREAT HUNT",
+                description: [
+                    "Kraven the Hunter, Wilson Fisk's undead predator, has marked these urban ruins as his personal hunting ground to harvest live 'merchandise'.",
+                    "Your only safe entry is the unstable Subway tunnel. Evacuate the trapped survivors before Kraven claims 2 victims and escape through the Subway."
+                ],
                 objectives: [
-                    { title: "Locate Kraven", desc: "Track his movements in Central Park." },
-                    { title: "Neutralize Kraven", desc: "End the threat." }
+                    { title: "Stop the Hunt", desc: "Rescue and evacuate via Subway EXIT 3/5 survivors (1–4 Heroes) or 4/5 (5–6 Heroes). Dropping off a civilian at EXIT is free and heals +1 Wound." },
+                    { title: "Survive Immortal Kraven", desc: "Kraven (Toughness 3, 1 Action, uncapturable) hunts escorts and respawns at Point A when downed. Defeat if he devours 2 Bystanders." },
+                    { title: "Escape via Subway (EXIT)", desc: "Once quota is met, all living Super Heroes escape through the clear EXIT Zone." }
                 ]
             },
             fleshSleeps: {
