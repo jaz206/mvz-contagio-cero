@@ -6,17 +6,17 @@ export const getInitialMissions = (t: any): Mission[] => [
         id: 'm_intro_0',
         title: 'MH0: CADENAS ROTAS',
         description: [
-            'El zumbido en vuestros oidos apenas logra tapar los gritos de los moribundos. El transporte blindado de la Triada que os llevaba al matadero es ahora un amasijo de metal ardiendo en la noche. Iban a venderos, a usaros como cobayas o como espectaculo. El impacto ha roto sus planes.',
-            'Llevas la mano al cuello. El collar inhibidor sigue ahi, pero la luz roja se ha apagado. Por primera vez en mucho tiempo, estais libres. En este mundo roto, sin embargo, la libertad dura poco: habeis dejado de ser prisioneros para convertiros en presas.',
-            'El humo del choque se alza como una baliza. El metal crujiendo y las sirenas de la Triada atraen a todo lo que se mueve en kilometros a la redonda. Los primeros gruñidos ya emergen de la oscuridad.',
-            'Entonces una figura avanza entre las llamas, aparta restos del fuselaje y os tiende una mano manchada de grasa y polvora. Es Black Widow. El refugio esta cerca, pero antes habra que abrirse paso a tiros hasta el bunker.'
+            'El zumbido sordo en vuestros oídos apenas logra tapar los gritos de los moribundos. El transporte blindado de la Tríada que os llevaba al matadero es ahora un amasijo de metal ardiendo en la noche. Iban a venderos, a usaros como cobayas o como espectáculo. El impacto ha roto sus planes.',
+            'Llevas la mano al cuello. El collar inhibidor sigue ahí, pero la luz roja se ha apagado. Por primera vez en mucho tiempo, estáis libres. En este mundo roto, sin embargo, la libertad dura poco: habéis dejado de ser prisioneros para convertiros en presas.',
+            'El humo del choque se alza como una baliza. El metal crujiendo y las sirenas de la Tríada atraen a todo lo que se mueve en kilómetros a la redonda. Los primeros gruñidos ya emergen de la oscuridad.',
+            'Entonces una figura avanza entre las llamas, aparta restos del fuselaje y os tiende una mano manchada de grasa y pólvora. Es Black Widow. El refugio está cerca, pero antes habrá que rescatar al compañero caído, devolver la energía al búnker y abrirse paso hasta la compuerta EXIT.'
         ],
         objectives: [
-            { title: 'Sobrevivir a la Ola Cero', desc: 'Salir del choque y estabilizar la posicion antes de quedar rodeados.' },
-            { title: 'Avanzar hasta el bunker', desc: 'Abrir un camino hasta la entrada segura marcada por Black Widow.' },
-            { title: 'Activar los generadores', desc: 'Poner en marcha los dos generadores para devolver energia al refugio.' },
-            { title: 'Resistir la oleada final', desc: 'Aguantar tres rondas mientras la IA de S.H.I.E.L.D. completa el reinicio.' },
-            { title: 'Reunir al equipo', desc: 'Meter a todos los heroes dentro del bunker para cerrar la mision.' }
+            { title: 'Sobrevivir a la Conmoción', desc: 'Superar la Ronda 1 bajo los efectos del choque (-1 Acción y sin generar ni gastar Poder).' },
+            { title: 'Contención (Punto A)', desc: 'Capturar con Agarre (Res × 2 = 6 fichas) al Compañero Caído (Res 3) sin matarlo y escoltarlo con vida.' },
+            { title: 'Estabilización Energética', desc: 'Reparar los 3 Generadores (1 Acción cada uno) para desbloquear las Puertas Rojas del Búnker.' },
+            { title: 'Hackeo de la IA (Panel Azul)', desc: 'Alcanzar el Panel de Mando y superar una tirada de 4+ (1–3: aparece 1 Caminante) para abrir la Puerta Azul.' },
+            { title: 'Entrar al Búnker (EXIT)', desc: 'Reunir en la Zona EXIT a todos los Héroes vivos, Black Widow (Escolta Táctica) y el prisionero. Recompensa: 1.º Vial de Cura en la Nevera Omega.' }
         ],
         location: { state: 'Ohio', coordinates: [-82.5, 40.2] },
         threatLevel: 'INMINENTE',
