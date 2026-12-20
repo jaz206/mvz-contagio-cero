@@ -83,7 +83,7 @@ const buildGroupedMissions = (
     return groups;
 };
 
-const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: boolean; sidebarGroupedMissions?: Record<string, Mission[]> }> = ({ children, publishedPreviewMode = false, sidebarGroupedMissions }) => {
+const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: boolean; sidebarGroupedMissions?: Record<string, Mission[]>; hideSidebar?: boolean }> = ({ children, publishedPreviewMode = false, sidebarGroupedMissions, hideSidebar = false }) => {
     const { state, actions } = useGame();
     const navigate = useNavigate();
     const [showUserMenu, setShowUserMenu] = React.useState(false);
@@ -333,6 +333,7 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
             </header>
 
             <div className="flex-1 flex overflow-hidden relative">
+                {!hideSidebar && (
                 <aside className={`flex-none glass-panel border-r border-cyan-900/50 flex flex-col z-20 shadow-2xl overflow-hidden relative transition-all duration-300 ${state.isSidebarCollapsed ? 'w-12' : 'w-80'}`}>
                     <button onClick={() => actions.setIsSidebarCollapsed(!state.isSidebarCollapsed)} className="absolute top-1/2 -right-3 w-6 h-12 bg-cyan-900 border border-cyan-600 rounded-l flex items-center justify-center z-50 hover:bg-cyan-800 transition-colors" style={{ transform: 'translateY(-50%)' }}>
                         <span className="text-xs text-cyan-200">{state.isSidebarCollapsed ? '>' : '<'}</span>
@@ -529,6 +530,7 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                         </div>
                     )}
                 </aside>
+                )}
 
                 <main className="flex-1 relative bg-slate-950 overflow-hidden">{children}</main>
             </div>
@@ -702,7 +704,7 @@ const GameContent: React.FC = () => {
                 }
             />
 
-            <Route path="/bunker" element={<GameLayout publishedPreviewMode={isPublishedPreviewActive} sidebarGroupedMissions={sidebarGroupedMissions}><BunkerInterior heroes={heroes} missions={bunkerMissions} completedMissions={bunkerCompletedMissions} completedMissionIds={completedMissionIds} zoneControlConfig={state.zoneControlConfig} onAssign={(heroId, missionId) => { const heroIndex = heroes.findIndex((hero) => hero.id === heroId); if (heroIndex >= 0) { const nextHeroes = [...heroes]; nextHeroes[heroIndex] = { ...nextHeroes[heroIndex], status: 'DEPLOYED', assignedMissionId: missionId }; void actions.persistHeroes(nextHeroes); return true; } return false; }} onUnassign={(heroId) => { const heroIndex = heroes.findIndex((hero) => hero.id === heroId); if (heroIndex >= 0) { const nextHeroes = [...heroes]; nextHeroes[heroIndex] = { ...nextHeroes[heroIndex], status: 'AVAILABLE', assignedMissionId: null }; void actions.persistHeroes(nextHeroes); } }} onAddHero={(hero) => { void actions.persistHeroes([...heroes, hero]); }} onToggleObjective={actions.handleToggleHeroObjective} onBack={() => navigate(currentFlowStep === 'tutorial' ? '/tutorial' : '/map')} language={lang} playerAlignment={playerAlignment} isEditorMode={!isPublishedPreviewActive && isEditorMode} onTransformHero={actions.handleTransformHero} onTickerUpdate={actions.handleTickerUpdate} omegaCylinders={omegaCylinders} totalVialsFound={state.totalVialsFound} permanentlyZombifiedAliases={state.permanentlyZombifiedAliases} onMarkHeroFallen={actions.handleMarkHeroFallen} onSearchAllies={() => void actions.persistOmegaCylinders(Math.max(0, omegaCylinders - 1))} ownedExpansions={state.ownedExpansions} /></GameLayout>} />
+            <Route path="/bunker" element={<GameLayout hideSidebar={true} publishedPreviewMode={isPublishedPreviewActive} sidebarGroupedMissions={sidebarGroupedMissions}><BunkerInterior heroes={heroes} missions={bunkerMissions} allMissions={state.allMissions} completedMissions={bunkerCompletedMissions} completedMissionIds={completedMissionIds} zoneControlConfig={state.zoneControlConfig} onAssign={(heroId, missionId) => { const heroIndex = heroes.findIndex((hero) => hero.id === heroId); if (heroIndex >= 0) { const nextHeroes = [...heroes]; nextHeroes[heroIndex] = { ...nextHeroes[heroIndex], status: 'DEPLOYED', assignedMissionId: missionId }; void actions.persistHeroes(nextHeroes); return true; } return false; }} onUnassign={(heroId) => { const heroIndex = heroes.findIndex((hero) => hero.id === heroId); if (heroIndex >= 0) { const nextHeroes = [...heroes]; nextHeroes[heroIndex] = { ...nextHeroes[heroIndex], status: 'AVAILABLE', assignedMissionId: null }; void actions.persistHeroes(nextHeroes); } }} onAddHero={(hero) => { void actions.persistHeroes([...heroes, hero]); }} onToggleObjective={actions.handleToggleHeroObjective} onBack={() => navigate(currentFlowStep === 'tutorial' ? '/tutorial' : '/map')} language={lang} playerAlignment={playerAlignment} isEditorMode={!isPublishedPreviewActive && isEditorMode} onTransformHero={actions.handleTransformHero} onTickerUpdate={actions.handleTickerUpdate} omegaCylinders={omegaCylinders} totalVialsFound={state.totalVialsFound} permanentlyZombifiedAliases={state.permanentlyZombifiedAliases} onMarkHeroFallen={actions.handleMarkHeroFallen} onSearchAllies={() => void actions.persistOmegaCylinders(Math.max(0, omegaCylinders - 1))} ownedExpansions={state.ownedExpansions} /></GameLayout>} />
 
             <Route path="/tutorial" element={<div className="absolute inset-0 z-40"><USAMap language={lang} missions={state.visibleMissions} completedMissionIds={completedMissionIds} onMissionComplete={() => { }} onMissionSelect={() => { }} onBunkerClick={() => navigate('/bunker')} factionStates={state.FACTION_STATES} playerAlignment={playerAlignment} worldStage={worldStage} controlledZones={state.controlledZones} /><TutorialOverlay language={lang} onComplete={() => { localStorage.setItem(tutorialKey, 'true'); void actions.syncCampaignMeta(effectiveAlignment || 'ALIVE', 'map'); navigate('/map'); }} onStepChange={(stepKey) => { if (['roster', 'file', 'recruit'].includes(stepKey)) { navigate('/bunker'); } }} /></div>} />
 

@@ -3,6 +3,7 @@ import { translations, Language } from '../translations';
 import { signInWithGoogle } from '../services/authService';
 import { firebaseReady } from '../firebaseConfig';
 import { getLoginAccessConfig } from '../services/accessControlService';
+import { GITHUB_SHIELD_LOGO_URL } from '../services/characterGithubImageService';
 import { LoginAccessMode } from '../types';
 
 interface LoginScreenProps {
@@ -122,14 +123,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLocalAccess, languag
                     ))}
                 </div>
 
-                <div className="relative w-32 h-32 mb-8 flex items-center justify-center animate-glitch-skew">
-                    <div className="absolute inset-0 border-2 border-cyan-900 rounded-full" />
-                    <div className="absolute inset-0 border-t-2 border-cyan-400 rounded-full animate-spin" style={{ animationDuration: '3s' }} />
-                    <div className="absolute inset-2 border-b-2 border-cyan-600 rounded-full animate-spin" style={{ animationDuration: '2s', animationDirection: 'reverse' }} />
-                    <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-cyan-500/50 shadow-[0_0_30px_rgba(6,182,212,0.4)] bg-black relative z-10">
+                <div className="relative w-32 h-32 mb-8 flex items-center justify-center">
+                    <div className="absolute inset-0 border-2 border-cyan-900/70 rounded-full" />
+                    <div className="absolute inset-0 border-t-2 border-cyan-400 rounded-full animate-spin" style={{ animationDuration: '5s' }} />
+                    <div className="absolute inset-2 border-b-2 border-cyan-600/80 rounded-full animate-spin" style={{ animationDuration: '3.5s', animationDirection: 'reverse' }} />
+                    <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-cyan-500/60 shadow-[0_0_30px_rgba(6,182,212,0.35)] bg-slate-950 relative z-10 flex items-center justify-center p-2">
                         <img
-                            src="https://i.pinimg.com/736x/63/1e/3a/631e3a68228c97963e78381ad11bf3bb.jpg"
-                            className="w-full h-full object-cover opacity-80 mix-blend-screen"
+                            src={GITHUB_SHIELD_LOGO_URL}
+                            className="w-full h-full object-contain drop-shadow-[0_0_12px_rgba(34,211,238,0.6)]"
                             alt="S.H.I.E.L.D."
                             referrerPolicy="no-referrer"
                         />
@@ -146,14 +147,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLocalAccess, languag
                     {error && <div className="text-red-500 font-bold tracking-widest text-xs animate-pulse">{error}</div>}
 
                     {!scanning && !success && !error && (
-                        <div className="flex flex-col items-center animate-flicker">
-                            <p className={`font-bold tracking-widest text-[10px] mb-1 border px-2 ${accountReady ? 'text-red-500 border-red-900 bg-red-900/10' : 'text-yellow-400 border-yellow-700 bg-yellow-900/10'}`}>
-                                {accountReady ? 'LOCKED' : 'LOCAL ONLY'}
+                        <div className="flex flex-col items-center">
+                            <p className={`font-mono font-bold tracking-widest text-[10px] mb-1 border px-2.5 py-0.5 ${accountReady ? 'text-red-400 border-red-800 bg-red-950/40' : 'text-amber-300 border-amber-700/80 bg-amber-950/30'}`}>
+                                {accountReady
+                                    ? (language === 'es' ? 'ACCESO RESTRINGIDO' : 'LOCKED')
+                                    : (language === 'es' ? 'MODO LOCAL DISPONIBLE' : 'LOCAL ONLY')}
                             </p>
-                            <p className="text-cyan-600 text-[9px]">{accountReady ? t.login.idPrompt : t.login.accessUnavailable}</p>
+                            <p className="text-cyan-400/90 text-[10px] font-mono">{accountReady ? t.login.idPrompt : t.login.accessUnavailable}</p>
                             {accountReady && (
-                                <p className="text-[9px] text-slate-500 uppercase tracking-[0.2em] mt-1">
-                                    {accessMode === 'PUBLIC' ? 'Modo publico' : 'Modo desarrollo'}
+                                <p className="text-[9px] text-slate-400 uppercase tracking-[0.2em] mt-1 font-mono">
+                                    {accessMode === 'PUBLIC'
+                                        ? (language === 'es' ? 'Acceso público activo' : 'Public mode')
+                                        : (language === 'es' ? 'Modo desarrollo' : 'Development mode')}
                                 </p>
                             )}
                         </div>

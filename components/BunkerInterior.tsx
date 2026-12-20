@@ -1,4 +1,5 @@
 ﻿import React, { useState, useMemo, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { getHeroLoreEntry } from "../data/heroLore";
 import { translations, Language } from "../translations";
 import { Hero, Mission, HeroClass, HeroTemplate, I18nString, ZoneControlConfig, ZoneControlKey } from "../types";
@@ -21,6 +22,7 @@ import { ConfirmationModal } from "./ConfirmationModal";
 interface BunkerInteriorProps {
     heroes: Hero[];
     missions: Mission[];
+    allMissions?: Mission[];
     completedMissions?: Mission[];
     completedMissionIds?: Set<string>;
     zoneControlConfig?: ZoneControlConfig | null;
@@ -84,25 +86,22 @@ const getHeroStatusLabel = (status: Hero['status'], language: Language) => {
 };
 
 // --- COMPONENTE: BARRA TÃCTICA ---
-const TacticalBar = ({ label, completed, total, accentClass }: { label: string, completed: number, total: number, accentClass: string }) => {
+const TacticalBar = ({ label, completed, total, accentClass, barColorClass }: { label: string, completed: number, total: number, accentClass: string, barColorClass?: string }) => {
     const progress = total === 0 ? 0 : (completed / total) * 100;
     const remaining = Math.max(0, total - completed);
     return (
-        <div className="mb-2.5 group">
-            <div className="flex justify-between text-[8px] font-black mb-0.5 uppercase tracking-wider px-1">
-                <span className="text-cyan-400 drop-shadow-[0_0_3px_rgba(6,182,212,0.8)]">S.H.I.E.L.D. <span className="text-xs">[{completed}/{total}]</span></span>
-                <span className={`${accentClass} drop-shadow-[0_0_3px_currentColor]`}>{label} <span className="text-xs">[{Math.round(progress)}%]</span></span>
+        <div className="mb-2.5 last:mb-0 group">
+            <div className="flex justify-between items-baseline text-[10px] font-black mb-1 uppercase tracking-wider px-0.5">
+                <span className={accentClass}>{label}</span>
+                <span className="text-slate-300 font-mono tabular-nums text-[10px]">
+                    {completed}/{total} <span className="text-slate-500">({Math.round(progress)}% · {remaining} rest.)</span>
+                </span>
             </div>
-            <div className="h-3.5 w-full bg-slate-950 border border-slate-700 relative overflow-hidden flex skew-x-[-10deg]">
-                <div className="h-full bg-gradient-to-r from-cyan-900 to-cyan-500 transition-all duration-1000 ease-out relative border-r-2 border-white" style={{ width: `${progress}%` }}>
-                    <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/diagmonds-light.png')] opacity-30"></div>
-                </div>
-                <div className="flex-1 h-full bg-gradient-to-l from-slate-900 to-slate-700 opacity-80 relative">
-                    <div className="absolute inset-0 bg-slate-700 opacity-40"></div>
-                </div>
-            </div>
-            <div className="mt-0.5 text-[7px] uppercase tracking-[0.28em] text-slate-500 text-right px-1">
-                {remaining} pendientes
+            <div className="h-2.5 w-full bg-slate-950 border border-slate-700/80 relative overflow-hidden flex rounded-sm">
+                <div
+                    className={`h-full transition-all duration-700 ease-out relative ${barColorClass || 'bg-gradient-to-r from-cyan-800 to-cyan-400'}`}
+                    style={{ width: `${progress}%` }}
+                />
             </div>
         </div>
     );
@@ -211,7 +210,7 @@ const BiometricMonitor = ({ alignment, compact = false }: { alignment: 'ALIVE' |
 };
 
 export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
-    heroes, missions, completedMissions = [], completedMissionIds = new Set(), zoneControlConfig, onAssign, onUnassign, onAddHero, onToggleObjective, onBack, language, playerAlignment, onTransformHero, onTickerUpdate, omegaCylinders = 0, totalVialsFound = omegaCylinders, permanentlyZombifiedAliases = [], onMarkHeroFallen, onSearchAllies, ownedExpansions
+    heroes, missions, allMissions = [], completedMissions = [], completedMissionIds = new Set(), zoneControlConfig, onAssign, onUnassign, onAddHero, onToggleObjective, onBack, language, playerAlignment, onTransformHero, onTickerUpdate, omegaCylinders = 0, totalVialsFound = omegaCylinders, permanentlyZombifiedAliases = [], onMarkHeroFallen, onSearchAllies, ownedExpansions
 }) => {
     const [selectedHeroId, setSelectedHeroId] = useState<string | null>(null);
     const [heroDossierTab, setHeroDossierTab] = useState<'EXPEDIENTE' | 'HISTORIA' | 'PODERES'>('EXPEDIENTE');
@@ -359,42 +358,55 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
 
     const allCampaignMissions = useMemo(() => {
         const map = new Map<string, Mission>();
-        [...missions, ...completedMissions].forEach((mission) => {
-            if (mission?.id) map.set(mission.id, mission);
+        const alignmentKey = playerAlignment || 'ALIVE';
+        const sourceList = allMissions.length > 0 ? allMissions : [...missions, ...completedMissions];
+        sourceList.forEach((mission) => {
+            if (!mission?.id || mission.type === 'GALACTUS') return;
+            if (mission.alignment && mission.alignment !== 'BOTH' && mission.alignment !== alignmentKey) return;
+            map.set(mission.id, mission);
         });
         return Array.from(map.values());
-    }, [missions, completedMissions]);
+    }, [allMissions, missions, completedMissions, playerAlignment]);
 
     const zoneProgressRows = useMemo(() => {
         const sourceConfig = zoneControlConfig || getDefaultZoneControlConfig(allCampaignMissions);
         const labels: Record<ZoneControlKey, string> = {
-            magneto: 'MAGNETO',
-            kingpin: 'KINGPIN',
-            hulk: 'HULK',
-            doom: 'DOOM'
+            kingpin: 'IMPERIO DE LA CARNE (FISK)',
+            magneto: 'EDÉN ROTO (MAGNETO)',
+            doom: 'DOOMSBERG (DR. DOOM)',
+            hulk: 'TIERRAS BALDÍAS (HULK)'
         };
         const accents: Record<ZoneControlKey, string> = {
-            magneto: 'text-red-500',
-            kingpin: 'text-purple-400',
-            hulk: 'text-lime-400',
-            doom: 'text-cyan-400'
+            kingpin: 'text-purple-300',
+            magneto: 'text-red-400',
+            doom: 'text-sky-300',
+            hulk: 'text-lime-400'
+        };
+        const barColors: Record<ZoneControlKey, string> = {
+            kingpin: 'bg-gradient-to-r from-purple-800 to-purple-400',
+            magneto: 'bg-gradient-to-r from-red-800 to-red-400',
+            doom: 'bg-gradient-to-r from-sky-800 to-cyan-400',
+            hulk: 'bg-gradient-to-r from-lime-800 to-lime-400'
         };
 
-        return (['magneto', 'kingpin', 'hulk', 'doom'] as const).map((zone) => {
-            const ids = Array.from(new Set(sourceConfig.zones[zone] || []));
-            const completed = ids.filter((missionId) => completedMissionIds.has(missionId)).length;
-            const total = ids.length;
-            const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+        return (['kingpin', 'magneto', 'doom', 'hulk'] as const)
+            .map((zone) => {
+                const ids = Array.from(new Set(sourceConfig.zones[zone] || []));
+                const completed = ids.filter((missionId) => completedMissionIds.has(missionId)).length;
+                const total = ids.length;
+                const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
 
-            return {
-                zone,
-                label: labels[zone],
-                accentClass: accents[zone],
-                completed,
-                total,
-                percent
-            };
-        });
+                return {
+                    zone,
+                    label: labels[zone],
+                    accentClass: accents[zone],
+                    barColorClass: barColors[zone],
+                    completed,
+                    total,
+                    percent
+                };
+            })
+            .filter((row) => row.total > 0);
     }, [allCampaignMissions, completedMissionIds, zoneControlConfig]);
 
     const transformTargetAlignment = playerAlignment === 'ZOMBIE' ? 'ALIVE' : 'ZOMBIE';
@@ -425,9 +437,18 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
 
     useEffect(() => {
         setCanLeaveBunker(false);
-        const timer = setTimeout(() => setCanLeaveBunker(true), 500);
+        const timer = setTimeout(() => setCanLeaveBunker(true), 250);
         return () => clearTimeout(timer);
     }, []);
+
+    useEffect(() => {
+        if (!selectedHeroId) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setSelectedHeroId(null);
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [selectedHeroId]);
 
     const openConfirm = (config: typeof confirmModal) => {
         setConfirmModal(config);
@@ -552,80 +573,86 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
         <div className="w-full h-full bg-slate-950 text-cyan-400 font-mono flex flex-col overflow-hidden relative">
 
             {/* TOP BAR */}
-            <div className="h-16 border-b border-cyan-900 bg-slate-900/95 flex items-center justify-between px-6 shrink-0 z-20 shadow-[0_0_20px_rgba(0,0,0,0.5)]">
+            <div className="h-14 border-b border-cyan-900/70 bg-slate-900/95 flex items-center justify-between px-5 shrink-0 z-20 shadow-[0_0_20px_rgba(0,0,0,0.5)]">
                 <div className="flex items-center gap-4">
-                    <button onClick={() => { if (canLeaveBunker) onBack(); }} disabled={!canLeaveBunker} className={`flex items-center gap-3 text-sm font-black border px-4 py-2.5 tracking-[0.18em] transition-all clip-tactical ${canLeaveBunker ? 'border-cyan-700 hover:bg-cyan-500 hover:text-black text-cyan-200' : 'border-slate-700 text-slate-500 cursor-wait'}`}>
-                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-sm border border-current bg-cyan-950/40 text-base">
-                            ←
-                        </span>
-                        <span>MAPA</span>
+                    <button onClick={() => { if (canLeaveBunker) onBack(); }} disabled={!canLeaveBunker} className={`flex items-center gap-2.5 text-xs font-black border px-3.5 py-2 tracking-[0.18em] transition-all rounded-sm ${canLeaveBunker ? 'border-cyan-500/70 bg-cyan-950/40 hover:bg-cyan-400 hover:text-black text-cyan-200' : 'border-slate-700 text-slate-500 cursor-wait'}`}>
+                        <span>←</span>
+                        <span>{isSpanishLanguage(language) ? 'VOLVER AL MAPA' : 'BACK TO MAP'}</span>
                     </button>
-                    <div className="h-8 w-px bg-cyan-800/50"></div>
-                    <h1 className="text-xl font-black tracking-[0.2em] text-white uppercase text-shadow-neon">
-                        CENTRO DE MANDO // <span className={playerAlignment === 'ZOMBIE' ? 'text-lime-500' : 'text-cyan-400'}>{playerAlignment}</span>
-                    </h1>
-                </div>
-                <div className="flex items-center gap-8 text-[10px] font-bold tracking-widest">
-                    <div className="text-right">
-                        <div className="text-gray-500">FECHA</div>
-                        <div className="text-white">OCT 31, 2025</div>
+                    <div className="h-6 w-px bg-cyan-900/70" />
+                    <div className="flex items-center gap-3">
+                        <h1 className="text-base md:text-lg font-black tracking-[0.2em] text-white uppercase">
+                            {playerAlignment === 'ZOMBIE'
+                                ? 'NEXO COLMENA'
+                                : 'BÚNKER ARGUS · OHIO'}
+                        </h1>
+                        <span className={`hidden sm:inline-block px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.22em] border rounded-sm ${playerAlignment === 'ZOMBIE' ? 'border-lime-600/70 bg-lime-950/40 text-lime-300' : 'border-cyan-600/70 bg-cyan-950/40 text-cyan-300'}`}>
+                            {playerAlignment === 'ZOMBIE' ? 'EL HAMBRE' : 'PROYECTO LÁZARO'}
+                        </span>
                     </div>
-                    <div className="text-right">
-                        <div className="text-gray-500">ESTADO</div>
-                        <div className="text-emerald-400 animate-pulse">OPERATIVO</div>
+                </div>
+                <div className="hidden md:flex items-center gap-5 text-[10px] font-bold tracking-widest tabular-nums">
+                    <div className="flex items-center gap-2 px-2.5 py-1 border border-slate-800 bg-slate-950/70">
+                        <span className="text-slate-400">AESIR</span>
+                        <span className="text-emerald-300 font-black">{availableHeroes.length + deployedHeroes.length}</span>
+                    </div>
+                    <div className="flex items-center gap-2 px-2.5 py-1 border border-slate-800 bg-slate-950/70">
+                        <span className="text-slate-400">PRISIONEROS</span>
+                        <span className="text-fuchsia-300 font-black">{capturedHeroes.length}</span>
+                    </div>
+                    <div className="flex items-center gap-2 px-2.5 py-1 border border-cyan-900/70 bg-cyan-950/30">
+                        <span className="text-cyan-400">VIALES</span>
+                        <span className="text-white font-black">{omegaCylinders}</span>
+                        <span className="text-slate-500">({totalVialsFound}/15)</span>
                     </div>
                 </div>
             </div>
 
             {/* MAIN GRID */}
-            <div className="flex-1 grid grid-cols-12 gap-0 overflow-hidden h-full">
+            <div className="flex-1 grid grid-cols-12 gap-0 overflow-hidden min-h-0">
 
                 {/* LEFT COLUMN: ROSTER */}
-                <div className="col-span-3 border-r border-cyan-900 bg-slate-900/30 flex flex-col min-w-[300px] h-full overflow-hidden relative">
-                    <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-5 pointer-events-none"></div>
-
-                    <div className="shrink-0 border-b border-cyan-900 bg-slate-900 px-4 py-4">
-                        <div className="text-[9px] font-black uppercase tracking-[0.28em] text-cyan-500">
-                            ROSTER DE HÉROES Y ALIADOS
-                        </div>
-                        <div className="mt-1 flex items-end justify-between gap-3">
-                            <div className="text-[10px] uppercase tracking-[0.2em] text-slate-500">
-                                {playerAlignment === 'ZOMBIE'
-                                    ? (isSpanishLanguage(language) ? 'Zombis reclutados y activos en la campaña' : 'Recruited zombies active in the campaign')
-                                    : (isSpanishLanguage(language) ? 'Aliados rescatados y héroes activos en la campaña' : 'Rescued allies and active heroes in the campaign')}
+                <div className="col-span-3 border-r border-cyan-900/60 bg-slate-900/25 flex flex-col min-w-0 h-full overflow-hidden relative">
+                    <div className="shrink-0 border-b border-cyan-900/60 bg-slate-900/80 px-4 py-3.5">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                                <div className="text-[10px] font-black uppercase tracking-[0.22em] text-cyan-400 truncate">
+                                    {playerAlignment === 'ZOMBIE' ? 'HORDA ACTIVA' : 'ESCUADRÓN AESIR'}
+                                </div>
+                                <div className="text-[10px] text-slate-400 mt-0.5 truncate">
+                                    {isSpanishLanguage(language) ? 'Clic en un héroe para abrir ficha' : 'Click a hero to open dossier'}
+                                </div>
                             </div>
                             <button
                                 onClick={() => handleOpenRecruit('RECRUIT')}
-                                className="shrink-0 border border-cyan-600 bg-cyan-950/30 px-3 py-2 text-[8px] font-black uppercase tracking-[0.24em] text-cyan-200 transition-all hover:bg-cyan-500 hover:text-black"
+                                className="shrink-0 border border-cyan-500/80 bg-cyan-950/40 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-wider text-cyan-200 transition-all hover:bg-cyan-400 hover:text-black rounded-sm"
                             >
-                                {playerAlignment === 'ZOMBIE'
-                                    ? (isSpanishLanguage(language) ? 'AÑADIR ZOMBI' : 'ADD ZOMBIE')
-                                    : (isSpanishLanguage(language) ? 'AÑADIR ALIADO' : 'ADD ALLY')}
+                                + {isSpanishLanguage(language) ? 'AÑADIR' : 'ADD'}
                             </button>
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-cyan-900 pb-24 relative">
-                        <div className="px-3 py-3 space-y-3">
-                            <div className="text-[9px] font-black uppercase tracking-[0.25em] text-cyan-400 border-b border-cyan-900/30 pb-1">
+                    <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-cyan-900 pb-8 relative">
+                        <div className="px-3 py-3 space-y-2.5">
+                            <div className="text-[9px] font-black uppercase tracking-[0.22em] text-emerald-400 border-b border-slate-800 pb-1">
                                 ACTIVOS ({availableHeroes.length})
                             </div>
                             {availableHeroes.map((hero) => (
-                                                <RosterHeroCard
-                                                    key={hero.id}
-                                                    hero={hero}
-                                                    language={language}
-                                                    playerAlignment={playerAlignment || 'ALIVE'}
-                                                    onClick={() => setSelectedHeroId(hero.id)}
-                                                />
+                                <RosterHeroCard
+                                    key={hero.id}
+                                    hero={hero}
+                                    language={language}
+                                    playerAlignment={playerAlignment || 'ALIVE'}
+                                    onClick={() => setSelectedHeroId(hero.id)}
+                                />
                             ))}
 
                             {deployedHeroes.length > 0 && (
-                                <div className="pt-3">
-                                    <div className="text-[9px] font-black uppercase tracking-[0.25em] text-yellow-400 border-b border-yellow-900/30 pb-1 mb-3">
+                                <div className="pt-2">
+                                    <div className="text-[9px] font-black uppercase tracking-[0.22em] text-amber-400 border-b border-slate-800 pb-1 mb-2.5">
                                         DESPLEGADOS ({deployedHeroes.length})
                                     </div>
-                                    <div className="space-y-3">
+                                    <div className="space-y-2.5">
                                         {deployedHeroes.map((hero) => (
                                             <RosterHeroCard
                                                 key={hero.id}
@@ -644,18 +671,19 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                     </div>
                 </div>
 
-                {/* CENTER COLUMN: INTEL */}
-                <div className="col-span-6 grid grid-rows-[minmax(290px,40%)_minmax(0,60%)] bg-slate-950 relative h-full overflow-hidden min-h-0">
-                    <div className="absolute inset-0 opacity-10 pointer-events-none bg-[linear-gradient(45deg,transparent_25%,rgba(6,182,212,0.1)_50%,transparent_75%)] bg-[length:30px_30px]"></div>
-
+                {/* CENTER COLUMN: INTEL & CAMPAIGN LOG */}
+                <div className="col-span-6 flex flex-col bg-slate-950 relative h-full overflow-hidden min-h-0">
                     {/* THREAT MONITOR */}
-                    <div className="border-b border-cyan-900 p-3 md:p-4 flex flex-col gap-2 shrink-0 bg-slate-900/20 min-h-0 overflow-hidden">
-                        <div className="w-full border border-cyan-800/50 bg-slate-900/50 p-2.5 md:p-3 relative shadow-[0_0_30px_rgba(0,0,0,0.5)] clip-tactical overflow-hidden">
-                            <div className="flex items-center justify-between gap-3 mb-2 border-b border-cyan-900/50 pb-2">
-                                <h3 className="text-[10px] font-black text-cyan-500 uppercase tracking-[0.2em]">
-                                PROGRESO TERRITORIAL POR ZONA
-                                </h3>
-                            </div>
+                    <div className="border-b border-cyan-900/60 px-5 py-3.5 shrink-0 bg-slate-900/35">
+                        <div className="flex items-center justify-between gap-3 mb-2.5">
+                            <h3 className="text-[10px] font-black text-cyan-400 uppercase tracking-[0.25em]">
+                                {isSpanishLanguage(language) ? 'AVANCE SOBRE LA TRÍADA' : 'TRIAD TERRITORY PROGRESS'}
+                            </h3>
+                            <span className="text-[9px] text-slate-400 uppercase tracking-widest">
+                                {isSpanishLanguage(language) ? 'Misiones principales' : 'Primary missions'}
+                            </span>
+                        </div>
+                        <div className="space-y-2">
                             {zoneProgressRows.map((row) => (
                                 <TacticalBar
                                     key={row.zone}
@@ -663,32 +691,32 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                                     completed={row.completed}
                                     total={row.total}
                                     accentClass={row.accentClass}
+                                    barColorClass={row.barColorClass}
                                 />
                             ))}
                         </div>
                     </div>
 
                     {/* CAMPAIGN LOG */}
-                    <div className="p-4 md:p-5 relative flex flex-col min-h-0 overflow-hidden">
-                        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/diagmonds-light.png')] opacity-5 pointer-events-none"></div>
-                        <div className="flex items-end justify-between gap-4 mb-4">
+                    <div className="p-4 md:p-5 relative flex-1 flex flex-col min-h-0 overflow-hidden">
+                        <div className="flex items-center justify-between gap-4 mb-3 shrink-0">
                             <div>
-                                <h3 className="text-[10px] font-black text-cyan-400 uppercase tracking-[0.28em] flex items-center gap-2">
-                                    <span className="w-2 h-2 bg-cyan-500 rounded-full animate-pulse"></span>
+                                <h3 className="text-[10px] font-black text-cyan-400 uppercase tracking-[0.25em] flex items-center gap-2">
+                                    <span className="w-2 h-2 bg-cyan-400 rounded-full animate-pulse" />
                                     BITÁCORA DE OPERACIONES
                                 </h3>
-                                <p className="mt-1 text-[10px] uppercase tracking-[0.2em] text-slate-500">
-                                    Cronica de campaña y consecuencias narrativas
+                                <p className="mt-0.5 text-[10px] text-slate-400">
+                                    {isSpanishLanguage(language) ? 'Crónica narrativa de misiones completadas' : 'Narrative chronicle of completed missions'}
                                 </p>
                             </div>
-                            <div className="text-[9px] font-black uppercase tracking-[0.22em] text-emerald-400 border border-emerald-900/40 bg-emerald-950/20 px-3 py-1">
-                                {completedCampaignMissions.length} ENTRADAS
+                            <div className="text-[9px] font-black uppercase tracking-[0.2em] text-emerald-300 border border-emerald-800/60 bg-emerald-950/30 px-2.5 py-1 rounded-sm shrink-0">
+                                {completedCampaignMissions.length} {isSpanishLanguage(language) ? 'ARCHIVADAS' : 'ARCHIVED'}
                             </div>
                         </div>
 
                         {completedCampaignMissions.length > 0 ? (
-                            <div className="grid min-h-0 flex-1 grid-cols-[minmax(240px,0.42fr)_minmax(0,0.58fr)] gap-4 overflow-hidden">
-                                <div className="min-h-0 overflow-y-auto space-y-3 pr-2 scrollbar-thin scrollbar-thumb-emerald-900">
+                            <div className="grid min-h-0 flex-1 grid-cols-[minmax(190px,0.38fr)_minmax(0,0.62fr)] gap-3.5 overflow-hidden">
+                                <div className="min-h-0 overflow-y-auto space-y-2 pr-1.5 scrollbar-thin scrollbar-thumb-emerald-900">
                                     {completedCampaignMissions.map((mission) => {
                                         const isSelected = selectedCampaignMission?.id === mission.id;
                                         return (
@@ -696,110 +724,95 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                                                 key={mission.id}
                                                 type="button"
                                                 onClick={() => setSelectedCampaignMissionId(mission.id)}
-                                                className={`w-full text-left border-l-4 p-4 transition-all relative overflow-hidden ${isSelected
-                                                    ? 'border-emerald-400 bg-emerald-950/30 shadow-[0_0_20px_rgba(16,185,129,0.12)]'
-                                                    : 'border-emerald-900/60 bg-slate-900/70 hover:bg-emerald-950/20 hover:border-emerald-500'
+                                                className={`w-full text-left border-l-4 p-3 transition-all rounded-r-sm ${isSelected
+                                                    ? 'border-emerald-400 bg-emerald-950/35 border-y border-r border-emerald-700/50'
+                                                    : 'border-emerald-900/60 bg-slate-900/60 hover:bg-emerald-950/20 hover:border-emerald-500'
                                                     }`}
                                             >
-                                                <div className="flex items-start justify-between gap-3">
-                                                    <div className="min-w-0">
-                                                        <div className="text-[8px] font-black uppercase tracking-[0.28em] text-emerald-300">
-                                                            MISIÓN COMPLETADA
-                                                        </div>
-                                                        <div className="mt-1 text-sm font-black uppercase tracking-wider text-white">
-                                                            {mission.title}
-                                                        </div>
-                                                        <div className="mt-1 text-[10px] font-mono text-slate-400">
-                                                            {mission.location.state} // {mission.threatLevel}
-                                                        </div>
-                                                    </div>
-                                                    <div className="text-[9px] font-black uppercase tracking-[0.2em] text-emerald-300 border border-emerald-800/60 px-2 py-1">
-                                                        VER
-                                                    </div>
+                                                <div className="text-[11px] font-black uppercase tracking-wide text-white leading-snug">
+                                                    {mission.title}
+                                                </div>
+                                                <div className="mt-1 text-[9px] font-mono text-slate-400">
+                                                    {mission.location.state} · {mission.threatLevel}
                                                 </div>
                                             </button>
                                         );
                                     })}
                                 </div>
 
-                                <div className="min-h-0 border border-slate-800 bg-slate-950/80 p-4 flex flex-col overflow-hidden">
-                                    <div className="flex items-start justify-between gap-4 border-b border-slate-800 pb-3">
-                                        <div>
-                                            <div className="text-[8px] font-black uppercase tracking-[0.28em] text-emerald-300">
+                                <div className="min-h-0 border border-slate-800 bg-slate-900/40 p-4 flex flex-col overflow-hidden rounded-sm">
+                                    <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-2.5 shrink-0">
+                                        <div className="min-w-0">
+                                            <div className="text-[9px] font-black uppercase tracking-[0.22em] text-emerald-400">
                                                 CRÓNICA DE CAMPAÑA
                                             </div>
-                                            <div className="mt-1 text-lg font-black uppercase tracking-wider text-white">
+                                            <div className="mt-0.5 text-sm md:text-base font-black uppercase tracking-wide text-white leading-snug">
                                                 {selectedCampaignMission?.title || (isSpanishLanguage(language) ? 'Sin entrada seleccionada' : 'No entry selected')}
                                             </div>
                                         </div>
                                         {selectedCampaignMission && (
-                                            <div className="text-right">
-                                                <div className="text-[8px] font-bold uppercase tracking-[0.22em] text-slate-500">
+                                            <div className="text-right shrink-0">
+                                                <div className="text-[9px] font-bold uppercase text-slate-400">
                                                     {selectedCampaignMission.location.state}
                                                 </div>
-                                                <div className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-400">
+                                                <div className="text-[9px] font-black uppercase text-cyan-400">
                                                     {selectedCampaignMission.threatLevel}
                                                 </div>
                                             </div>
                                         )}
                                     </div>
 
-                                <div className="mt-4 min-h-0 flex-1 overflow-hidden">
-                                    <div className="h-full overflow-y-auto pr-1 space-y-4">
-                                    <div className="border-l-2 border-cyan-500 pl-4">
-                                        <div className="text-[8px] font-black uppercase tracking-[0.28em] text-cyan-400 mb-2">
-                                            {isSpanishLanguage(language) ? 'INTRODUCCION' : 'INTRODUCTION'}
-                                        </div>
-                                        <div className="text-[12px] leading-[1.65] text-slate-100 whitespace-pre-line">
-                                            {selectedCampaignIntro}
-                                        </div>
-                                    </div>
-
-                                    <div className="border-l-2 border-emerald-500 pl-4">
-                                        <div className="text-[8px] font-black uppercase tracking-[0.28em] text-emerald-400 mb-2">
-                                            {isSpanishLanguage(language) ? 'DESENLACE' : 'ENDING'}
-                                        </div>
-                                        <div className="text-[12px] leading-[1.65] text-slate-100 whitespace-pre-line">
-                                            {selectedCampaignEnding}
-                                        </div>
-                                    </div>
-
-                                    {selectedCampaignObjectives.length > 0 && (
-                                        <div className="border border-slate-800 bg-black/30 p-3">
-                                            <div className="text-[8px] font-black uppercase tracking-[0.28em] text-cyan-400 mb-2">
-                                                CONSECUENCIAS / OBJETIVOS
+                                    <div className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1.5 space-y-4 font-sans scrollbar-thin scrollbar-thumb-cyan-900">
+                                        <div className="border-l-2 border-cyan-500 pl-3.5">
+                                            <div className="text-[9px] font-mono font-black uppercase tracking-[0.25em] text-cyan-400 mb-1.5">
+                                                {isSpanishLanguage(language) ? 'INTRODUCCIÓN' : 'INTRODUCTION'}
                                             </div>
-                                            <div className="grid gap-2 sm:grid-cols-2">
-                                                {selectedCampaignObjectives.map((objective, index) => (
-                                                    <div key={`${selectedCampaignMission?.id || 'objective'}-${index}`} className="border border-slate-800 bg-slate-950/60 p-3">
-                                                        <div className="text-[8px] font-bold uppercase tracking-[0.2em] text-slate-500">
-                                                            {language === 'es' ? 'OBJETIVO' : 'OBJECTIVE'} {index + 1}
-                                                        </div>
-                                                        <div className="mt-1 text-[12px] font-black uppercase text-emerald-300">
-                                                            {objective.title}
-                                                        </div>
-                                                        <div className="mt-1 text-[11px] leading-[1.45] text-slate-300">
-                                                            {objective.desc}
-                                                        </div>
-                                                    </div>
-                                                ))}
+                                            <div className="text-xs leading-relaxed text-slate-200 whitespace-pre-line">
+                                                {selectedCampaignIntro}
                                             </div>
                                         </div>
-                                    )}
+
+                                        <div className="border-l-2 border-emerald-500 pl-3.5">
+                                            <div className="text-[9px] font-mono font-black uppercase tracking-[0.25em] text-emerald-400 mb-1.5">
+                                                {isSpanishLanguage(language) ? 'DESENLACE' : 'OUTCOME'}
+                                            </div>
+                                            <div className="text-xs leading-relaxed text-slate-100 whitespace-pre-line">
+                                                {selectedCampaignEnding}
+                                            </div>
+                                        </div>
+
+                                        {selectedCampaignObjectives.length > 0 && (
+                                            <div className="border border-slate-800 bg-slate-950/60 p-3 rounded-sm">
+                                                <div className="text-[9px] font-mono font-black uppercase tracking-[0.22em] text-cyan-400 mb-2">
+                                                    OBJETIVOS COMPLETADOS
+                                                </div>
+                                                <div className="grid gap-2 sm:grid-cols-2">
+                                                    {selectedCampaignObjectives.map((objective, index) => (
+                                                        <div key={`${selectedCampaignMission?.id || 'objective'}-${index}`} className="border border-slate-800/80 bg-slate-900/60 p-2.5 rounded-sm">
+                                                            <div className="text-[10px] font-black uppercase text-emerald-300">
+                                                                {objective.title}
+                                                            </div>
+                                                            <div className="mt-1 text-[11px] leading-snug text-slate-300">
+                                                                {objective.desc}
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             </div>
-                            </div>
                         ) : (
-                            <div className="flex h-full items-center justify-center border border-dashed border-slate-800 bg-black/20 text-center">
+                            <div className="flex h-full items-center justify-center border border-dashed border-slate-800 bg-slate-900/20 text-center p-6 rounded-sm">
                                 <div>
-                                    <div className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-500">
-                                        {isSpanishLanguage(language) ? 'AUN NO HAY ENTRADAS' : 'NO ENTRIES YET'}
+                                    <div className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">
+                                        {isSpanishLanguage(language) ? 'AÚN NO HAY ENTRADAS' : 'NO ENTRIES YET'}
                                     </div>
-                                    <div className="mt-2 text-[12px] text-slate-400 max-w-md">
+                                    <div className="mt-2 text-xs text-slate-400 max-w-md font-sans">
                                         {isSpanishLanguage(language)
-                                            ? 'Cuando completes misiones, aqui apareceran sus cronicas y consecuencias narrativas.'
-                                            : 'Once missions are completed, their chronicles and narrative consequences will appear here.'}
+                                            ? 'Cuando completes misiones, aquí aparecerán sus crónicas completas y consecuencias narrativas.'
+                                            : 'Once missions are completed, their full chronicles and narrative consequences will appear here.'}
                                     </div>
                                 </div>
                             </div>
@@ -807,32 +820,27 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                     </div>
                 </div>
 
-                {/* RIGHT COLUMN: RESOURCES */}
-                <div className="col-span-3 border-l border-cyan-900 bg-slate-900/30 flex flex-col h-full min-h-0 overflow-hidden">
-                    <div className="p-5 border-b border-cyan-900 shrink-0 bg-slate-950/40">
-                        <div className="flex items-start justify-between gap-3">
-                            <div>
-                                <div className="text-[9px] font-black uppercase tracking-[0.28em] text-cyan-500">
-                                    {playerAlignment === 'ZOMBIE' ? 'ALA DE CONTENCIÓN ZOMBI' : 'CÁRCEL DE ALTA SEGURIDAD'}
+                {/* RIGHT COLUMN: PRISON & OMEGA FRIDGE */}
+                <div className="col-span-3 border-l border-cyan-900/60 bg-slate-900/25 flex flex-col h-full min-h-0 min-w-0 overflow-hidden">
+                    <div className="p-4 border-b border-cyan-900/60 flex-1 min-h-0 flex flex-col bg-slate-950/35">
+                        <div className="flex items-center justify-between gap-2 shrink-0">
+                            <div className="min-w-0">
+                                <div className="text-[10px] font-black uppercase tracking-[0.2em] text-fuchsia-400 truncate">
+                                    {playerAlignment === 'ZOMBIE' ? 'ALA DE CONTENCIÓN' : 'CÁRCEL DE SEGURIDAD'}
                                 </div>
-                                <div className="mt-1 text-[10px] uppercase tracking-[0.2em] text-slate-500">
-                                    Sujetos capturados y listos para contención o purificación
+                                <div className="text-[10px] text-slate-400 mt-0.5">
+                                    {capturedHeroes.length} {isSpanishLanguage(language) ? 'capturados' : 'captured'}
                                 </div>
                             </div>
-                            <div className="flex flex-col items-end gap-2">
-                                <div className="text-[9px] font-black uppercase tracking-[0.24em] text-fuchsia-400 border border-fuchsia-900/40 bg-fuchsia-950/20 px-2 py-1">
-                                    {capturedHeroes.length} PRISIONEROS
-                                </div>
-                                <button
-                                    onClick={() => handleOpenRecruit('CAPTURE')}
-                                    className="border border-fuchsia-600 bg-fuchsia-950/30 px-3 py-2 text-[8px] font-black uppercase tracking-[0.24em] text-fuchsia-200 transition-all hover:bg-fuchsia-500 hover:text-black"
-                                >
-                                    {isSpanishLanguage(language) ? 'INGRESAR PRISIONERO' : 'ADD PRISONER'}
-                                </button>
-                            </div>
+                            <button
+                                onClick={() => handleOpenRecruit('CAPTURE')}
+                                className="shrink-0 border border-fuchsia-500/80 bg-fuchsia-950/40 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-wider text-fuchsia-200 transition-all hover:bg-fuchsia-400 hover:text-black rounded-sm"
+                            >
+                                + {isSpanishLanguage(language) ? 'CAPTURA' : 'CAPTURE'}
+                            </button>
                         </div>
 
-                        <div className="mt-4 min-h-0 flex-1 overflow-y-auto pr-1 space-y-3 scrollbar-thin scrollbar-thumb-fuchsia-900 scrollbar-track-slate-950/50">
+                        <div className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1 space-y-2.5 scrollbar-thin scrollbar-thumb-fuchsia-900">
                             {capturedHeroes.length > 0 ? (
                                 capturedHeroes.map((hero) => {
                                     const isAlivePlayer = playerAlignment === 'ALIVE';
@@ -849,7 +857,7 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                                             language={language}
                                             playerAlignment={playerAlignment === 'ZOMBIE' ? 'ZOMBIE' : 'ALIVE'}
                                             onClick={() => setSelectedHeroId(hero.id)}
-                                            actionIcon={unrecoverable ? '☠' : (isAlivePlayer ? '💉' : '🧟')}
+                                            actionIcon={unrecoverable ? '☠' : (isAlivePlayer ? '💉' : '☣')}
                                             actionLabel={actionLabel}
                                             actionMuted={unrecoverable || (isAlivePlayer && omegaCylinders <= 0)}
                                             onAction={() => handlePrisonAction(hero)}
@@ -857,67 +865,61 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                                     );
                                 })
                             ) : (
-                                <div className="border border-dashed border-slate-800 bg-black/20 p-4 text-center">
-                                    <div className="text-[9px] font-black uppercase tracking-[0.28em] text-slate-500">
-                                        {isSpanishLanguage(language) ? 'SIN PRISIONEROS' : 'NO PRISONERS'}
+                                <div className="border border-dashed border-slate-800 bg-slate-950/40 p-4 text-center rounded-sm">
+                                    <div className="text-[10px] font-black uppercase tracking-[0.22em] text-slate-400">
+                                        {isSpanishLanguage(language) ? 'CELDAS VACÍAS' : 'EMPTY CELLS'}
                                     </div>
-                                    <div className="mt-2 text-[11px] text-slate-400">
+                                    <div className="mt-1.5 text-[11px] text-slate-400 font-sans leading-relaxed">
                                         {isSpanishLanguage(language)
-                                            ? 'Cuando captures un sujeto, aparecerá aquí con su acción de contención.'
-                                            : 'When a subject is captured, it will appear here with its containment action.'}
+                                            ? 'Ingresa aquí a los Héroes Zombis capturados en mesa para purificarlos con un Vial Omega.'
+                                            : 'Register Zombie Heroes captured at the table here to cure them with an Omega Vial.'}
                                     </div>
                                 </div>
                             )}
                         </div>
                     </div>
 
-                    <div className="p-5 border-b border-cyan-900 bg-slate-900/50 shrink-0">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-[10px] font-black text-cyan-400 uppercase tracking-[0.28em]">
+                    <div className="p-4 bg-slate-900/60 shrink-0">
+                        <div className="flex items-center justify-between gap-2">
+                            <h3 className="text-[10px] font-black text-cyan-400 uppercase tracking-[0.22em]">
                                 NEVERA OMEGA
                             </h3>
-                            <div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.22em] text-slate-500">
-                                <span className="inline-flex h-5 w-5 items-center justify-center border border-cyan-800 bg-cyan-950/60 text-cyan-300">💉</span>
-                                {isSpanishLanguage(language) ? 'VIALES DE CURA' : 'CURE VIALS'}
-                            </div>
+                            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                                {totalVialsFound}/15 {isSpanishLanguage(language) ? 'HALLADOS' : 'FOUND'}
+                            </span>
                         </div>
 
-                        <div className="mt-4 rounded border border-blue-900/30 bg-black/40 p-3">
-                            <div className="flex gap-1.5 overflow-hidden">
+                        <div className="mt-3 rounded-sm border border-cyan-900/50 bg-slate-950/75 p-3">
+                            <div className="grid gap-1" style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))' }}>
                                 {[...Array(15)].map((_, i) => {
                                     const isAvailable = i < omegaCylinders;
                                     const isSpent = !isAvailable && i < totalVialsFound;
                                     return (
                                         <div
                                             key={i}
-                                            title={isAvailable ? 'Disponible' : isSpent ? 'Gastado en campaña' : 'Sin encontrar'}
-                                            className={`w-3 h-10 shrink-0 skew-x-[-10deg] border ${
+                                            title={isAvailable ? 'Disponible en Nevera' : isSpent ? 'Gastado en campaña' : 'Aún sin encontrar'}
+                                            className={`h-8 rounded-[2px] border transition-all ${
                                                 isAvailable
-                                                    ? 'border-cyan-400 bg-cyan-500 shadow-[0_0_10px_#06b6d4]'
+                                                    ? 'border-cyan-300 bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.75)]'
                                                     : isSpent
-                                                        ? 'border-violet-700/70 bg-violet-950/70'
-                                                        : 'border-slate-700 bg-slate-800/50'
+                                                        ? 'border-violet-600/80 bg-violet-950/80'
+                                                        : 'border-slate-700/80 bg-slate-900/60'
                                             }`}
-                                        ></div>
+                                        />
                                     );
                                 })}
                             </div>
-                            <div className="mt-3 flex items-center justify-between gap-3">
-                                <div>
-                                    <div className="text-[8px] uppercase tracking-[0.24em] text-slate-500">
-                                        {isSpanishLanguage(language) ? 'RESERVA ACTIVA' : 'ACTIVE STOCK'}
-                                    </div>
-                                    <div className="mt-1 text-[9px] font-bold uppercase tracking-[0.18em] text-violet-300/90">
-                                        {isSpanishLanguage(language)
-                                            ? `${totalVialsFound} / 15 ENCONTRADOS EN CAMPAÑA`
-                                            : `${totalVialsFound} / 15 FOUND IN CAMPAIGN`}
-                                    </div>
+                            <div className="mt-3 flex items-end justify-between gap-2">
+                                <div className="flex flex-wrap gap-x-2.5 gap-y-1 text-[8px] uppercase text-slate-400">
+                                    <span className="flex items-center gap-1"><span className="w-2 h-2 bg-cyan-400 inline-block" /> Disp.</span>
+                                    <span className="flex items-center gap-1"><span className="w-2 h-2 bg-violet-700 inline-block" /> Usado</span>
+                                    <span className="flex items-center gap-1"><span className="w-2 h-2 bg-slate-700 inline-block" /> Rest.</span>
                                 </div>
-                                <div className="text-right">
-                                    <div className="text-3xl font-black text-white leading-none">{omegaCylinders}</div>
-                                    <div className="text-[8px] text-gray-500 uppercase">
+                                <div className="text-right leading-none shrink-0">
+                                    <span className="text-2xl font-black text-white tabular-nums">{omegaCylinders}</span>
+                                    <span className="block text-[8px] text-cyan-400 uppercase mt-0.5">
                                         {isSpanishLanguage(language) ? 'DISPONIBLES' : 'AVAILABLE'}
-                                    </div>
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -925,17 +927,16 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                         <button
                             onClick={handleSearchAllies}
                             disabled={!onSearchAllies || omegaCylinders <= 0}
-                            className={`mt-4 w-full border px-4 py-3 text-[9px] font-black uppercase tracking-[0.22em] transition-all clip-tactical-inv ${!onSearchAllies || omegaCylinders <= 0
-                                ? 'cursor-not-allowed border-slate-700 bg-slate-900/40 text-slate-500'
-                                : 'border-cyan-600 bg-cyan-950/30 text-cyan-200 hover:bg-cyan-500 hover:text-black'
+                            className={`mt-3 w-full border px-3 py-2.5 text-[9px] font-black uppercase tracking-[0.18em] transition-all rounded-sm ${!onSearchAllies || omegaCylinders <= 0
+                                ? 'cursor-not-allowed border-slate-800 bg-slate-900/40 text-slate-500'
+                                : 'border-cyan-500/80 bg-cyan-950/40 text-cyan-200 hover:bg-cyan-400 hover:text-black'
                                 }`}
                         >
                             {isSpanishLanguage(language)
-                                ? 'ACTIVAR RASTREO CEREBRO: BUSCAR ALIADOS VIVOS'
-                                : 'ACTIVATE CEREBRO TRACKING: SEARCH LIVING ALLIES'}
+                                ? 'RASTREO CEREBRO (-1 VIAL)'
+                                : 'CEREBRO TRACKING (-1 VIAL)'}
                         </button>
                     </div>
-
                 </div>
             </div>
 
@@ -988,55 +989,66 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                 </div>
             )}
 
-            {selectedHero && (
-                <div className="fixed inset-0 z-[150] bg-slate-950/95 backdrop-blur-xl flex items-center justify-center p-6 md:p-12 animate-fade-in" onClick={() => setSelectedHeroId(null)}>
-                                        <div className={`bg-slate-900 border-2 ${playerAlignment === 'ZOMBIE' ? 'border-lime-600 shadow-lime-900/20' : 'border-cyan-600 shadow-cyan-900/20'} w-full max-w-6xl h-[85vh] shadow-[0_0_100px_rgba(0,0,0,0.5)] flex flex-col md:flex-row overflow-hidden relative group`} onClick={e => e.stopPropagation()}>
-
-                        {/* DECORATIVE GRID */}
-                        <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/grid-me.png')] opacity-5 animate-grid-pulse pointer-events-none"></div>
+            {selectedHero && createPortal(
+                <div
+                    className="fixed inset-0 z-[999] flex items-center justify-center p-4 md:p-6"
+                    style={{ backgroundColor: 'rgba(2, 6, 23, 0.96)', backdropFilter: 'blur(10px)' }}
+                    onClick={() => setSelectedHeroId(null)}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={selectedHero.alias}
+                >
+                    <div
+                        className={`border-2 ${playerAlignment === 'ZOMBIE' ? 'border-lime-500/80 shadow-lime-900/30' : 'border-cyan-500/80 shadow-cyan-900/30'} w-full max-w-6xl max-h-[90vh] shadow-[0_0_80px_rgba(0,0,0,0.9)] flex flex-col md:flex-row overflow-hidden relative rounded-sm`}
+                        style={{ backgroundColor: '#0b1220' }}
+                        onClick={e => e.stopPropagation()}
+                    >
 
                         {/* LEFT: PORTRAIT & SCANNER */}
-                        <div className="w-full md:w-[34%] h-64 md:h-full relative border-b md:border-b-0 md:border-r border-slate-800 shrink-0 overflow-hidden">
-                            <img src={selectedHeroImageUrl} className="w-full h-full object-cover object-top filter contrast-110 saturate-90 brightness-95" referrerPolicy="no-referrer" />
+                        <div className="w-full md:w-[32%] h-56 md:h-auto relative border-b md:border-b-0 md:border-r border-slate-800 shrink-0 overflow-hidden bg-slate-950">
+                            <img src={selectedHeroImageUrl} className="w-full h-full object-cover object-top filter contrast-105 brightness-95" referrerPolicy="no-referrer" alt={selectedHero.alias} />
 
                             {/* SCANNING BEAM */}
-                            <div className={`absolute left-0 right-0 h-0.5 ${playerAlignment === 'ZOMBIE' ? 'bg-lime-500 shadow-[0_0_15px_#84cc16]' : 'bg-cyan-500 shadow-[0_0_15px_#06b6d4]'} z-10 animate-scanning-beam`}></div>
+                            <div className={`absolute left-0 right-0 h-0.5 ${playerAlignment === 'ZOMBIE' ? 'bg-lime-500 shadow-[0_0_15px_#84cc16]' : 'bg-cyan-400 shadow-[0_0_15px_#06b6d4]'} z-10 animate-scanning-beam`} />
 
                             {/* BIO DATA OVERLAY */}
-                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent"></div>
-                            <div className="absolute left-4 right-4 bottom-[92px] sm:bottom-[100px] z-20">
+                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
+                            <div className="absolute left-4 right-4 bottom-[96px] z-20 hidden sm:block">
                                 <BiometricMonitor alignment={playerAlignment || 'ALIVE'} compact />
                             </div>
-                            <div className="absolute bottom-0 left-0 right-0 p-8 pt-20">
-                                <div className={`text-[10px] font-bold ${playerAlignment === 'ZOMBIE' ? 'text-lime-500' : 'text-cyan-500'} tracking-[0.4em] mb-2`}>
+                            <div className="absolute bottom-0 left-0 right-0 p-5 pt-12 z-20">
+                                <div className={`text-[9px] font-bold ${playerAlignment === 'ZOMBIE' ? 'text-lime-400' : 'text-cyan-400'} tracking-[0.35em] mb-1`}>
                                     {dossierIsZombie ? 'ARCHIVO CONTAMINADO' : 'EXPEDIENTE OPERATIVO'}
                                 </div>
-                                <h2 className="text-4xl md:text-5xl font-black text-white uppercase italic tracking-tighter leading-none mb-1 drop-shadow-2xl" style={{ fontFamily: 'Impact, sans-serif' }}>
+                                <h2 className="text-3xl md:text-4xl font-black text-white uppercase italic tracking-tight leading-none mb-1 drop-shadow-lg" style={{ fontFamily: 'Impact, sans-serif' }}>
                                     {selectedHero.alias}
                                 </h2>
-                                <p className="text-gray-400 font-mono text-sm tracking-widest uppercase">{selectedHero.name}</p>
-                            </div>
-
-                            {/* Faction Seal (Transparent back) */}
-                            <div className="absolute top-4 left-4 opacity-10 pointer-events-none">
-                                <span className="text-6xl font-black text-white">{playerAlignment === 'ZOMBIE' ? 'BIOHAZARD' : 'S.H.I.E.L.D.'}</span>
+                                <p className="text-slate-300 font-mono text-xs tracking-widest uppercase">{selectedHero.name}</p>
                             </div>
                         </div>
 
                         {/* RIGHT: BIOMETRICS & REPORT */}
-                        <div className="flex-1 p-6 md:p-10 bg-slate-950/50 relative overflow-hidden flex flex-col min-h-0">
-                            <div className="absolute top-0 right-0 p-6 flex items-center gap-4 z-20">
-                                <div className={`px-3 py-1 border ${playerAlignment === 'ZOMBIE' ? 'border-lime-900 text-lime-500' : 'border-cyan-900 text-cyan-500'} text-[9px] font-bold tracking-[0.2em] bg-black/50`}>
-                                    REPORT_REF: {selectedHero.id.substring(0, 8).toUpperCase()}
+                        <div className="flex-1 p-5 md:p-6 relative overflow-y-auto flex flex-col min-h-0 scrollbar-thin scrollbar-thumb-cyan-900" style={{ backgroundColor: '#090f1d' }}>
+                            <div className="flex items-center justify-between gap-4 border-b border-slate-800 pb-3 mb-3.5 shrink-0">
+                                <div className="flex flex-wrap items-center gap-2.5">
+                                    <span className="text-[10px] font-black uppercase tracking-[0.26em] text-cyan-400">{heroDossierUi.combatProfile}</span>
+                                    <span className="text-[9px] font-bold uppercase tracking-wider text-slate-300 border border-slate-700 px-2 py-0.5 bg-slate-950">
+                                        {selectedHeroSheet?.set || heroDossierUi.series}
+                                    </span>
+                                    <span className="text-[9px] font-mono text-slate-500">
+                                        REF: {selectedHero.id.substring(0, 8).toUpperCase()}
+                                    </span>
                                 </div>
-                                <button onClick={() => setSelectedHeroId(null)} className="text-slate-500 hover:text-white transition-colors text-2xl font-light">×</button>
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedHeroId(null)}
+                                    className="px-3 py-1 border border-red-800/70 bg-red-950/30 text-red-300 hover:bg-red-900/60 text-xs font-mono font-black uppercase tracking-widest transition-colors shrink-0"
+                                >
+                                    ESC ×
+                                </button>
                             </div>
 
-                            <div className="mt-4 flex min-h-0 flex-1 flex-col gap-4">
-                                <div className="flex items-start justify-between gap-4 border-b border-cyan-900/40 pb-2">
-                                    <span className="text-[9px] font-black uppercase tracking-[0.3em] text-cyan-500">{heroDossierUi.combatProfile}</span>
-                                    <span className="text-[8px] font-bold uppercase tracking-[0.25em] text-slate-500">{selectedHeroSheet?.set || heroDossierUi.series}</span>
-                                </div>
+                            <div className="flex flex-col gap-3.5">
 
                                 {selectedHeroSheets.length > 1 && (
                                     <div className="flex flex-wrap gap-2">
@@ -1055,103 +1067,93 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                                     </div>
                                 )}
 
-                                <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,0.86fr)_minmax(0,1.38fr)_minmax(0,0.86fr)_minmax(0,0.86fr)_minmax(0,0.86fr)]">
-                                    <div className="border border-red-900/70 bg-slate-950/80 p-2.5 min-w-0">
-                                        <div className="text-[7px] text-red-500 font-bold uppercase tracking-[0.24em] mb-1">{language === 'es' ? 'VIDA' : 'LIFE'}</div>
-                                        <div className="text-[28px] sm:text-[30px] font-black text-white leading-none">{selectedHeroSheet?.life || 'N/D'}</div>
+                                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                                    <div className="border border-red-900/70 bg-slate-950 p-2 min-w-0">
+                                        <div className="text-[8px] text-red-400 font-bold uppercase tracking-[0.2em]">{language === 'es' ? 'VIDA' : 'LIFE'}</div>
+                                        <div className="text-2xl font-black text-white leading-tight mt-0.5">{selectedHeroSheet?.life || 'N/D'}</div>
                                     </div>
-                                    <div className="border border-cyan-900/70 bg-slate-950/80 p-2.5 min-w-0 flex flex-col justify-between min-h-[88px] overflow-hidden">
-                                        <div className="text-[7px] text-cyan-400 font-bold uppercase tracking-[0.24em] mb-1">{language === 'es' ? 'TIPO' : 'TYPE'}</div>
-                                        <div className="text-[12px] sm:text-[15px] font-black text-white uppercase leading-tight break-words">{selectedHeroSheet?.type || selectedHero.class}</div>
-                                        <div className="mt-1 text-[7px] uppercase tracking-[0.22em] text-slate-500 leading-none">{selectedHeroSheet?.attack || 'ATK'}</div>
+                                    <div className="border border-cyan-900/70 bg-slate-950 p-2 min-w-0">
+                                        <div className="text-[8px] text-cyan-400 font-bold uppercase tracking-[0.2em]">{language === 'es' ? 'TIPO' : 'TYPE'}</div>
+                                        <div className="text-xs font-black text-white uppercase leading-tight mt-1 truncate">{selectedHeroSheet?.type || selectedHero.class}</div>
+                                        <div className="text-[8px] uppercase text-slate-400 leading-none mt-0.5">{selectedHeroSheet?.attack || 'ATK'}</div>
                                     </div>
-                                    <div className="border border-emerald-900/70 bg-slate-950/80 p-2.5 min-w-0">
-                                        <div className="text-[7px] text-emerald-400 font-bold uppercase tracking-[0.24em] mb-1">{language === 'es' ? 'DADOS' : 'DICE'}</div>
-                                        <div className="text-[28px] sm:text-[30px] font-black text-white leading-none">{selectedHeroSheet?.dice || 'N/D'}</div>
+                                    <div className="border border-emerald-900/70 bg-slate-950 p-2 min-w-0">
+                                        <div className="text-[8px] text-emerald-400 font-bold uppercase tracking-[0.2em]">{language === 'es' ? 'DADOS' : 'DICE'}</div>
+                                        <div className="text-2xl font-black text-white leading-tight mt-0.5">{selectedHeroSheet?.dice || 'N/D'}</div>
                                     </div>
-                                    <div className="border border-blue-900/70 bg-slate-950/80 p-2.5 min-w-0">
-                                        <div className="text-[7px] text-blue-400 font-bold uppercase tracking-[0.24em] mb-1">TO HIT</div>
-                                        <div className="text-[28px] sm:text-[30px] font-black text-white leading-none">{selectedHeroSheet?.toHit || 'N/D'}</div>
+                                    <div className="border border-blue-900/70 bg-slate-950 p-2 min-w-0">
+                                        <div className="text-[8px] text-blue-400 font-bold uppercase tracking-[0.2em]">TO HIT</div>
+                                        <div className="text-2xl font-black text-white leading-tight mt-0.5">{selectedHeroSheet?.toHit || 'N/D'}</div>
                                     </div>
-                                    <div className="border border-violet-900/70 bg-slate-950/80 p-2.5 min-w-0">
-                                        <div className="text-[7px] text-violet-400 font-bold uppercase tracking-[0.24em] mb-1">{language === 'es' ? 'ALCANCE' : 'RANGE'}</div>
-                                        <div className="text-[28px] sm:text-[30px] font-black text-white leading-none">{selectedHeroSheet?.range || 'N/D'}</div>
+                                    <div className="border border-violet-900/70 bg-slate-950 p-2 min-w-0">
+                                        <div className="text-[8px] text-violet-400 font-bold uppercase tracking-[0.2em]">{language === 'es' ? 'ALCANCE' : 'RANGE'}</div>
+                                        <div className="text-2xl font-black text-white leading-tight mt-0.5">{selectedHeroSheet?.range || 'N/D'}</div>
                                     </div>
                                 </div>
 
-                                <div className="rounded border border-slate-800 bg-black/30 p-3 md:p-3.5">
-                                    <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                                        <h4 className="text-[9px] font-black uppercase tracking-[0.28em] text-gray-500">{heroDossierUi.fieldDossier}</h4>
-                                        <span className="text-[8px] font-bold uppercase tracking-[0.25em] text-slate-500">{selectedHeroSheet?.set || heroDossierUi.series}</span>
-                                    </div>
-
-                                    <div className="mt-3 grid grid-cols-3 gap-2">
-                                        <div className="border border-slate-800 bg-slate-950/70 p-2.5">
-                                            <div className="text-[7px] font-bold uppercase text-gray-500">{heroDossierUi.class}</div>
-                                            <div className="mt-1 text-[13px] font-black uppercase leading-tight text-cyan-300">{selectedHero.class}</div>
+                                <div className="rounded-sm border border-slate-800 bg-slate-950/70 p-3">
+                                    <div className="grid grid-cols-3 gap-2">
+                                        <div className="border border-slate-800 bg-slate-900/70 p-2">
+                                            <div className="text-[7px] font-bold uppercase text-slate-400">{heroDossierUi.class}</div>
+                                            <div className="mt-0.5 text-xs font-black uppercase text-cyan-300">{selectedHero.class}</div>
                                         </div>
-                                        <div className="border border-slate-800 bg-slate-950/70 p-2.5">
-                                            <div className="text-[7px] font-bold uppercase text-gray-500">{heroDossierUi.status}</div>
-                                            <div className="mt-1 text-[13px] font-black uppercase leading-tight text-white">{getHeroStatusLabel(selectedHero.status, language)}</div>
+                                        <div className="border border-slate-800 bg-slate-900/70 p-2">
+                                            <div className="text-[7px] font-bold uppercase text-slate-400">{heroDossierUi.status}</div>
+                                            <div className="mt-0.5 text-xs font-black uppercase text-white">{getHeroStatusLabel(selectedHero.status, language)}</div>
                                         </div>
-                                        <div className="border border-slate-800 bg-slate-950/70 p-2.5">
-                                            <div className="text-[7px] font-bold uppercase text-gray-500">{heroDossierUi.key}</div>
-                                            <div className="mt-1 text-[13px] font-black uppercase leading-tight text-yellow-300">{dossierIsZombie ? 'BIOHAZARD' : 'OMEGA'}</div>
+                                        <div className="border border-slate-800 bg-slate-900/70 p-2">
+                                            <div className="text-[7px] font-bold uppercase text-slate-400">{heroDossierUi.key}</div>
+                                            <div className="mt-0.5 text-xs font-black uppercase text-amber-300">{dossierIsZombie ? 'BIOHAZARD' : 'OMEGA'}</div>
                                         </div>
                                     </div>
 
-                                    <div className="mt-3 border-l-2 border-violet-900/70 pl-3">
-                                        <div className={`mb-1 text-[8px] font-bold uppercase tracking-[0.25em] ${dossierAccentClass}`}>{heroDossierUi.evaluation}</div>
-                                        <div className="text-[10px] leading-[1.45] text-slate-200">{selectedHeroAssessment}</div>
+                                    <div className="mt-2.5 border-l-2 border-cyan-600/70 pl-3">
+                                        <div className={`mb-0.5 text-[8px] font-bold uppercase tracking-[0.22em] ${dossierAccentClass}`}>{heroDossierUi.evaluation}</div>
+                                        <div className="text-[11px] leading-relaxed text-slate-200 font-sans">{selectedHeroAssessment}</div>
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-3 gap-2">
-                                    <button type="button" onClick={() => setHeroDossierTab('EXPEDIENTE')} className={`border px-3 py-2 text-[8px] font-black uppercase tracking-[0.24em] transition-colors ${heroDossierTab === 'EXPEDIENTE' ? 'border-cyan-500 bg-cyan-950/40 text-cyan-200' : 'border-slate-800 bg-black/30 text-slate-400 hover:text-white'}`}>{heroDossierUi.tabs.dossier}</button>
-                                    <button type="button" onClick={() => setHeroDossierTab('HISTORIA')} className={`border px-3 py-2 text-[8px] font-black uppercase tracking-[0.24em] transition-colors ${heroDossierTab === 'HISTORIA' ? 'border-cyan-500 bg-cyan-950/40 text-cyan-200' : 'border-slate-800 bg-black/30 text-slate-400 hover:text-white'}`}>{heroDossierUi.tabs.history}</button>
-                                    <button type="button" onClick={() => setHeroDossierTab('PODERES')} className={`border px-3 py-2 text-[8px] font-black uppercase tracking-[0.24em] transition-colors ${heroDossierTab === 'PODERES' ? 'border-cyan-500 bg-cyan-950/40 text-cyan-200' : 'border-slate-800 bg-black/30 text-slate-400 hover:text-white'}`}>{heroDossierUi.tabs.powers}</button>
+                                    <button type="button" onClick={() => setHeroDossierTab('EXPEDIENTE')} className={`border px-3 py-2 text-[9px] font-black uppercase tracking-[0.22em] transition-colors ${heroDossierTab === 'EXPEDIENTE' ? 'border-cyan-400 bg-cyan-950/60 text-cyan-200' : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-white'}`}>{heroDossierUi.tabs.dossier}</button>
+                                    <button type="button" onClick={() => setHeroDossierTab('HISTORIA')} className={`border px-3 py-2 text-[9px] font-black uppercase tracking-[0.22em] transition-colors ${heroDossierTab === 'HISTORIA' ? 'border-cyan-400 bg-cyan-950/60 text-cyan-200' : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-white'}`}>{heroDossierUi.tabs.history}</button>
+                                    <button type="button" onClick={() => setHeroDossierTab('PODERES')} className={`border px-3 py-2 text-[9px] font-black uppercase tracking-[0.22em] transition-colors ${heroDossierTab === 'PODERES' ? 'border-cyan-400 bg-cyan-950/60 text-cyan-200' : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-white'}`}>{heroDossierUi.tabs.powers}</button>
                                 </div>
 
-                                <div className="min-h-0 flex-1 overflow-y-auto border border-slate-800 bg-black/40 p-4">
+                                <div className="border border-slate-800 bg-slate-950/80 p-3.5 rounded-sm">
                                     {heroDossierTab === 'EXPEDIENTE' && (
-                                            <div className="space-y-4 text-[11px] leading-[1.5] text-slate-300">
-                                                <div className="border border-slate-800 bg-slate-950/70 p-3">
-                                                    <div className="text-[8px] font-bold uppercase tracking-[0.25em] text-gray-500">{heroDossierUi.series}</div>
-                                                    <div className="mt-1 text-sm font-black uppercase text-white">{selectedHeroSheet?.set || heroDossierUi.series}</div>
-                                                </div>
-
-                                                {playerAlignment !== 'ZOMBIE' && selectedHero.status !== 'CAPTURED' && (
-                                                    <div className="border border-amber-900/50 bg-amber-950/15 p-3 space-y-2.5">
-                                                        <div className="flex items-center justify-between gap-2">
-                                                            <div className="text-[8px] font-black uppercase tracking-[0.25em] text-amber-400">
-                                                                {isSpanishLanguage(language) ? 'INMUNIDAD AL SUERO OMEGA' : 'OMEGA SERUM IMMUNITY'}
-                                                            </div>
-                                                            <span className={`px-2 py-0.5 text-[8px] font-black uppercase border ${(selectedHero.cureCount || 0) >= 1 ? 'border-amber-500 bg-amber-950/60 text-amber-300' : 'border-emerald-700 bg-emerald-950/40 text-emerald-300'}`}>
-                                                                {(selectedHero.cureCount || 0) >= 1
-                                                                    ? (isSpanishLanguage(language) ? 'CURADO 1/1 · ÚLTIMA OPORTUNIDAD' : 'CURED 1/1 · LAST CHANCE')
-                                                                    : (isSpanishLanguage(language) ? 'SIN INFECCIÓN PREVIA (0/1)' : 'NO PRIOR INFECTION (0/1)')}
-                                                            </span>
+                                        <div className="space-y-3 text-xs leading-relaxed text-slate-200 font-sans">
+                                            {playerAlignment !== 'ZOMBIE' && selectedHero.status !== 'CAPTURED' && (
+                                                <div className="border border-amber-700/60 bg-amber-950/20 p-3.5 space-y-2.5 rounded-sm">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <div className="text-[9px] font-mono font-black uppercase tracking-[0.22em] text-amber-300">
+                                                            {isSpanishLanguage(language) ? 'INMUNIDAD AL SUERO OMEGA (SEGUNDA OPORTUNIDAD)' : 'OMEGA SERUM IMMUNITY (SECOND CHANCE)'}
                                                         </div>
-                                                        <p className="text-[10px] text-slate-300 leading-relaxed">
+                                                        <span className={`px-2 py-0.5 text-[9px] font-mono font-black uppercase border rounded-sm ${(selectedHero.cureCount || 0) >= 1 ? 'border-amber-500 bg-amber-950/60 text-amber-300' : 'border-emerald-600 bg-emerald-950/50 text-emerald-300'}`}>
                                                             {(selectedHero.cureCount || 0) >= 1
-                                                                ? (isSpanishLanguage(language)
-                                                                    ? 'Este héroe ya recibió 1 Vial de Cura. Si vuelve a caer a 0 de Salud, quedará Zombi para siempre.'
-                                                                    : 'This hero already received 1 Cure Vial. Falling to 0 Health again turns them into a Zombie forever.')
-                                                                : (isSpanishLanguage(language)
-                                                                    ? 'Si cae a 0 de Salud, pasará al mazo enemigo de Héroes Zombis y podrá ser recapturado y curado 1 sola vez.'
-                                                                    : 'If reduced to 0 Health, they join the enemy Zombie Hero deck and can be recaptured and cured once.')}
-                                                        </p>
-                                                        {onMarkHeroFallen && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleReportHeroFallen(selectedHero)}
-                                                                className="w-full border border-red-800/80 bg-red-950/30 px-3 py-2 text-[9px] font-black uppercase tracking-[0.22em] text-red-300 hover:bg-red-900/50 transition-colors"
-                                                            >
-                                                                {isSpanishLanguage(language) ? 'REPORTAR CAÍDA EN COMBATE (0 SALUD)' : 'REPORT FALLEN IN COMBAT (0 HEALTH)'}
-                                                            </button>
-                                                        )}
+                                                                ? (isSpanishLanguage(language) ? 'CURADO 1/1 · ÚLTIMA OPORTUNIDAD' : 'CURED 1/1 · LAST CHANCE')
+                                                                : (isSpanishLanguage(language) ? 'SIN INFECCIÓN PREVIA (0/1)' : 'NO PRIOR INFECTION (0/1)')}
+                                                        </span>
                                                     </div>
-                                                )}
+                                                    <p className="text-xs text-slate-300 leading-relaxed">
+                                                        {(selectedHero.cureCount || 0) >= 1
+                                                            ? (isSpanishLanguage(language)
+                                                                ? 'Este héroe ya recibió 1 Vial de Cura. Si vuelve a caer a 0 de Salud, quedará Zombi para siempre.'
+                                                                : 'This hero already received 1 Cure Vial. Falling to 0 Health again turns them into a Zombie forever.')
+                                                            : (isSpanishLanguage(language)
+                                                                ? 'Si cae a 0 de Salud, pasará al mazo enemigo de Héroes Zombis y podrá ser recapturado y curado 1 sola vez.'
+                                                                : 'If reduced to 0 Health, they join the enemy Zombie Hero deck and can be recaptured and cured once.')}
+                                                    </p>
+                                                    {onMarkHeroFallen && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleReportHeroFallen(selectedHero)}
+                                                            className="w-full border border-red-700/80 bg-red-950/40 px-3 py-2.5 text-[10px] font-mono font-black uppercase tracking-[0.2em] text-red-200 hover:bg-red-800 hover:text-white transition-colors rounded-sm"
+                                                        >
+                                                            {isSpanishLanguage(language) ? 'REPORTAR CAÍDA EN COMBATE (0 SALUD)' : 'REPORT FALLEN IN COMBAT (0 HEALTH)'}
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            )}
                                         </div>
                                     )}
 
@@ -1178,13 +1180,9 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                             </div>
 
                         </div>
-
-                        {/* DECORATIVE CORNER DATA */}
-                        <div className="absolute top-2 left-2 text-[7px] text-slate-700 font-mono tracking-widest hidden lg:block">
-                            SHIELD_OS_V.4.02 // CLASSIFIED // {new Date().toISOString()}
-                        </div>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
         </div>
     );
@@ -1192,78 +1190,68 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
 
 const RosterHeroCard = ({ hero, language, playerAlignment, onClick, actionIcon, actionLabel, onAction, actionMuted = false }: { hero: Hero, language: Language, playerAlignment: 'ALIVE' | 'ZOMBIE', onClick: () => void, actionIcon?: string, actionLabel?: string, onAction?: () => void, actionMuted?: boolean }) => {
     const statusColors = {
-        AVAILABLE: 'border-emerald-500 shadow-emerald-500/20',
-        DEPLOYED: 'border-yellow-500 shadow-yellow-500/20',
-        INJURED: 'border-red-500 shadow-red-500/20',
-        CAPTURED: 'border-red-900 shadow-red-900/20 grayscale'
+        AVAILABLE: 'border-emerald-500/80',
+        DEPLOYED: 'border-amber-500/80',
+        INJURED: 'border-red-500/80',
+        CAPTURED: 'border-fuchsia-600/80'
     };
     const colorClass = statusColors[hero.status] || 'border-slate-600';
     const displayImageUrl = preferGithubCharacterImage(hero.alias, hero.status === 'CAPTURED' ? 'ZOMBIE' : playerAlignment, hero.imageUrl);
-    const dossierSummary = getSafeDossierText(resolveI18n(hero.currentStory, language), hero.name || '');
     const imgStyle = hero.imageParams ? {
         transform: `scale(${hero.imageParams.scale}) translate(${hero.imageParams.x}%, ${hero.imageParams.y}%)`
     } : {};
 
     return (
-        <div onClick={onClick} className={`group relative w-full cursor-pointer overflow-hidden border-l-4 border-b border-slate-800 bg-gradient-to-r from-slate-950 via-slate-950/95 to-slate-900/95 p-3 transition-all duration-300 hover:bg-slate-900 hover:scale-[1.01] hover:z-10 ${colorClass}`}>
-            <div className="flex items-center gap-4">
-                <div className="relative h-24 w-24 shrink-0 overflow-hidden border border-slate-700 bg-slate-950">
+        <div onClick={onClick} className={`group relative w-full cursor-pointer overflow-hidden border-l-4 border-y border-r border-slate-800/90 bg-slate-900/75 hover:bg-slate-800/85 p-2.5 transition-all rounded-r-sm ${colorClass}`}>
+            <div className="flex items-center gap-3">
+                <div className="relative h-16 w-16 shrink-0 overflow-hidden border border-slate-700 bg-slate-950 rounded-sm">
                     <img
                         src={displayImageUrl}
                         alt={hero.alias}
-                        className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-110"
+                        className={`h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105 ${hero.status === 'CAPTURED' ? 'grayscale' : ''}`}
                         style={imgStyle}
                         referrerPolicy="no-referrer"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/40 via-transparent to-transparent pointer-events-none"></div>
                 </div>
 
-                <div className="min-w-0 flex-1 pr-10">
-                    <div className="text-[9px] font-black uppercase tracking-[0.25em] text-cyan-500">
-                        Registro operativo
-                    </div>
-                    <h3 className="mt-1 truncate text-lg font-black uppercase tracking-wider text-white group-hover:text-cyan-300" style={{ fontFamily: 'Impact, sans-serif' }}>
+                <div className={`min-w-0 flex-1 ${actionIcon && !actionLabel ? 'pr-8' : ''}`}>
+                    <h3 className="truncate text-sm font-black uppercase tracking-wide text-white group-hover:text-cyan-300 leading-tight">
                         {hero.alias}
                     </h3>
-                    <div className="truncate text-[11px] uppercase tracking-[0.25em] text-slate-400">
-                        {hero.name}
-                    </div>
+                    {hero.name && hero.name.toLowerCase() !== hero.alias.toLowerCase() && (
+                        <div className="truncate text-[10px] text-slate-400 mt-0.5">
+                            {hero.name}
+                        </div>
+                    )}
 
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                        <span className="border border-cyan-900 bg-cyan-950/30 px-2 py-1 text-[8px] font-bold uppercase tracking-widest text-cyan-300">
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <span className="border border-cyan-900/80 bg-cyan-950/40 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-cyan-300 rounded-sm">
                             {hero.class}
                         </span>
                         {hero.status !== 'AVAILABLE' && (
-                            <span className={`border px-2 py-1 text-[8px] font-bold uppercase tracking-widest ${hero.status === 'DEPLOYED' ? 'border-yellow-700 bg-yellow-950/40 text-yellow-300' : 'border-red-800 bg-red-950/40 text-red-300'}`}>
-                                {hero.status}
+                            <span className={`border px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider rounded-sm ${hero.status === 'DEPLOYED' ? 'border-amber-700 bg-amber-950/40 text-amber-300' : 'border-fuchsia-700 bg-fuchsia-950/40 text-fuchsia-300'}`}>
+                                {getHeroStatusLabel(hero.status, language)}
                             </span>
                         )}
                         {(hero.cureCount || 0) >= 1 && hero.status !== 'CAPTURED' && (
-                            <span className="border border-amber-600/80 bg-amber-950/50 px-2 py-1 text-[8px] font-bold uppercase tracking-widest text-amber-300">
+                            <span className="border border-amber-500/80 bg-amber-950/50 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-amber-300 rounded-sm">
                                 {isSpanishLanguage(language) ? 'CURADO 1/1' : 'CURED 1/1'}
                             </span>
                         )}
                     </div>
-
-                    {dossierSummary && (
-                        <p className="mt-3 line-clamp-2 text-[11px] leading-relaxed text-slate-500">
-                            {dossierSummary}
-                        </p>
-                    )}
                 </div>
             </div>
 
             {actionIcon && onAction && (
                 <button
                     onClick={(e) => { e.stopPropagation(); onAction(); }}
-                    className={`absolute ${actionLabel ? 'left-3 right-3 bottom-3 h-auto px-3 py-2 justify-center' : 'right-2 top-2 h-8 w-8'} z-20 flex items-center rounded-sm border text-white transition-all backdrop-blur-sm ${actionMuted ? 'border-amber-700/60 bg-slate-900/80 text-amber-300 hover:bg-amber-900/40' : 'border-white/20 bg-black/50 hover:border-red-500 hover:bg-red-600'}`}
+                    className={`${actionLabel ? 'mt-2.5 w-full py-1.5 px-2.5 justify-center' : 'absolute right-2 top-2 h-7 w-7 justify-center'} z-20 flex items-center gap-1.5 rounded-sm border text-white transition-all ${actionMuted ? 'border-amber-700/60 bg-slate-900/80 text-amber-300 hover:bg-amber-950/50' : 'border-fuchsia-500/60 bg-fuchsia-950/40 hover:bg-fuchsia-500 hover:text-black'}`}
                 >
-                    <span className={`font-black ${actionLabel ? 'text-[9px] uppercase tracking-[0.22em] text-center leading-tight' : 'text-base'}`}>
-                        {actionLabel || actionIcon}
+                    <span className={`font-black ${actionLabel ? 'text-[9px] uppercase tracking-wider text-center leading-tight' : 'text-sm'}`}>
+                        {actionLabel ? `${actionIcon} ${actionLabel}` : actionIcon}
                     </span>
                 </button>
             )}
-            <div className="absolute inset-0 bg-scan opacity-0 transition-opacity pointer-events-none group-hover:opacity-10"></div>
         </div>
     );
 };
