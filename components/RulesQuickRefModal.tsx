@@ -1,0 +1,212 @@
+import React, { useEffect, useState } from 'react';
+import { Language } from '../translations';
+
+interface RulesQuickRefModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    language: Language;
+    totalVialsFound: number;
+    omegaCylinders: number;
+}
+
+type RulesTab = 'CORE' | 'FISK' | 'MAGNETO' | 'DOOM';
+
+/**
+ * Interactive tabletop quick-reference modal for Contagio Cero house rules
+ * (Capture, Bite Risk, 15 Omega Vials, Second Chance, and Faction Rules for Fisk, Magneto, and Doom).
+ * Designed to be consulted mid-session without leaving the tactical USA map.
+ */
+export const RulesQuickRefModal: React.FC<RulesQuickRefModalProps> = ({
+    isOpen,
+    onClose,
+    language,
+    totalVialsFound,
+    omegaCylinders
+}) => {
+    const [activeTab, setActiveTab] = useState<RulesTab>('CORE');
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') onClose();
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [isOpen, onClose]);
+
+    if (!isOpen) return null;
+
+    const tabs: { id: RulesTab; label: string; accent: string }[] = [
+        { id: 'CORE', label: language === 'es' ? 'REGLAS BASE' : 'CORE RULES', accent: 'border-cyan-400 text-cyan-300 bg-cyan-950/50' },
+        { id: 'FISK', label: 'FISK (NE)', accent: 'border-purple-400 text-purple-300 bg-purple-950/50' },
+        { id: 'MAGNETO', label: 'MAGNETO (O)', accent: 'border-red-400 text-red-300 bg-red-950/50' },
+        { id: 'DOOM', label: 'DOOM (SE)', accent: 'border-sky-400 text-sky-300 bg-sky-950/50' }
+    ];
+
+    return (
+        <div className="fixed inset-0 z-[130] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Referencia rápida de reglas Contagio Cero">
+            <div className="absolute inset-0 bg-slate-950/75 backdrop-blur-md" onClick={onClose} />
+
+            <div className="relative w-full max-w-4xl max-h-[88vh] flex flex-col glass-panel border border-cyan-500/50 shadow-[0_0_60px_rgba(6,182,212,0.2)] rounded-sm overflow-hidden">
+                <div className="flex items-center justify-between px-6 py-4 border-b border-cyan-900/60 bg-slate-900/70">
+                    <div>
+                        <div className="text-[10px] font-mono font-bold uppercase tracking-[0.35em] text-cyan-500">
+                            ARGUS // MANUAL TÁCTICO DE MESA
+                        </div>
+                        <h2 className="text-lg md:text-xl font-black uppercase tracking-widest text-white">
+                            {language === 'es' ? 'Reglas Caseras — Contagio Cero' : 'House Rules — Contagio Cero'}
+                        </h2>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                        <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 border border-cyan-800/70 bg-cyan-950/40 font-mono text-[11px] text-cyan-200 tabular-nums">
+                            <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
+                            <span>VIALES: {totalVialsFound}/15</span>
+                            <span className="text-slate-500">|</span>
+                            <span className="text-emerald-300">NEVERA: {omegaCylinders}</span>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="px-3 py-1.5 border border-red-800/70 text-red-300 hover:bg-red-950/50 text-xs font-mono font-black uppercase tracking-widest transition-colors"
+                        >
+                            ESC
+                        </button>
+                    </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2 px-6 py-3 border-b border-slate-800 bg-slate-950/60">
+                    {tabs.map((tab) => (
+                        <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setActiveTab(tab.id)}
+                            className={`px-4 py-2 text-[11px] font-mono font-black uppercase tracking-widest border transition-all ${
+                                activeTab === tab.id
+                                    ? tab.accent
+                                    : 'border-slate-800 text-slate-400 hover:text-white hover:border-slate-600 bg-slate-900/40'
+                            }`}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+
+                <div className="p-6 overflow-y-auto space-y-5 font-sans text-sm text-slate-200 scrollbar-thin scrollbar-thumb-cyan-900">
+                    {activeTab === 'CORE' && (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <section className="p-4 bg-slate-900/60 border border-cyan-900/50 rounded-sm space-y-2">
+                                <h3 className="text-xs font-mono font-black uppercase tracking-[0.2em] text-cyan-400">
+                                    1. Protocolo de Captura (Agarre Simple)
+                                </h3>
+                                <ul className="space-y-1.5 text-xs text-slate-300 leading-relaxed">
+                                    <li><strong className="text-white">Coste y alcance:</strong> 1 Acción a <strong>Alcance 0</strong> (melé o distancia sin penalizador, usando Poder normal, sin causar daño).</li>
+                                    <li><strong className="text-white">Umbral (en la misma Fase):</strong> <strong>Resistencia × 2</strong> fichas entre todo el equipo (<span className="font-mono text-cyan-300">Res 3 → 6</span> · <span className="font-mono text-cyan-300">Res 4 → 8</span> · <span className="font-mono text-cyan-300">Res 5 → 10</span>).</li>
+                                    <li><strong className="text-white">Si no llegáis:</strong> Al final de la Fase de Jugadores se zafa y se retiran todas las fichas.</li>
+                                    <li><strong className="text-white">Éxito:</strong> Retira la miniatura. Quien pone la última ficha gana <strong>+2 PX</strong> (+3 PX si Res 5+). No aplicable a Jefes únicos.</li>
+                                </ul>
+                            </section>
+
+                            <section className="p-4 bg-slate-900/60 border border-amber-900/50 rounded-sm space-y-2">
+                                <h3 className="text-xs font-mono font-black uppercase tracking-[0.2em] text-amber-400">
+                                    2. Traslado, Relevo y Riesgo de Mordisco
+                                </h3>
+                                <ul className="space-y-1.5 text-xs text-slate-300 leading-relaxed">
+                                    <li><strong className="text-white">Carga física:</strong> Ocupa el hueco de Transeúnte del captor (o de un aliado en la misma Zona con hueco libre).</li>
+                                    <li><strong className="text-white">Relevo / Soltar:</strong> 1 Acción para pasarlo a un aliado en tu Zona. Soltarlo es gratis (vuelve en pie a esa Zona).</li>
+                                    <li><strong className="text-white">Forcejeo / Mordisco:</strong> Al inicio de cada <strong>Fase de Enemigos</strong>, el captor lanza <span className="font-mono text-amber-300">1d6</span>: con un <strong>1</strong>, sufre <strong>1 Herida</strong>.</li>
+                                    <li><strong className="text-white">Extracción:</strong> Debes salir con él por EXIT o finalizar la misión llevándolo.</li>
+                                </ul>
+                            </section>
+
+                            <section className="p-4 bg-slate-900/60 border border-emerald-900/50 rounded-sm space-y-2">
+                                <h3 className="text-xs font-mono font-black uppercase tracking-[0.2em] text-emerald-400">
+                                    3. Nevera Omega — Límite de 15 Viales
+                                </h3>
+                                <ul className="space-y-1.5 text-xs text-slate-300 leading-relaxed">
+                                    <li><strong className="text-white">Stock irrepetible:</strong> Solo existen <strong>15 Viales del Suero Omega</strong> en toda la campaña.</li>
+                                    <li><strong className="text-white">Reparto oficial:</strong> <span className="font-mono text-emerald-300">1</span> Prólogo + <span className="font-mono text-purple-300">3</span> Fisk + <span className="font-mono text-red-300">3</span> Magneto + <span className="font-mono text-sky-300">4</span> Doom + <span className="font-mono text-cyan-300">4</span> Bases S.H.I.E.L.D. = <strong>15</strong>.</li>
+                                    <li><strong className="text-white">Uso en Búnker:</strong> 1 Vial cura a 1 prisionero capturado o financia un Rastreo Cerebro.</li>
+                                </ul>
+                            </section>
+
+                            <section className="p-4 bg-slate-900/60 border border-red-900/50 rounded-sm space-y-2">
+                                <h3 className="text-xs font-mono font-black uppercase tracking-[0.2em] text-red-400">
+                                    4. Segunda Oportunidad (0 de Salud)
+                                </h3>
+                                <ul className="space-y-1.5 text-xs text-slate-300 leading-relaxed">
+                                    <li><strong className="text-white">Sin derrota instantánea:</strong> Que un Héroe llegue a 0 Salud NO termina la misión mientras quede al menos 1 Héroe en pie.</li>
+                                    <li><strong className="text-white">1.ª caída (Recuperable):</strong> Sale del roster y entra al mazo enemigo como Zombi. Puede recapturarse y curarse <strong>1 sola vez</strong>.</li>
+                                    <li><strong className="text-white">2.ª caída (Irreversible):</strong> Su cuerpo rechaza el Suero Omega y queda <strong>Zombi para siempre</strong>.</li>
+                                </ul>
+                            </section>
+                        </div>
+                    )}
+
+                    {activeTab === 'FISK' && (
+                        <div className="space-y-4">
+                            <div className="p-4 bg-purple-950/25 border border-purple-700/50 rounded-sm">
+                                <h3 className="text-xs font-mono font-black uppercase tracking-[0.2em] text-purple-300 mb-2">
+                                    REGLAS FISK — Activas en MHK1 y MHK2
+                                </h3>
+                                <ul className="space-y-2 text-xs text-slate-300 leading-relaxed">
+                                    <li><strong className="text-white">Regresa la Banda:</strong> En MHK1 los Brutos tienen <strong>Resistencia 3</strong>. En MHK2 (Fase 1), mientras haya 1 Bruto en la Zona de Fisk, Fisk es <strong>inmune al daño</strong> y esos Brutos tienen Res 3.</li>
+                                    <li><strong className="text-white">Solo Nunca es Seguro (fin Fase Jugadores):</strong> En MHK1, cada Héroe solo invoca 1 Caminante adyacente (<strong>DESACTIVADA si completasteis MH3</strong>). En MHK2, Fisk y su Zona avanzan 1 Zona gratis hacia el Héroe solitario más cercano.</li>
+                                </ul>
+                            </div>
+                            <div className="p-4 bg-slate-900/70 border border-purple-900/50 rounded-sm">
+                                <h3 className="text-xs font-mono font-black uppercase tracking-[0.2em] text-white mb-2">
+                                    JEFE ÚNICO: WILSON FISK (MHK2 · 3 Heridas · Res 4 · Incapturable)
+                                </h3>
+                                <ul className="space-y-2 text-xs text-slate-300 leading-relaxed">
+                                    <li><strong className="text-purple-300">Fase 1 (Empresario Intacto):</strong> 2 Acciones (1 Herida), Escudo de Brutos, <em>Masa Implacable</em> (empuja 1 Zona; +1 Herida si choca contra pared/puerta cerrada) y <em>Cierre Corporativo</em> (cierra 1 puerta a Alcance 0–2).</li>
+                                    <li><strong className="text-red-300">Fase 2 (La Furia del Viudo — al abrirse la jaula o 1 Herida):</strong> Pierde escudo/cierres; gana <strong>3 Acciones</strong> y ataques de <strong>2 Heridas</strong>. Avanza hacia Vanessa, pero un Héroe en su Zona le obliga a atacar primero (barrera humana).</li>
+                                    <li><strong className="text-amber-300">Sinergia Electro (MH3):</strong> Si salvasteis a Max y lo desplegáis, gana +1 dado vs Fisk y puede gastar 1 Poder para ignorar Masa Implacable.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'MAGNETO' && (
+                        <div className="space-y-4">
+                            <div className="p-4 bg-red-950/25 border border-red-700/50 rounded-sm">
+                                <h3 className="text-xs font-mono font-black uppercase tracking-[0.2em] text-red-300 mb-2">
+                                    REGLAS MAGNETO — Activas en MHMM1 y MHMM2
+                                </h3>
+                                <ul className="space-y-2 text-xs text-slate-300 leading-relaxed">
+                                    <li><strong className="text-white">Pulso de Polaridad (fin Fase Enemigos — solo en CALLE):</strong> Lanza <span className="font-mono text-red-300">1d6</span> → <strong>1–3</strong> atrae 1 Zona al centro; <strong>4–6</strong> repele 1 Zona al borde (1 Herida si choca). Estar en interiores protege totalmente.</li>
+                                    <li><strong className="text-white">Sellos del Culto:</strong> Si saltasteis <strong>MHM2</strong> → Poder máximo limitado a 3. Si saltasteis <strong>MHM3</strong> (Opcional) → Spawn Azul activo desde Ronda 1.</li>
+                                </ul>
+                            </div>
+                            <div className="p-4 bg-slate-900/70 border border-red-900/50 rounded-sm">
+                                <h3 className="text-xs font-mono font-black uppercase tracking-[0.2em] text-white mb-2">
+                                    JEFE ÚNICO: MAGNETO — EL PROFETA DEL METAL (MHMM2 · 3 Heridas · Res 4)
+                                </h3>
+                                <ul className="space-y-2 text-xs text-slate-300 leading-relaxed">
+                                    <li><strong className="text-red-300">Fase 1 (Escudo del Profeta):</strong> 2 Acciones, inmune a distancia hasta derribar los 3 Pilares Magnéticos (Res 3 c/u); <em>Atracción del Profeta</em> arrastra 1 Héroe a Alcance 1–2 a su Zona.</li>
+                                    <li><strong className="text-amber-300">Fase 2 (La Ira del Mártir — al quedar con 1 Herida):</strong> Cae la Cúpula; gana <strong>3 Acciones</strong>, ataques de <strong>2 Heridas</strong> y <em>Tormenta de Acero</em> contra calles en Línea de Visión.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'DOOM' && (
+                        <div className="space-y-4">
+                            <div className="p-4 bg-sky-950/25 border border-sky-700/50 rounded-sm">
+                                <h3 className="text-xs font-mono font-black uppercase tracking-[0.2em] text-sky-300 mb-2">
+                                    REGLAS DOOM — Escalado Progresivo (Sin Lugartenientes · Fases I → IV)
+                                </h3>
+                                <ul className="space-y-2 text-xs text-slate-300 leading-relaxed">
+                                    <li><strong className="text-white">Fase I (MHD1 · Res 4):</strong> <em>Armadura de Latveria</em> — Rayos 0–1 (1 Herida) y Escudo Doombot (Doom es último en Prioridad mientras haya 1 Bruto en su Zona).</li>
+                                    <li><strong className="text-white">Fase II (MHD2 · Res 4):</strong> Suma <em>Protocolo de Adaptación</em> — Brutos explotan con 5–6 (1 Herida en Zona) y las cartas de ¡Activación Extra! descartadas se barajan de nuevo cada Fase Final.</li>
+                                    <li><strong className="text-white">Fase III (MHD3 · Res 5):</strong> Suma <em>Drenaje Arcano</em> — Héroes a Alcance 0–1 pierden 1 Poder al inicio de su activación y el grupo de zombis adyacente más cercano avanza hacia Doom.</li>
+                                    <li><strong className="text-emerald-300">Fase IV (MHD4 · 3 Heridas · Res 5 → 4 con Strange):</strong> Reúne I+II+III y con 1 Herida desbloquea <em>La Voluntad del Soberano</em> (2 Acciones, 2 Heridas, sella 1 puerta/ronda). Rescatar a <strong>Doctor Strange</strong> en 7V (3 Poder) ANULA Drenaje Arcano y baja la Res. de Doom a 4.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+};

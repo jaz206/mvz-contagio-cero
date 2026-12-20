@@ -48,6 +48,44 @@ export const USAMap: React.FC<USAMapProps> = ({
     const gMapRef = useRef<d3.Selection<SVGGElement, unknown, null, undefined> | null>(null);
     const gMissionsRef = useRef<d3.Selection<SVGGElement, unknown, null, undefined> | null>(null);
     const gTokensRef = useRef<d3.Selection<SVGGElement, unknown, null, undefined> | null>(null);
+    const zoomBehaviorRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
+    const [isZoomed, setIsZoomed] = useState(false);
+
+    const COMPACT_STATE_LABELS: Record<string, string> = {
+        'New York': 'NY',
+        'Pennsylvania': 'PA',
+        'New Jersey': 'NJ',
+        'Massachusetts': 'MA',
+        'Connecticut': 'CT',
+        'Rhode Island': 'RI',
+        'Vermont': 'VT',
+        'New Hampshire': 'NH',
+        'Maryland': 'MD',
+        'Delaware': 'DE',
+        'District of Columbia': '',
+        'West Virginia': 'WV',
+        'Virginia': 'VA',
+        'Mississippi': 'MS',
+        'Alabama': 'AL',
+        'South Carolina': 'SC',
+        'North Carolina': 'NC',
+        'Indiana': 'IN',
+        'Illinois': 'IL',
+        'Ohio': 'OH',
+        'Kentucky': 'KY',
+        'Tennessee': 'TN',
+        'Louisiana': 'LA',
+        'Hawaii': 'HI',
+        'Maine': 'ME',
+        'Georgia': 'GA',
+        'Florida': 'FL'
+    };
+
+    const extractMissionCode = (title?: string): string => {
+        if (!title) return '';
+        const match = title.match(/^([A-Z]{2,4}\d+)\b/i);
+        return match ? match[1].toUpperCase() : title.slice(0, 4).toUpperCase();
+    };
 
     const animatedRoutesRef = useRef<Set<string>>(new Set());
     const previousControlledZonesRef = useRef(controlledZones);
@@ -325,18 +363,19 @@ export const USAMap: React.FC<USAMapProps> = ({
                 .on('zoom', (event) => {
                     gMain.attr('transform', event.transform.toString());
                     const k = event.transform.k;
+                    setIsZoomed(k > 1.08);
 
                     svg.selectAll('.bunker').attr('transform', function () {
                         const coords = d3.select(this).attr('data-coords')?.split(',').map(Number) || [0, 0];
                         return `translate(${coords[0]},${coords[1]}) scale(${1 / k})`;
                     });
 
-                    svg.selectAll('text.label').style('font-size', `${Math.max(6, 10 / k)}px`);
+                    svg.selectAll('text.label').style('font-size', `${Math.max(5.5, 8.5 / k)}px`);
 
                     if (gMissionsRef.current) {
-                        gMissionsRef.current.selectAll('.mission').attr('transform', function (d: any) {
+                        gMissionsRef.current.selectAll('g.mission-marker').attr('transform', function (d: any) {
                             const coords = projection(d.location.coordinates);
-                            return `translate(${coords![0]}, ${coords![1]}) scale(${1 / k})`;
+                            return coords ? `translate(${coords[0]}, ${coords[1]}) scale(${1 / k})` : 'translate(-100,-100)';
                         });
                     }
 
@@ -354,6 +393,7 @@ export const USAMap: React.FC<USAMapProps> = ({
                     }
                 });
 
+            zoomBehaviorRef.current = zoom;
             svg.call(zoom);
         }
 
@@ -423,8 +463,12 @@ export const USAMap: React.FC<USAMapProps> = ({
                 const scale = Math.max(1, Math.min(8, 0.9 / Math.max(dx / dimensions.width, dy / dimensions.height)));
                 const translate = [dimensions.width / 2 - scale * x, dimensions.height / 2 - scale * y];
                 const svg = d3.select(svgRef.current);
-                // @ts-ignore
-                svg.transition().duration(750).call(svg.zoom().transform, d3.zoomIdentity.translate(translate[0], translate[1]).scale(scale));
+                if (zoomBehaviorRef.current) {
+                    svg.transition().duration(700).call(
+                        zoomBehaviorRef.current.transform,
+                        d3.zoomIdentity.translate(translate[0], translate[1]).scale(scale)
+                    );
+                }
             });
 
         const newlyControlledZoneKeys = (['magneto', 'kingpin', 'hulk', 'doom'] as const).filter((zoneKey) => {
@@ -617,7 +661,7 @@ export const USAMap: React.FC<USAMapProps> = ({
         gMap.selectAll('text.label')
             .data(statesFeatures)
             .join('text')
-            .attr('class', 'label pointer-events-none font-mono select-none tracking-wider font-bold')
+            .attr('class', 'label pointer-events-none font-mono select-none tracking-wider font-semibold')
             .attr('transform', (d: any) => {
                 const centroid = pathGenerator.centroid(d);
                 if (!centroid || isNaN(centroid[0]) || isNaN(centroid[1])) return 'translate(-1000,-1000)';
@@ -625,14 +669,17 @@ export const USAMap: React.FC<USAMapProps> = ({
             })
             .attr('text-anchor', 'middle')
             .attr('dominant-baseline', 'central')
-            .style('fill', 'rgba(255, 255, 255, 0.9)')
-            .style('font-size', '10px')
+            .style('fill', 'rgba(226, 232, 240, 0.56)')
+            .style('font-size', '8.5px')
             .style('paint-order', 'stroke fill')
-            .style('stroke', '#000')
+            .style('stroke', 'rgba(2, 6, 23, 0.92)')
             .style('stroke-width', '2.5px')
             .style('stroke-linejoin', 'round')
-            .style('filter', 'drop-shadow(0 2px 0 rgba(0,0,0,1)) drop-shadow(0 0 4px rgba(0,0,0,0.95))')
-            .text((d: any) => d.properties.name ? d.properties.name.toUpperCase() : '')
+            .text((d: any) => {
+                const rawName = d.properties.name || '';
+                if (rawName in COMPACT_STATE_LABELS) return COMPACT_STATE_LABELS[rawName];
+                return rawName.toUpperCase();
+            })
             .raise();
 
         // --- LÓGICA DEL BÚNKER CORREGIDA ---
@@ -788,6 +835,8 @@ export const USAMap: React.FC<USAMapProps> = ({
                     grp.append('circle').attr('class', 'effect-shield-pulse');
                     grp.append('circle').attr('class', 'mission-ring');
                     grp.append('circle').attr('class', 'mission-dot');
+                    grp.append('rect').attr('class', 'mission-tag-bg pointer-events-none');
+                    grp.append('text').attr('class', 'mission-tag-text pointer-events-none font-mono select-none');
                     return grp;
                 }
             )
@@ -888,6 +937,47 @@ export const USAMap: React.FC<USAMapProps> = ({
             } else {
                 grp.select('.effect-shield-pulse').style('display', 'none');
             }
+
+            const codeLabel = extractMissionCode(d.title);
+            const showTag = Boolean(codeLabel) && d.id !== 'm_intro_0';
+            const tagWidth = Math.max(26, codeLabel.length * 6.2 + 8);
+            const tagY = isBoss || isGalactus ? 15 : 10;
+            const tagBorder = isCompleted
+                ? '#10b981'
+                : isBoss || isGalactus
+                    ? '#c084fc'
+                    : isOptional
+                        ? '#f59e0b'
+                        : '#facc15';
+            const tagText = isCompleted
+                ? '#6ee7b7'
+                : isBoss || isGalactus
+                    ? '#f3e8ff'
+                    : isOptional
+                        ? '#fde68a'
+                        : '#fef08a';
+
+            grp.select('.mission-tag-bg')
+                .style('display', showTag ? 'block' : 'none')
+                .attr('x', -tagWidth / 2)
+                .attr('y', tagY)
+                .attr('width', tagWidth)
+                .attr('height', 12)
+                .attr('rx', 2)
+                .attr('fill', 'rgba(2, 6, 23, 0.88)')
+                .attr('stroke', tagBorder)
+                .attr('stroke-width', 0.9);
+
+            grp.select('.mission-tag-text')
+                .style('display', showTag ? 'block' : 'none')
+                .attr('x', 0)
+                .attr('y', tagY + 8.5)
+                .attr('text-anchor', 'middle')
+                .attr('font-size', '7.5px')
+                .attr('font-weight', '800')
+                .attr('letter-spacing', '0.06em')
+                .attr('fill', tagText)
+                .text(codeLabel);
         });
 
         // ... (Resto de tokens Hulk/Surfer) ...
@@ -1018,6 +1108,23 @@ export const USAMap: React.FC<USAMapProps> = ({
 
             <svg ref={svgRef} className="w-full h-full relative z-10"></svg>
 
+            {/* Quick Reset Map Zoom button */}
+            {isZoomed && (
+                <button
+                    type="button"
+                    onClick={() => {
+                        if (!svgRef.current || !zoomBehaviorRef.current) return;
+                        d3.select(svgRef.current)
+                            .transition()
+                            .duration(500)
+                            .call(zoomBehaviorRef.current.transform, d3.zoomIdentity);
+                    }}
+                    className="absolute top-3 right-3 z-30 bg-slate-950/85 hover:bg-cyan-950/90 backdrop-blur-md border border-cyan-500/60 px-3 py-1.5 rounded-sm font-mono text-[10px] font-black uppercase tracking-widest text-cyan-200 shadow-lg transition-colors"
+                >
+                    ⌖ {language === 'es' ? 'CENTRAR MAPA' : 'RESET ZOOM'}
+                </button>
+            )}
+
             {/* Live hovered sector HUD */}
             {hoveredSector && !tooltip && (
                 <div className="absolute top-3 left-3 z-30 pointer-events-none bg-slate-950/80 backdrop-blur-md border border-slate-700/70 px-3 py-2 rounded-sm shadow-lg font-mono">
@@ -1077,26 +1184,38 @@ export const USAMap: React.FC<USAMapProps> = ({
             </div>
 
             {tooltip && (
-                <div className="fixed z-50 pointer-events-none glass-panel p-4 shadow-2xl rounded-sm min-w-[240px] font-sans animate-fade-in border-cyan-500/50" style={{ left: Math.min(tooltip.x + 15, window.innerWidth - 260), top: Math.min(tooltip.y + 15, window.innerHeight - 150) }}>
-                    <div className="flex justify-between items-start mb-2 border-b border-cyan-500/20 pb-2">
-                        <div className="text-[10px] font-black text-cyan-500 uppercase tracking-[0.2em]">{tooltip.factionName}</div>
-                        <div className={`text-[9px] font-black px-2 py-0.5 rounded-full border ${tooltip.mission.threatLevel === 'EXTREMA' ? 'bg-red-950/40 text-red-500 border-red-500/50' : 'bg-orange-950/40 text-orange-500 border-orange-500/50'}`}>
+                <div className="fixed z-50 pointer-events-none glass-panel p-4 shadow-2xl rounded-sm min-w-[260px] max-w-[320px] font-sans animate-fade-in border-cyan-500/50 bg-slate-950/92" style={{ left: Math.min(tooltip.x + 16, window.innerWidth - 335), top: Math.min(tooltip.y + 16, window.innerHeight - 190) }}>
+                    <div className="flex justify-between items-start gap-2 mb-2 border-b border-cyan-500/20 pb-2">
+                        <div className="text-[10px] font-mono font-black text-cyan-400 uppercase tracking-[0.18em]">{tooltip.factionName}</div>
+                        <div className={`text-[9px] font-mono font-black px-2 py-0.5 rounded-sm border shrink-0 ${tooltip.mission.threatLevel?.includes('EXTREMA') ? 'bg-purple-950/60 text-purple-200 border-purple-400/60' : 'bg-amber-950/50 text-amber-300 border-amber-500/50'}`}>
                             {tooltip.mission.threatLevel}
                         </div>
                     </div>
-                    <div className="text-base font-black text-white/90 mb-3 tracking-tight uppercase leading-tight">{tooltip.mission.title}</div>
-                    <div className="flex flex-col gap-2">
-                        <div className={`text-[10px] font-bold ${((tooltip.mission.missionRole || 'PRIMARY') === 'OPTIONAL') ? 'text-amber-300' : 'text-sky-300'}`}>
+                    <div className="text-sm font-black text-white mb-2.5 tracking-tight uppercase leading-snug">{tooltip.mission.title}</div>
+                    <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+                        <span className={`text-[9px] font-mono font-black px-2 py-0.5 border rounded-sm ${((tooltip.mission.missionRole || 'PRIMARY') === 'OPTIONAL') ? 'border-amber-500/60 bg-amber-950/40 text-amber-300' : 'border-sky-500/50 bg-sky-950/40 text-sky-300'}`}>
                             {((tooltip.mission.missionRole || 'PRIMARY') === 'OPTIONAL')
-                                ? (language === 'es' ? 'MISION SECUNDARIA OPCIONAL' : 'OPTIONAL SIDE MISSION')
-                                : (language === 'es' ? 'MISION PRINCIPAL' : 'MAIN MISSION')}
-                        </div>
-                        {tooltip.mission.type === 'SHIELD_BASE' && (
-                            <div className="flex items-center gap-2 text-[10px] text-cyan-400 font-bold">
-                                <span className="text-xs">🛡</span> S.H.I.E.L.D. ASSET DETECTED
-                            </div>
+                                ? (language === 'es' ? 'OPCIONAL' : 'OPTIONAL')
+                                : (language === 'es' ? 'PRINCIPAL' : 'MAIN')}
+                        </span>
+                        {tooltip.mission.guaranteedCureVial && (
+                            <span className="text-[9px] font-mono font-black px-2 py-0.5 border border-cyan-400/60 bg-cyan-950/50 text-cyan-200 rounded-sm">
+                                {language === 'es' ? 'VIAL DE CURA' : 'CURE VIAL'}
+                            </span>
                         )}
-                        <div className="text-[10px] text-slate-400 font-medium">CLICK TO VIEW MISSION DETAILS</div>
+                        {tooltip.mission.type?.startsWith('BOSS') && (
+                            <span className="text-[9px] font-mono font-black px-2 py-0.5 border border-purple-400/70 bg-purple-950/60 text-purple-200 rounded-sm">
+                                {language === 'es' ? 'JEFE DE ARCO' : 'ARC BOSS'}
+                            </span>
+                        )}
+                        {completedMissionIds.has(tooltip.mission.id) && (
+                            <span className="text-[9px] font-mono font-black px-2 py-0.5 border border-emerald-400/60 bg-emerald-950/50 text-emerald-300 rounded-sm">
+                                ✓ {language === 'es' ? 'COMPLETADA' : 'COMPLETED'}
+                            </span>
+                        )}
+                    </div>
+                    <div className="text-[10px] font-mono text-slate-400 uppercase tracking-wider">
+                        {language === 'es' ? 'CLIC PARA ABRIR EXPEDIENTE →' : 'CLICK TO OPEN DOSSIER →'}
                     </div>
                 </div>
             )}

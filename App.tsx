@@ -16,6 +16,7 @@ import { ExpansionSelector } from './components/ExpansionSelector';
 import { ExpansionConfigModal } from './components/ExpansionConfigModal';
 import { AdminStaffPanel } from './components/AdminStaffPanel';
 import { MissionControlPanel } from './components/MissionControlPanel';
+import { RulesQuickRefModal } from './components/RulesQuickRefModal';
 import { NotFound } from './components/NotFound';
 import { Mission } from './types';
 import { GAME_EXPANSIONS } from './data/gameContent';
@@ -86,6 +87,7 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
     const { state, actions } = useGame();
     const navigate = useNavigate();
     const [showUserMenu, setShowUserMenu] = React.useState(false);
+    const [showRulesModal, setShowRulesModal] = React.useState(false);
     const { lang, playerAlignment, completedMissionIds, isSaving, tickerMessage, worldStage, staffPermissions, isFullAdmin } = state;
     const currentUserLabel = state.staffAccount?.displayName
         || state.staffAccount?.email
@@ -95,8 +97,20 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
     const groupedMissions = sidebarGroupedMissions || state.groupedMissions;
 
     const t = translations[lang];
-    const totalMissions = state.allMissions.length;
-    const progressPercentage = Math.min(100, Math.round((completedMissionIds.size / Math.max(1, totalMissions)) * 100));
+    const alignmentKey = playerAlignment || 'ALIVE';
+    const campaignMissionPool = state.allMissions.filter(
+        (m) => m.type !== 'GALACTUS' && (!m.alignment || m.alignment === 'BOTH' || m.alignment === alignmentKey)
+    );
+    const totalMissions = campaignMissionPool.length;
+    const completedCampaignCount = campaignMissionPool.filter((m) => completedMissionIds.has(m.id)).length;
+    const progressPercentage = Math.min(100, Math.round((completedCampaignCount / Math.max(1, totalMissions)) * 100));
+    const threatStatus = progressPercentage >= 90
+        ? { label: lang === 'es' ? 'ESTABILIZADO' : 'STABILIZED', color: 'text-emerald-400', bg: 'bg-emerald-950/25' }
+        : progressPercentage >= 60
+            ? { label: lang === 'es' ? 'CONTENIDO' : 'CONTAINED', color: 'text-cyan-400', bg: 'bg-cyan-950/20' }
+            : progressPercentage >= 25
+                ? { label: lang === 'es' ? 'ELEVADO' : 'ELEVATED', color: 'text-amber-400', bg: 'bg-amber-950/20' }
+                : { label: lang === 'es' ? 'CRÍTICO' : 'CRITICAL', color: 'text-red-500', bg: 'bg-red-950/20' };
     const circumference = 2 * Math.PI * 18;
     const strokeDashoffset = circumference - (progressPercentage / 100) * circumference;
     const canEditMissions = staffPermissions.missions.edit;
@@ -191,6 +205,14 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                 language={lang}
             />
 
+            <RulesQuickRefModal
+                isOpen={showRulesModal}
+                onClose={() => setShowRulesModal(false)}
+                language={lang}
+                totalVialsFound={state.totalVialsFound}
+                omegaCylinders={state.omegaCylinders}
+            />
+
             <header className="flex-none h-16 border-b border-cyan-900/50 bg-slate-900/40 backdrop-blur-md flex items-center justify-between px-6 z-30 relative overflow-visible">
                 <div className="absolute top-0 left-0 w-full h-[1px] bg-cyan-500/20 animate-scanline" />
 
@@ -215,12 +237,23 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                     </div>
                 </div>
 
-                <div className="flex items-center gap-6">
-                    <button onClick={actions.toggleDimension} className={`hidden md:flex items-center gap-2 px-3 py-1 border rounded transition-all duration-500 ${playerAlignment === 'ZOMBIE' ? 'border-lime-600 bg-lime-900/20 text-lime-400 hover:bg-lime-900/40' : 'border-cyan-500 bg-cyan-900/20 text-cyan-300 hover:bg-cyan-900/40'}`}>
-                        <span className="text-lg">{playerAlignment === 'ZOMBIE' ? 'ZB' : 'AL'}</span>
+                <div className="flex items-center gap-4">
+                    <button
+                        type="button"
+                        onClick={() => setShowRulesModal(true)}
+                        className="flex items-center gap-2 px-3 py-1.5 border border-cyan-500/60 bg-cyan-950/40 hover:bg-cyan-900/50 text-cyan-200 rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-widest shadow-[0_0_12px_rgba(6,182,212,0.18)]"
+                        title={lang === 'es' ? 'Abrir referencia rápida de reglas Contagio Cero' : 'Open Contagio Cero quick rules'}
+                    >
+                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+                        <span>{lang === 'es' ? 'REGLAS' : 'RULES'}</span>
+                    </button>
+                    <button onClick={actions.toggleDimension} className={`hidden md:flex items-center gap-2.5 px-3 py-1 border rounded-sm transition-all duration-300 ${playerAlignment === 'ZOMBIE' ? 'border-lime-600 bg-lime-900/20 text-lime-400 hover:bg-lime-900/40' : 'border-cyan-500/70 bg-cyan-900/20 text-cyan-300 hover:bg-cyan-900/40'}`}>
+                        <span className={`text-[10px] font-mono font-black px-1.5 py-0.5 border ${playerAlignment === 'ZOMBIE' ? 'border-lime-500/60 bg-lime-950/60 text-lime-300' : 'border-cyan-400/60 bg-cyan-950/60 text-cyan-200'}`}>
+                            {playerAlignment === 'ZOMBIE' ? 'ZOMBI' : 'HÉROE'}
+                        </span>
                         <div className="flex flex-col items-start leading-none">
-                            <span className="text-[8px] font-bold tracking-widest opacity-70">DIMENSION</span>
-                            <span className="text-[10px] font-bold">{playerAlignment === 'ZOMBIE' ? 'EARTH-Z' : 'EARTH-616'}</span>
+                            <span className="text-[8px] font-mono font-bold tracking-widest opacity-70">DIMENSION</span>
+                            <span className="text-[10px] font-mono font-bold">{playerAlignment === 'ZOMBIE' ? 'EARTH-Z' : 'EARTH-616'}</span>
                         </div>
                     </button>
                     <div className="text-right hidden lg:block">
@@ -306,30 +339,63 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                     </button>
                     {!state.isSidebarCollapsed ? (
                         <>
-                            <div className="p-4 border-b border-cyan-900/50 bg-red-950/20 flex justify-between items-center font-sans">
+                            <div className={`px-4 py-3 border-b border-cyan-900/50 ${threatStatus.bg} flex justify-between items-center font-sans`}>
                                 <div className="flex flex-col">
-                                    <span className="text-[9px] font-bold text-red-500 tracking-widest">AMENAZA</span>
-                                    <span className="text-sm font-black text-red-600 tracking-tighter">CRÍTICO</span>
+                                    <span className="text-[9px] font-mono font-bold text-slate-400 tracking-[0.25em]">AMENAZA GLOBAL</span>
+                                    <span className={`text-sm font-black tracking-tight ${threatStatus.color}`}>{threatStatus.label}</span>
+                                    <span className="text-[10px] font-mono text-slate-400 tabular-nums mt-0.5">
+                                        {completedCampaignCount}/{totalMissions} {lang === 'es' ? 'misiones' : 'missions'}
+                                    </span>
                                 </div>
-                                <div className="relative w-14 h-14 flex items-center justify-center">
+                                <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
                                     <svg className="w-full h-full transform -rotate-90" viewBox="0 0 44 44">
                                         <circle cx="22" cy="22" r="18" stroke="#1e293b" strokeWidth="4" fill="transparent" />
                                         <circle cx="22" cy="22" r="18" stroke="#10b981" strokeWidth="4" fill="transparent" strokeDasharray={circumference} strokeDashoffset={strokeDashoffset} className="transition-all duration-1000 ease-out" />
                                     </svg>
-                                    <span className="absolute text-[10px] font-bold text-emerald-400">{progressPercentage}%</span>
+                                    <span className="absolute text-[10px] font-mono font-bold text-emerald-400 tabular-nums">{progressPercentage}%</span>
                                 </div>
                             </div>
-                            <div className="p-3 border-b border-cyan-900">
-                                <button id="tutorial-bunker-btn" onClick={() => navigate('/bunker')} aria-label={playerAlignment === 'ZOMBIE' ? 'NEXO COLMENA' : 'ACCESO BÚNKER'} className={`w-full py-3 border-2 flex items-center justify-center gap-3 transition-all duration-300 group relative overflow-hidden ${playerAlignment === 'ZOMBIE' ? 'border-lime-600 bg-lime-900/10 hover:bg-lime-900/30 text-lime-400' : 'border-cyan-500 bg-cyan-900/10 hover:bg-cyan-900/30 text-cyan-300'}`}>
-                                    <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 ${playerAlignment === 'ZOMBIE' ? 'bg-[linear-gradient(45deg,transparent_25%,rgba(132,204,22,0.1)_50%,transparent_75%)]' : 'bg-[linear-gradient(45deg,transparent_25%,rgba(6,182,212,0.1)_50%,transparent_75%)]'} bg-[length:250%_250%] animate-[shimmer_2s_linear_infinite]`} />
+
+                            {/* Compact ARGUS Telemetry Strip: Omega Vials + Squad + Triad Status */}
+                            <div className="px-3 py-2 border-b border-cyan-900/50 bg-slate-950/60 grid grid-cols-3 gap-1.5 font-mono text-[9px]">
+                                <div className="border border-cyan-900/50 bg-slate-900/60 px-2 py-1.5 flex flex-col items-center">
+                                    <span className="text-slate-400 tracking-wider uppercase">VIALES</span>
+                                    <span className="text-xs font-black text-cyan-300 tabular-nums">{state.totalVialsFound}/15</span>
+                                </div>
+                                <div className="border border-cyan-900/50 bg-slate-900/60 px-2 py-1.5 flex flex-col items-center">
+                                    <span className="text-slate-400 tracking-wider uppercase">AESIR</span>
+                                    <span className="text-xs font-black text-emerald-300 tabular-nums">{state.heroes.length}</span>
+                                </div>
+                                <div className="border border-cyan-900/50 bg-slate-900/60 px-1.5 py-1.5 flex flex-col items-center">
+                                    <span className="text-slate-400 tracking-wider uppercase">TRÍADA</span>
+                                    <div className="flex items-center gap-1 mt-0.5">
+                                        <span title="Fisk" className={`w-3.5 h-3.5 text-[8px] font-black flex items-center justify-center rounded-sm border ${state.controlledZones.kingpin ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200' : 'bg-purple-950/60 border-purple-500/60 text-purple-300'}`}>F</span>
+                                        <span title="Magneto" className={`w-3.5 h-3.5 text-[8px] font-black flex items-center justify-center rounded-sm border ${state.controlledZones.magneto ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200' : 'bg-red-950/60 border-red-500/60 text-red-300'}`}>M</span>
+                                        <span title="Doom" className={`w-3.5 h-3.5 text-[8px] font-black flex items-center justify-center rounded-sm border ${state.controlledZones.doom ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200' : 'bg-sky-950/60 border-sky-500/60 text-sky-300'}`}>D</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="p-3 border-b border-cyan-900/60">
+                                <button id="tutorial-bunker-btn" onClick={() => navigate('/bunker')} aria-label={playerAlignment === 'ZOMBIE' ? 'NEXO COLMENA' : 'ACCESO BÚNKER ARGUS'} className={`w-full px-3.5 py-2.5 border flex items-center gap-3 transition-all duration-300 group relative overflow-hidden rounded-sm ${playerAlignment === 'ZOMBIE' ? 'border-lime-600/80 bg-lime-950/25 hover:bg-lime-900/35 text-lime-300' : 'border-cyan-500/70 bg-cyan-950/25 hover:bg-cyan-900/35 text-cyan-200 shadow-[0_0_15px_rgba(6,182,212,0.12)]'}`}>
+                                    <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 ${playerAlignment === 'ZOMBIE' ? 'bg-[linear-gradient(45deg,transparent_25%,rgba(132,204,22,0.12)_50%,transparent_75%)]' : 'bg-[linear-gradient(45deg,transparent_25%,rgba(6,182,212,0.12)_50%,transparent_75%)]'} bg-[length:250%_250%] animate-[shimmer_2s_linear_infinite]`} />
                                     <img
                                         src={playerAlignment === 'ZOMBIE' ? LOGO_ZOMBIE : LOGO_SHIELD}
                                         alt={playerAlignment === 'ZOMBIE' ? 'ZOMBIE' : 'SHIELD'}
-                                        className={`w-10 h-10 object-contain ${playerAlignment === 'ZOMBIE'
-                                            ? 'drop-shadow-[0_0_12px_rgba(132,204,22,0.85)] opacity-90'
-                                            : 'drop-shadow-[0_0_12px_rgba(34,211,238,0.65)] opacity-100'}`}
+                                        className={`w-9 h-9 shrink-0 object-contain ${playerAlignment === 'ZOMBIE'
+                                            ? 'drop-shadow-[0_0_10px_rgba(132,204,22,0.8)]'
+                                            : 'drop-shadow-[0_0_10px_rgba(34,211,238,0.65)]'}`}
                                     />
-                                    <span className="sr-only">{playerAlignment === 'ZOMBIE' ? t.sidebar.hiveBtn : t.sidebar.bunkerBtn}</span>
+                                    <div className="flex flex-col items-start text-left min-w-0 flex-1 relative z-10">
+                                        <span className="text-[11px] font-mono font-black uppercase tracking-[0.16em] text-white group-hover:text-cyan-200 transition-colors">
+                                            {playerAlignment === 'ZOMBIE' ? 'NEXO COLMENA' : 'BÚNKER ARGUS · OHIO'}
+                                        </span>
+                                        <span className="text-[9px] font-mono text-slate-400 truncate w-full">
+                                            {playerAlignment === 'ZOMBIE'
+                                                ? (lang === 'es' ? 'Horda y Acuerdo de Tronos →' : 'Horde & Throne Pact →')
+                                                : (lang === 'es' ? `Nevera Omega (${state.omegaCylinders}) & Escuadrón →` : `Omega Fridge (${state.omegaCylinders}) & Squad →`)}
+                                        </span>
+                                    </div>
                                 </button>
                             </div>
                             <div id="tutorial-sidebar-missions" className="flex-1 overflow-y-auto p-3 scrollbar-thin scrollbar-thumb-cyan-900">
@@ -359,49 +425,87 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                                             return t.factions[zoneKey as keyof typeof t.factions]?.name || zoneKey.toUpperCase();
                                         })();
                                         const isBlocked = worldStage === 'GALACTUS';
+                                        const zoneAccent = zoneKey.includes('kingpin')
+                                            ? 'border-l-purple-500 text-purple-300'
+                                            : zoneKey.includes('magneto')
+                                                ? 'border-l-red-500 text-red-300'
+                                                : zoneKey.includes('doom')
+                                                    ? 'border-l-sky-400 text-sky-300'
+                                                    : zoneKey.includes('hulk')
+                                                        ? 'border-l-lime-500 text-lime-300'
+                                                        : 'border-l-cyan-500 text-cyan-300';
 
                                         return (
-                                            <div key={zoneKey} className={`mb-1 border border-cyan-900/30 bg-slate-900/30 ${isBlocked ? 'opacity-40 pointer-events-none grayscale' : ''}`}>
-                                                <button type="button" onClick={() => actions.toggleZone(zoneKey)} className="w-full flex justify-between items-center p-2 bg-slate-800/80 hover:bg-cyan-900/30 transition-colors border-b border-cyan-900/30">
-                                                    <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-widest truncate max-w-[140px]">{factionLabel}</span>
-                                                    <div className="flex items-center gap-1">
-                                                        <span className="text-[9px] bg-cyan-900/50 text-cyan-200 px-1 py-0.5 rounded font-mono border border-cyan-700">{missions.length}</span>
-                                                        <span className={`text-[8px] text-cyan-500 transform transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}>v</span>
+                                            <div key={zoneKey} className={`mb-2 border border-slate-800/90 bg-slate-900/40 rounded-sm overflow-hidden ${isBlocked ? 'opacity-40 pointer-events-none grayscale' : ''}`}>
+                                                <button type="button" onClick={() => actions.toggleZone(zoneKey)} className={`w-full flex justify-between items-center px-2.5 py-2 bg-slate-900/90 hover:bg-slate-800/90 transition-colors border-b border-slate-800/80 border-l-2 ${zoneAccent}`}>
+                                                    <span className="text-[10px] font-mono font-black uppercase tracking-wider truncate pr-2">{factionLabel}</span>
+                                                    <div className="flex items-center gap-1.5 shrink-0">
+                                                        <span className="text-[9px] bg-slate-950/80 text-slate-200 px-1.5 py-0.5 rounded-sm font-mono border border-slate-700 tabular-nums">{missions.length}</span>
+                                                        <span className={`text-[9px] text-slate-400 transform transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}>▾</span>
                                                     </div>
                                                 </button>
                                                 {isExpanded && (
-                                                    <div className="p-1 space-y-1 animate-fade-in bg-slate-950/20">
+                                                    <div className="p-1.5 space-y-1.5 animate-fade-in bg-slate-950/35">
                                                         {missions.map((mission) => {
                                                             const isShield = mission.type === 'SHIELD_BASE';
                                                             const isIntro = mission.type === 'INTRODUCTORY';
-                                                            const isBoss = mission.type && mission.type.startsWith('BOSS');
+                                                            const isBoss = Boolean(mission.type && mission.type.startsWith('BOSS'));
                                                             const isOptional = (mission.missionRole || 'PRIMARY') === 'OPTIONAL';
-                                                            let borderClass = 'border-yellow-500/30 bg-yellow-900/5 hover:bg-yellow-900/20';
-                                                            let barClass = 'bg-yellow-500';
-                                                            let textClass = 'text-yellow-200';
+                                                            const codeMatch = (mission.title || '').match(/^([A-Z]{2,4}\d+)\s*:\s*(.+)$/i);
+                                                            const missionCode = codeMatch ? codeMatch[1].toUpperCase() : null;
+                                                            const missionName = codeMatch ? codeMatch[2] : (mission.title || 'UNKNOWN MISSION');
+
+                                                            let borderClass = 'border-yellow-500/25 bg-slate-900/60 hover:bg-yellow-950/25 hover:border-yellow-400/50';
+                                                            let barClass = 'bg-yellow-400';
+                                                            let codeClass = 'bg-yellow-950/60 border-yellow-500/50 text-yellow-200';
 
                                                             if (isBoss) {
-                                                                borderClass = 'border-purple-500/30 bg-purple-900/20 hover:bg-purple-900/40 animate-pulse';
-                                                                barClass = 'bg-purple-500';
-                                                                textClass = 'text-purple-200';
+                                                                borderClass = 'border-purple-500/45 bg-purple-950/25 hover:bg-purple-900/40 hover:border-purple-400';
+                                                                barClass = 'bg-purple-400';
+                                                                codeClass = 'bg-purple-950/80 border-purple-400/70 text-purple-200';
                                                             } else if (isShield) {
-                                                                borderClass = 'border-cyan-500/30 bg-cyan-900/5 hover:bg-cyan-900/20';
-                                                                barClass = 'bg-cyan-500';
-                                                                textClass = 'text-cyan-200';
+                                                                borderClass = 'border-cyan-500/35 bg-cyan-950/20 hover:bg-cyan-900/35';
+                                                                barClass = 'bg-cyan-400';
+                                                                codeClass = 'bg-cyan-950/70 border-cyan-500/50 text-cyan-200';
                                                             } else if (isIntro) {
-                                                                borderClass = 'border-emerald-500/30 bg-emerald-900/5 hover:bg-emerald-900/20';
-                                                                barClass = 'bg-emerald-500';
-                                                                textClass = 'text-emerald-200';
+                                                                borderClass = 'border-emerald-500/35 bg-emerald-950/20 hover:bg-emerald-900/35';
+                                                                barClass = 'bg-emerald-400';
+                                                                codeClass = 'bg-emerald-950/70 border-emerald-500/50 text-emerald-200';
+                                                            } else if (isOptional) {
+                                                                borderClass = 'border-amber-500/30 bg-amber-950/15 hover:bg-amber-950/35';
+                                                                barClass = 'bg-amber-400';
+                                                                codeClass = 'bg-amber-950/70 border-amber-500/50 text-amber-200';
                                                             }
 
                                                             return (
-                                                                <div key={mission.id} onClick={() => actions.handleMissionSelect(mission)} className={`p-2 border cursor-pointer transition-all group relative overflow-hidden ${borderClass}`}>
+                                                                <div key={mission.id} onClick={() => actions.handleMissionSelect(mission)} className={`p-2 border cursor-pointer transition-all group relative overflow-hidden rounded-sm ${borderClass}`}>
                                                                     <div className={`absolute left-0 top-0 bottom-0 w-1 ${barClass} group-hover:w-1.5 transition-all`} />
-                                                                    <div className="flex items-center gap-2 pl-2">
-                                                                        <div className={`flex-1 text-xs font-bold ${textClass} group-hover:text-white uppercase tracking-wider truncate`}>{mission.title || 'UNKNOWN MISSION'}</div>
-                                                                        <span className={`text-[8px] font-black uppercase border px-1.5 py-0.5 ${isOptional ? 'border-amber-700 text-amber-300' : 'border-sky-700 text-sky-300'}`}>
-                                                                            {isOptional ? 'OP' : 'PR'}
-                                                                        </span>
+                                                                    <div className="pl-2 flex flex-col gap-1">
+                                                                        <div className="flex items-center justify-between gap-1.5">
+                                                                            {missionCode ? (
+                                                                                <span className={`text-[9px] font-mono font-black px-1.5 py-0.5 border rounded-sm tracking-wider ${codeClass}`}>
+                                                                                    {missionCode}
+                                                                                </span>
+                                                                            ) : <span />}
+                                                                            <div className="flex items-center gap-1 shrink-0">
+                                                                                {mission.guaranteedCureVial && (
+                                                                                    <span className="text-[8px] font-mono font-black uppercase border border-cyan-500/60 bg-cyan-950/60 text-cyan-200 px-1 py-0.5 rounded-sm" title="Vial de Cura garantizado">
+                                                                                        VIAL
+                                                                                    </span>
+                                                                                )}
+                                                                                {isBoss && (
+                                                                                    <span className="text-[8px] font-mono font-black uppercase border border-purple-400/70 bg-purple-950/70 text-purple-200 px-1 py-0.5 rounded-sm">
+                                                                                        JEFE
+                                                                                    </span>
+                                                                                )}
+                                                                                <span className={`text-[8px] font-mono font-black uppercase border px-1 py-0.5 rounded-sm ${isOptional ? 'border-amber-600/70 text-amber-300 bg-amber-950/40' : 'border-sky-700/70 text-sky-300 bg-sky-950/40'}`}>
+                                                                                    {isOptional ? 'OP' : 'PR'}
+                                                                                </span>
+                                                                            </div>
+                                                                        </div>
+                                                                        <div className="text-[11px] font-bold text-slate-100 group-hover:text-white uppercase tracking-wide leading-snug line-clamp-2">
+                                                                            {missionName}
+                                                                        </div>
                                                                     </div>
                                                                 </div>
                                                             );
