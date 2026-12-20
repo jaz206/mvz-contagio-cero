@@ -32,7 +32,7 @@ export const getDefaultZoneControlConfig = (missions: Mission[]): ZoneControlCon
     };
 
     missions.forEach((mission) => {
-        if (!mission?.id || mission.type === 'GALACTUS') return;
+        if (!mission?.id || mission.type === 'GALACTUS' || mission.type === 'INTRODUCTORY' || mission.isIntroMission) return;
         const role = mission.missionRole || 'PRIMARY';
         if (role === 'OPTIONAL') return;
 

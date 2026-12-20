@@ -403,7 +403,7 @@ export const USAMap: React.FC<USAMapProps> = ({
             .style('stroke-width', (d: any) => (isControlledState(d.properties.name) ? 2.5 : 1))
             .on('mouseenter', (_event, d: any) => {
                 const stateName = d?.properties?.name || '';
-                const factionKey = getZoneKeyForState(stateName);
+                const factionKey = getControlledZoneKey(stateName);
                 setHoveredSector({
                     stateName,
                     factionKey,

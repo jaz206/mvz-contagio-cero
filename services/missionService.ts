@@ -1,8 +1,9 @@
 import { collection, getDocs, doc, writeBatch, addDoc, setDoc, deleteDoc, getDoc } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
 import { translations } from '../translations';
-import { getInitialMissions } from '../data/initialMissions';
+import { CANONICAL_HERO_MISSION_IDS, getInitialMissions } from '../data/initialMissions';
 import { Mission, MissionRole, MissionStatus } from '../types';
+import { getDefaultZoneControlConfig, saveZoneControlConfig } from './zoneControlService';
 
 const MISSIONS_COLLECTION = 'missions';
 
@@ -387,6 +388,54 @@ export const uploadLocalMissionsToDB = async (missions: Mission[]): Promise<void
     } catch (error) {
         console.error('Error subiendo misiones:', error);
         alert('Error al subir misiones.');
+        throw error;
+    }
+};
+
+/**
+ * Replaces all Hero Mode missions in Firestore with the 17 canonical missions defined in code,
+ * deleting obsolete Hero Mode or SHIELD_BASE placeholders while preserving Zombie Mode and Galactus events.
+ * Also refreshes default Zone Control config so territory completion matches the new canonical IDs.
+ */
+export const syncHeroCampaignFromCodeInDB = async (): Promise<Mission[]> => {
+    const canonicalSeed = buildInitialRepositorySeed();
+    const canonicalHeroMissions = canonicalSeed.filter((mission) => CANONICAL_HERO_MISSION_IDS.has(mission.id));
+
+    if (!isDbReady() || !db) {
+        return canonicalSeed;
+    }
+
+    try {
+        const existingMissions = await loadRawMissionRepository();
+        const batch = writeBatch(db);
+
+        existingMissions.forEach((mission) => {
+            const isGalactus = mission.type === 'GALACTUS';
+            const isZombieOnly = mission.alignment === 'ZOMBIE';
+            if (isGalactus || isZombieOnly) return;
+
+            if (!CANONICAL_HERO_MISSION_IDS.has(mission.id)) {
+                batch.delete(doc(db!, MISSIONS_COLLECTION, mission.id));
+            }
+        });
+
+        canonicalHeroMissions.forEach((mission) => {
+            const docRef = doc(db!, MISSIONS_COLLECTION, mission.id);
+            batch.set(docRef, buildMissionWritePayload(mission, true));
+        });
+
+        await batch.commit();
+
+        const refreshed = collapseMissionZeroDuplicates(await loadRawMissionRepository());
+        try {
+            await saveZoneControlConfig(getDefaultZoneControlConfig(refreshed));
+        } catch (zoneError) {
+            console.warn('No se pudo actualizar la configuracion de control de zonas:', zoneError);
+        }
+
+        return refreshed;
+    } catch (error) {
+        console.error('Error sincronizando las 17 misiones de Modo Heroe:', error);
         throw error;
     }
 };

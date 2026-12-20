@@ -299,6 +299,40 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                                     ))}
                                 </div>
                             </div>
+
+                            {mission.setupInstructions && mission.setupInstructions.length > 0 && (
+                                <div className="bg-slate-950/40 border border-cyan-900/30 p-6 rounded-sm mb-8">
+                                    <h4 className={`text-[10px] font-black tracking-[0.4em] mb-4 uppercase flex items-center gap-2 ${isCompleted ? 'text-emerald-500' : 'text-cyan-400'}`}>
+                                        <span className={`w-8 h-[1px] ${isCompleted ? 'bg-emerald-500/30' : 'bg-cyan-400/30'}`} />
+                                        {language === 'es' ? 'PREPARACIÓN Y TABLERO' : 'SETUP & BOARD'}
+                                    </h4>
+                                    <ul className="space-y-2.5 text-xs md:text-sm text-slate-300 leading-relaxed">
+                                        {mission.setupInstructions.map((item, index) => (
+                                            <li key={index} className="flex gap-3">
+                                                <span className="text-cyan-500 font-mono font-bold shrink-0">▸</span>
+                                                <span>{item}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
+
+                            {mission.specialRules && mission.specialRules.length > 0 && (
+                                <div className="bg-red-950/15 border border-red-900/35 p-6 rounded-sm mb-8">
+                                    <h4 className="text-[10px] font-black tracking-[0.4em] mb-4 uppercase flex items-center gap-2 text-red-400">
+                                        <span className="w-8 h-[1px] bg-red-500/40" />
+                                        {language === 'es' ? 'REGLAS ESPECIALES' : 'SPECIAL RULES'}
+                                    </h4>
+                                    <ul className="space-y-2.5 text-xs md:text-sm text-slate-300 leading-relaxed">
+                                        {mission.specialRules.map((rule, index) => (
+                                            <li key={index} className="flex gap-3">
+                                                <span className="text-red-500 font-mono font-bold shrink-0">!</span>
+                                                <span>{rule}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
                         </>
                     )}
                 </div>

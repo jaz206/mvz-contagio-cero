@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Language } from '../translations';
 import { Mission, MissionStatus, MissionType } from '../types';
 import { MissionEditor } from './MissionEditor';
-import { deleteMissionInDB, getCustomMissions, syncInitialMissionRepository, updateMissionInDB } from '../services/missionService';
+import { deleteMissionInDB, getCustomMissions, syncHeroCampaignFromCodeInDB, syncInitialMissionRepository, updateMissionInDB } from '../services/missionService';
 
 interface MissionControlPanelProps {
     isOpen: boolean;
@@ -158,6 +158,7 @@ export const MissionControlPanel: React.FC<MissionControlPanelProps> = ({
     const [bulkStatus, setBulkStatus] = useState<BulkStatusValue>('UNCHANGED');
     const [bulkType, setBulkType] = useState<BulkTypeValue>('UNCHANGED');
     const [bulkSaving, setBulkSaving] = useState(false);
+    const [syncingHeroCode, setSyncingHeroCode] = useState(false);
     const [dragState, setDragState] = useState<{
         id: string;
         originX: number;
@@ -535,6 +536,48 @@ export const MissionControlPanel: React.FC<MissionControlPanelProps> = ({
                         </div>
 
                         <div className="flex items-center gap-2">
+                            {(isFullAdmin || (canEdit && canDelete)) && (
+                                <button
+                                    disabled={syncingHeroCode}
+                                    onClick={async () => {
+                                        const confirmed = window.confirm(
+                                            language === 'es'
+                                                ? 'Esto limpiará las misiones antiguas de Modo Héroe en Firestore y cargará únicamente las 17 misiones canónicas (MH0 + Fisk + Magneto + Doom) y sus conexiones desde el código. El Modo Zombi y Galactus se conservan intactos. ¿Continuar?'
+                                                : 'This will clean legacy Hero Mode missions in Firestore and load only the 17 canonical Hero Mode missions and connections from code (preserving Zombie Mode and Galactus). Continue?'
+                                        );
+                                        if (!confirmed) return;
+
+                                        setSyncingHeroCode(true);
+                                        try {
+                                            const synced = await syncHeroCampaignFromCodeInDB();
+                                            setMissions(synced);
+                                            setDraftPositions({});
+                                            setSelectedMissionIds([]);
+                                            setSelectedMissionId(synced[0]?.id || null);
+                                            onRepositoryUpdated?.(synced);
+                                            alert(
+                                                language === 'es'
+                                                    ? 'Modo Héroe sincronizado: 17 misiones canónicas y sus conexiones cargadas en Firestore.'
+                                                    : 'Hero Mode synced: 17 canonical missions and connections loaded into Firestore.'
+                                            );
+                                        } catch (error) {
+                                            console.error(error);
+                                            alert(
+                                                language === 'es'
+                                                    ? 'No se pudo sincronizar el Modo Héroe desde el código.'
+                                                    : 'Could not sync Hero Mode from code.'
+                                            );
+                                        } finally {
+                                            setSyncingHeroCode(false);
+                                        }
+                                    }}
+                                    className="border border-amber-600 bg-amber-900/25 px-4 py-2 text-xs font-black uppercase text-amber-300 hover:bg-amber-900/45 disabled:opacity-50"
+                                >
+                                    {syncingHeroCode
+                                        ? (language === 'es' ? 'Sincronizando...' : 'Syncing...')
+                                        : (language === 'es' ? 'Cargar 17 Misiones Héroe (Código)' : 'Load 17 Hero Missions (Code)')}
+                                </button>
+                            )}
                             {canCreate && (
                                 <button
                                     onClick={() => {
