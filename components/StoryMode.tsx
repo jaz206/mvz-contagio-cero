@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { translations, Language } from '../translations';
 import { useTypewriter } from '../hooks/useTypewriter';
 import { StorySlide } from '../types';
@@ -7,47 +7,7 @@ import {
     GITHUB_ZOMBIE_LOGO_URL,
     preferGithubCharacterImage
 } from '../services/characterGithubImageService';
-import { isCosmicAudioEnabled } from '../services/cosmicAudioService';
-
-interface PageTurnState {
-    direction: 'next' | 'prev';
-    fromIndex: number;
-    toIndex: number;
-}
-
-const playPageTurnSfx = () => {
-    if (!isCosmicAudioEnabled()) return;
-    try {
-        const AudioCtor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-        if (!AudioCtor) return;
-        const ctx = new AudioCtor();
-        const duration = 0.24;
-        const bufferSize = Math.floor(ctx.sampleRate * duration);
-        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i += 1) {
-            const env = Math.sin((i / bufferSize) * Math.PI);
-            data[i] = (Math.random() * 2 - 1) * env * 0.22;
-        }
-        const src = ctx.createBufferSource();
-        src.buffer = buffer;
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(1400, ctx.currentTime);
-        filter.frequency.exponentialRampToValueAtTime(620, ctx.currentTime + duration);
-        filter.Q.value = 1.4;
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.18, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-        src.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        src.start();
-        setTimeout(() => { void ctx.close(); }, 340);
-    } catch {
-        // Ignore audio errors
-    }
-};
+import { DossierFlipBook, DossierFlipBookHandle } from './DossierFlipBook';
 
 interface StoryModeProps {
     language: Language;
@@ -91,9 +51,11 @@ const getSlideTimelineMeta = (index: number, total: number, isEs: boolean) => {
 };
 
 /**
- * Dual-mode Story Intro (Evolved Classified S.H.I.E.L.D. Dossier OR Fullscreen Motion Comic)
- * with live switcher, Ken Burns motion, auto-play cinema mode, 13-node chapter scrubber,
- * and split-portrait Hero Mode (Proyecto Lázaro) vs Zombie Mode (The Hunger) faction choice.
+ * Dual-mode Story Intro:
+ * - DOSSIER: Real StPageFlip physical book starting closed on the S.H.I.E.L.D. / TOP SECRET hardcover
+ *   with natural diagonal corner-drag curl physics across all 13 narrative spreads.
+ * - MOTION_COMIC: Fullscreen cinematic Ken Burns comic panels with typewriter narration.
+ * Followed by the split-portrait Hero Mode (Proyecto Lázaro) vs Zombie Mode (The Hunger) choice screen.
  */
 export const StoryMode: React.FC<StoryModeProps> = ({
     language,
@@ -104,34 +66,37 @@ export const StoryMode: React.FC<StoryModeProps> = ({
 }) => {
     const t = translations[language].story;
     const isEs = language === 'es';
-    const slides = customSlides?.map((slide) => ({
-        text: isEs ? slide.textEs : slide.textEn || slide.textEs,
-        image: slide.image
-    })) || t.slides;
+    const slides = useMemo(
+        () => customSlides?.map((slide) => ({
+            text: isEs ? slide.textEs : slide.textEn || slide.textEs,
+            image: slide.image
+        })) || t.slides,
+        [customSlides, isEs, t.slides]
+    );
+
+    const dossierRef = useRef<DossierFlipBookHandle>(null);
 
     const [currentIndex, setCurrentIndex] = useState(startAtChoice ? slides.length : 0);
     const [visualMode, setVisualMode] = useState<StoryVisualMode>('DOSSIER');
     const [autoPlay, setAutoPlay] = useState(false);
-    const [isFolderOpen, setIsFolderOpen] = useState(false);
-    const [isClosing, setIsClosing] = useState(false);
-    const [turnState, setTurnState] = useState<PageTurnState | null>(null);
+    const [dossierOnCover, setDossierOnCover] = useState(true);
+    const [dossierOnBackCover, setDossierOnBackCover] = useState(false);
+    const [mcTurning, setMcTurning] = useState(false);
     const [skipTyping, setSkipTyping] = useState(false);
     const [selection, setSelection] = useState<'ALIVE' | 'ZOMBIE' | null>(null);
     const [zombieLogoFailed, setZombieLogoFailed] = useState(false);
     const [shieldLogoFailed, setShieldLogoFailed] = useState(false);
 
-    const isAnimating = turnState !== null;
-    const pageTurn = turnState ? (turnState.direction === 'next' ? 'turning-next' : 'turning-prev') : '';
     const isChoiceScreen = currentIndex >= slides.length;
-    const currentSlide = slides[currentIndex];
+    const currentSlide = slides[Math.min(currentIndex, slides.length - 1)];
 
     const typedStoryText = useTypewriter(
         currentSlide?.text || '',
         12,
-        !isChoiceScreen && !isAnimating && isFolderOpen && !skipTyping
+        visualMode === 'MOTION_COMIC' && !isChoiceScreen && !mcTurning && !skipTyping
     );
     const displayedText = skipTyping ? (currentSlide?.text || '') : typedStoryText;
-    const isStillTyping = !isChoiceScreen && !skipTyping && displayedText.length < (currentSlide?.text || '').length;
+    const isStillTyping = visualMode === 'MOTION_COMIC' && !isChoiceScreen && !skipTyping && displayedText.length < (currentSlide?.text || '').length;
 
     const heroBackdrops = useMemo(
         () => ['SPIDER-MAN', 'SCARLET WITCH', 'DOCTOR STRANGE', 'THOR'].map((alias) => ({
@@ -149,72 +114,99 @@ export const StoryMode: React.FC<StoryModeProps> = ({
     );
 
     useEffect(() => {
-        const timer = setTimeout(() => setIsFolderOpen(true), 240);
-        return () => clearTimeout(timer);
-    }, []);
-
-    useEffect(() => {
         if (startAtChoice) {
             setCurrentIndex(slides.length);
             return;
         }
         setCurrentIndex(0);
+        setDossierOnCover(true);
+        setDossierOnBackCover(false);
     }, [startAtChoice, slides.length]);
 
     useEffect(() => {
         setSkipTyping(false);
     }, [currentIndex]);
 
-    const triggerPageTurn = useCallback((targetIndex: number) => {
-        if (turnState || targetIndex === currentIndex || targetIndex < 0 || targetIndex >= slides.length) return;
-        const direction: 'next' | 'prev' = targetIndex > currentIndex ? 'next' : 'prev';
-        const durationMs = visualMode === 'DOSSIER' ? 640 : 280;
-        if (visualMode === 'DOSSIER') playPageTurnSfx();
-        setTurnState({ direction, fromIndex: currentIndex, toIndex: targetIndex });
-        setTimeout(() => {
-            setCurrentIndex(targetIndex);
-            setTurnState(null);
-        }, durationMs);
-    }, [currentIndex, slides.length, turnState, visualMode]);
+    const handleDossierPageChange = useCallback((_bookPage: number, slideIdx: number, isCover: boolean, isBackCover: boolean) => {
+        setDossierOnCover(isCover);
+        setDossierOnBackCover(isBackCover);
+        if (!isCover && !isBackCover) {
+            setCurrentIndex(slideIdx);
+        }
+    }, []);
 
     const goToSlide = useCallback((targetIndex: number) => {
-        triggerPageTurn(targetIndex);
-    }, [triggerPageTurn]);
+        if (targetIndex < 0 || targetIndex >= slides.length) return;
+        if (visualMode === 'DOSSIER') {
+            dossierRef.current?.flipToSpread(targetIndex);
+            return;
+        }
+        if (mcTurning || targetIndex === currentIndex) return;
+        setMcTurning(true);
+        setTimeout(() => {
+            setCurrentIndex(targetIndex);
+            setMcTurning(false);
+        }, 220);
+    }, [currentIndex, mcTurning, slides.length, visualMode]);
 
     const handleNext = useCallback(() => {
-        if (isAnimating || isChoiceScreen) return;
+        if (isChoiceScreen) return;
+
+        if (visualMode === 'DOSSIER') {
+            if (dossierOnBackCover) {
+                setAutoPlay(false);
+                setCurrentIndex(slides.length);
+                return;
+            }
+            dossierRef.current?.flipNext();
+            return;
+        }
+
+        if (mcTurning) return;
         if (isStillTyping) {
             setSkipTyping(true);
             return;
         }
-
         if (currentIndex === slides.length - 1) {
             setAutoPlay(false);
-            setIsClosing(true);
-            setTimeout(() => {
-                setCurrentIndex(slides.length);
-                setIsClosing(false);
-            }, 400);
+            setCurrentIndex(slides.length);
+            return;
+        }
+        setMcTurning(true);
+        setTimeout(() => {
+            setCurrentIndex((prev) => prev + 1);
+            setMcTurning(false);
+        }, 220);
+    }, [currentIndex, dossierOnBackCover, isChoiceScreen, isStillTyping, mcTurning, slides.length, visualMode]);
+
+    const handlePrev = useCallback(() => {
+        if (isChoiceScreen) return;
+        setAutoPlay(false);
+
+        if (visualMode === 'DOSSIER') {
+            if (dossierOnCover) return;
+            dossierRef.current?.flipPrev();
             return;
         }
 
-        triggerPageTurn(currentIndex + 1);
-    }, [currentIndex, isAnimating, isChoiceScreen, isStillTyping, slides.length, triggerPageTurn]);
+        if (mcTurning || currentIndex === 0) return;
+        setMcTurning(true);
+        setTimeout(() => {
+            setCurrentIndex((prev) => Math.max(0, prev - 1));
+            setMcTurning(false);
+        }, 220);
+    }, [currentIndex, dossierOnCover, isChoiceScreen, mcTurning, visualMode]);
 
-    const handlePrev = useCallback(() => {
-        if (isAnimating || currentIndex === 0 || isChoiceScreen) return;
-        setAutoPlay(false);
-        triggerPageTurn(Math.max(0, currentIndex - 1));
-    }, [currentIndex, isAnimating, isChoiceScreen, triggerPageTurn]);
-
-    // Auto-play cinema mode: waits 3.4s after typewriter finishes, then advances cleanly
+    // Auto-play cinema mode (works in both Dossier and Motion Comic modes!)
     useEffect(() => {
-        if (!autoPlay || isChoiceScreen || isStillTyping || isAnimating) return;
+        if (!autoPlay || isChoiceScreen) return;
+        if (visualMode === 'MOTION_COMIC' && (isStillTyping || mcTurning)) return;
+        const delayMs = visualMode === 'DOSSIER' ? (dossierOnCover ? 2400 : 5200) : 3400;
         const timer = setTimeout(() => {
             handleNext();
-        }, 3400);
+        }, delayMs);
         return () => clearTimeout(timer);
-    }, [autoPlay, isChoiceScreen, isStillTyping, isAnimating, handleNext]);
+    }, [autoPlay, dossierOnCover, handleNext, isChoiceScreen, isStillTyping, mcTurning, visualMode, currentIndex, dossierOnBackCover]);
 
     useEffect(() => {
         if (isChoiceScreen) return;
@@ -250,7 +242,11 @@ export const StoryMode: React.FC<StoryModeProps> = ({
                 <div className="relative z-20 flex items-center justify-between px-5 md:px-7 pt-4 pb-2 shrink-0">
                     <button
                         type="button"
-                        onClick={() => setCurrentIndex(0)}
+                        onClick={() => {
+                            setDossierOnCover(true);
+                            setDossierOnBackCover(false);
+                            setCurrentIndex(0);
+                        }}
                         className="border border-slate-700 bg-slate-900/85 hover:border-cyan-400 hover:text-white px-3.5 py-2 text-[10px] font-black uppercase tracking-widest text-slate-300 transition-colors rounded-sm"
                     >
                         ← {isEs ? 'RELEER HISTORIA' : 'REPLAY STORY'}
@@ -279,7 +275,6 @@ export const StoryMode: React.FC<StoryModeProps> = ({
                         `}
                         onClick={() => handleChoice('ALIVE')}
                     >
-                        {/* Split Hero Portrait Collage Backdrop */}
                         <div className="absolute inset-0 grid grid-cols-4 opacity-25 group-hover:opacity-45 transition-opacity duration-500 pointer-events-none">
                             {heroBackdrops.map((item) => (
                                 <div key={item.alias} className="relative h-full overflow-hidden border-r border-cyan-500/10 last:border-r-0">
@@ -326,7 +321,6 @@ export const StoryMode: React.FC<StoryModeProps> = ({
                                     : '"Save what remains. Capture the fallen, manage the 15 Omega Serum Vials, and overthrow Fisk, Magneto, and Doctor Doom."'}
                             </p>
 
-                            {/* 3 Tactical Pillars */}
                             <div className="mt-5 grid grid-cols-3 gap-2 w-full max-w-md text-left">
                                 {[
                                     { k: isEs ? '18 MISIONES' : '18 MISSIONS', v: isEs ? 'Tríada + Hulk + Galactus' : 'Triad + Hulk + Galactus' },
@@ -362,7 +356,6 @@ export const StoryMode: React.FC<StoryModeProps> = ({
                         `}
                         onClick={() => handleChoice('ZOMBIE')}
                     >
-                        {/* Split Zombie Portrait Collage Backdrop */}
                         <div className="absolute inset-0 grid grid-cols-4 opacity-25 group-hover:opacity-45 transition-opacity duration-500 pointer-events-none">
                             {zombieBackdrops.map((item) => (
                                 <div key={item.alias} className="relative h-full overflow-hidden border-r border-lime-500/10 last:border-r-0">
@@ -434,124 +427,27 @@ export const StoryMode: React.FC<StoryModeProps> = ({
         );
     }
 
-    const slide = slides[currentIndex];
+    const slide = slides[Math.min(currentIndex, slides.length - 1)];
     if (!slide) return null;
 
-    const renderEvidencePage = (idx: number, animatePhoto = true) => {
-        const s = slides[idx];
-        if (!s) return null;
-        const meta = getSlideTimelineMeta(idx, slides.length, isEs);
-        const rot = idx % 2 === 0 ? '-rotate-1' : 'rotate-1';
-        return (
-            <div className="w-full h-full relative bg-[#0c1424] flex items-center justify-center overflow-hidden p-4 md:p-7">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(6,182,212,0.08)_0%,rgba(2,6,23,0.9)_80%)] pointer-events-none" />
-                {/* Spine inner shadow on right edge of left page */}
-                <div className="hidden md:block absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-black/55 to-transparent pointer-events-none z-10" />
-                <div className={`relative bg-[#f4efe4] p-3 pb-7 shadow-[0_25px_50px_rgba(0,0,0,0.75)] transform transition-transform duration-500 hover:rotate-0 ${rot} max-w-[94%] max-h-[92%] flex flex-col`}>
-                    <div className="relative overflow-hidden border border-slate-300 bg-black">
-                        <img
-                            key={animatePhoto ? `dossier-img-${idx}` : `dossier-static-${idx}`}
-                            src={s.image}
-                            alt={`Evidencia ${idx + 1}`}
-                            className={`w-full h-full object-contain max-h-[54vh] ${animatePhoto ? 'animate-ken-burns' : ''}`}
-                            referrerPolicy="no-referrer"
-                        />
-                        <div className="absolute inset-0 pointer-events-none shadow-[inset_0_0_40px_rgba(0,0,0,0.45)]" />
-                    </div>
-                    <div className="mt-2.5 flex justify-between items-end px-1 gap-2">
-                        <div className="font-mono text-[10px] font-bold text-slate-600 truncate">
-                            FIG. {idx + 1}A · {meta.day}
-                        </div>
-                        <div className="font-mono text-[11px] font-black text-slate-900 shrink-0">
-                            {isEs ? `Evidencia #${1024 + idx}` : `Evidence #${1024 + idx}`}
-                        </div>
-                    </div>
-                </div>
-            </div>
-        );
-    };
+    const headerDayLabel = visualMode === 'DOSSIER' && dossierOnCover
+        ? (isEs ? 'PORTADA CLASIFICADA · S.H.I.E.L.D.' : 'CLASSIFIED COVER · S.H.I.E.L.D.')
+        : visualMode === 'DOSSIER' && dossierOnBackCover
+            ? (isEs ? 'FIN DEL EXPEDIENTE' : 'END OF DOSSIER')
+            : timelineMeta.day;
 
-    const renderReportPage = (idx: number, textToRender: string, showCursor: boolean, interactive = true) => {
-        const s = slides[idx];
-        if (!s) return null;
-        const meta = getSlideTimelineMeta(idx, slides.length, isEs);
-        return (
-            <div
-                className={`w-full h-full p-6 md:p-8 flex flex-col bg-[#f3ede0] relative overflow-hidden ${interactive ? 'cursor-pointer' : ''}`}
-                onClick={interactive ? () => { if (isStillTyping) setSkipTyping(true); } : undefined}
-            >
-                {/* Spine inner shadow on left edge of right page */}
-                <div className="hidden md:block absolute inset-y-0 left-0 w-9 bg-gradient-to-r from-black/22 to-transparent pointer-events-none z-10" />
-                <div className="absolute inset-0 opacity-30 pointer-events-none" style={{ backgroundImage: 'linear-gradient(#cbd5e1 1px, transparent 1px)', backgroundSize: '100% 2rem' }} />
-                <div className="absolute inset-0 pointer-events-none shadow-[inset_0_0_60px_rgba(120,84,42,0.16)]" />
-
-                <div className="relative z-10 flex-1 overflow-y-auto pr-1">
-                    <div className="flex justify-between items-start border-b-2 border-slate-800 pb-3 mb-5 gap-3">
-                        <div>
-                            <div className="text-[10px] font-bold text-slate-600 uppercase tracking-widest">
-                                {isEs ? 'Informe de Incidente // ARGUS' : 'Incident Report // ARGUS'}
-                            </div>
-                            <h2 className="text-xl font-black text-slate-950 mt-0.5">
-                                {isEs ? `ARCHIVO #${1024 + idx}` : `FILE #${1024 + idx}`}
-                            </h2>
-                            <div className="text-[10px] font-bold text-red-800 uppercase tracking-wider mt-0.5">
-                                {meta.status}
-                            </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                            <div className="text-[9px] font-bold text-slate-600 tracking-wider">CONTAGIO CERO</div>
-                            <div
-                                key={interactive ? `stamp-${idx}` : `stamp-static-${idx}`}
-                                className={`text-[11px] font-black text-red-700 border-2 border-red-700 px-2 py-0.5 inline-block mt-1 ${interactive ? 'animate-stamp-slam' : 'rotate-[-2deg]'}`}
-                            >
-                                TOP SECRET
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="font-mono text-sm md:text-[15px] text-slate-900 leading-[1.75] space-y-3.5 font-medium">
-                        {textToRender.split('\n').map((line, i) => <p key={i}>{line}</p>)}
-                        {showCursor && <span className="inline-block w-2 h-4 bg-slate-700 animate-pulse align-middle ml-1" />}
-                    </div>
-                </div>
-
-                <div className="relative z-10 mt-4 pt-3 border-t border-slate-400/70 flex justify-between items-center text-[10px] font-bold text-slate-600">
-                    <span>
-                        {showCursor
-                            ? (isEs ? 'CLIC O ESPACIO PARA COMPLETAR' : 'CLICK OR SPACE TO COMPLETE')
-                            : 'ARCHIVOS S.H.I.E.L.D. // PROYECTO LÁZARO'}
-                    </span>
-                    <span className="text-slate-900 tabular-nums">
-                        {isEs ? `PÁG. ${idx + 1} / ${slides.length}` : `PG. ${idx + 1} / ${slides.length}`}
-                    </span>
-                </div>
-
-                {/* Clickable page-turn corner dog-ear hint on bottom-right */}
-                {interactive && !isAnimating && (
-                    <button
-                        type="button"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            handleNext();
-                        }}
-                        title={isEs ? 'Pasar página' : 'Turn page'}
-                        className="hidden md:block absolute bottom-0 right-0 w-10 h-10 z-20 group/corner overflow-hidden"
-                    >
-                        <span
-                            className="block w-full h-full transition-all duration-300 group-hover/corner:scale-125 origin-bottom-right"
-                            style={{
-                                background: 'linear-gradient(135deg, transparent 48%, rgba(148,163,184,0.45) 49%, #e2d9c5 54%, #cbbca0 100%)',
-                                boxShadow: '-2px -2px 6px rgba(0,0,0,0.2)'
-                            }}
-                        />
-                    </button>
-                )}
-            </div>
-        );
-    };
-
-    const leftBaseIndex = turnState ? (turnState.direction === 'next' ? turnState.fromIndex : turnState.toIndex) : currentIndex;
-    const rightBaseIndex = turnState ? (turnState.direction === 'next' ? turnState.toIndex : turnState.fromIndex) : currentIndex;
+    const prevDisabled = visualMode === 'DOSSIER' ? dossierOnCover : (currentIndex === 0 || mcTurning);
+    const nextButtonLabel = visualMode === 'DOSSIER'
+        ? (dossierOnCover
+            ? (isEs ? 'ABRIR DOSIER →' : 'OPEN DOSSIER →')
+            : dossierOnBackCover
+                ? (isEs ? 'ELEGIR BANDO →' : 'CHOOSE SIDE →')
+                : (isEs ? 'SIGUIENTE →' : 'NEXT →'))
+        : (isStillTyping
+            ? (isEs ? 'COMPLETAR' : 'COMPLETE')
+            : currentIndex === slides.length - 1
+                ? (isEs ? 'ELEGIR BANDO →' : 'CHOOSE SIDE →')
+                : (isEs ? 'SIGUIENTE →' : 'NEXT →'));
 
     return (
         <div className="fixed inset-0 z-[60] bg-[#030712] flex flex-col overflow-hidden font-mono select-none">
@@ -565,69 +461,37 @@ export const StoryMode: React.FC<StoryModeProps> = ({
                     70% { transform: scale(0.95) rotate(-3deg); opacity: 1; }
                     100% { transform: scale(1) rotate(-2deg); opacity: 0.95; }
                 }
-                @keyframes flipPageNext {
-                    0% { transform: rotateY(0deg); }
-                    45% { transform: rotateY(-88deg); }
-                    100% { transform: rotateY(-180deg); }
-                }
-                @keyframes flipPagePrev {
-                    0% { transform: rotateY(0deg); }
-                    45% { transform: rotateY(88deg); }
-                    100% { transform: rotateY(180deg); }
-                }
-                @keyframes pageCastShadow {
-                    0% { opacity: 0; }
-                    45% { opacity: 0.45; }
-                    100% { opacity: 0; }
-                }
                 .animate-ken-burns { animation: kenBurnsSlow 16s ease-out forwards; }
                 .animate-stamp-slam { animation: stampSlam 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-                .dossier-perspective { perspective: 2200px; }
-                .dossier-leaf-next {
-                    transform-origin: left center;
-                    transform-style: preserve-3d;
-                    animation: flipPageNext 640ms cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
-                }
-                .dossier-leaf-prev {
-                    transform-origin: right center;
-                    transform-style: preserve-3d;
-                    animation: flipPagePrev 640ms cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
-                }
-                .dossier-face {
-                    backface-visibility: hidden;
-                    -webkit-backface-visibility: hidden;
-                }
-                .dossier-face-back {
-                    backface-visibility: hidden;
-                    -webkit-backface-visibility: hidden;
-                    transform: rotateY(180deg);
-                }
-                .dossier-shadow-sweep {
-                    animation: pageCastShadow 640ms ease-in-out forwards;
-                }
             `}</style>
 
-            {/* TOP HEADER BAR (Never clips on right edge!) */}
+            {/* TOP HEADER BAR */}
             <header className="relative z-50 h-14 px-4 md:px-6 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md flex items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-3 min-w-0">
                     <span className="text-[10px] md:text-xs font-black tracking-[0.22em] text-cyan-400 uppercase truncate">
                         {isEs ? 'PROYECTO: LÁZARO' : 'PROJECT: LAZARUS'}
                     </span>
                     <span className="hidden sm:inline-block h-4 w-px bg-slate-700" />
-                    <span className="hidden sm:inline-block text-[10px] font-bold text-amber-300 tracking-widest uppercase">
-                        {timelineMeta.day}
+                    <span className="hidden sm:inline-block text-[10px] font-bold text-amber-300 tracking-widest uppercase truncate">
+                        {headerDayLabel}
                     </span>
-                    <span className="hidden lg:inline-flex items-center gap-1.5 text-[9px] font-bold px-2 py-0.5 border border-red-800/70 bg-red-950/40 text-red-300 rounded-sm">
-                        <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                        {isEs ? `CONTAGIO ${timelineMeta.infectionPct}%` : `INFECTION ${timelineMeta.infectionPct}%`}
-                    </span>
+                    {!(visualMode === 'DOSSIER' && dossierOnCover) && (
+                        <span className="hidden lg:inline-flex items-center gap-1.5 text-[9px] font-bold px-2 py-0.5 border border-red-800/70 bg-red-950/40 text-red-300 rounded-sm shrink-0">
+                            <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                            {isEs ? `CONTAGIO ${timelineMeta.infectionPct}%` : `INFECTION ${timelineMeta.infectionPct}%`}
+                        </span>
+                    )}
                 </div>
 
                 {/* Live Visual Mode Switcher: Dossier vs Motion Comic */}
                 <div className="flex items-center border border-slate-700 bg-slate-900/90 p-0.5 rounded-sm shrink-0">
                     <button
                         type="button"
-                        onClick={() => setVisualMode('DOSSIER')}
+                        onClick={() => {
+                            setVisualMode('DOSSIER');
+                            setDossierOnCover(true);
+                            setDossierOnBackCover(false);
+                        }}
                         className={`px-2.5 py-1 text-[10px] font-black uppercase tracking-wider transition-colors rounded-sm ${
                             visualMode === 'DOSSIER'
                                 ? 'bg-cyan-500 text-slate-950'
@@ -659,7 +523,7 @@ export const StoryMode: React.FC<StoryModeProps> = ({
                                 : 'border-slate-700 bg-slate-900/80 text-slate-300 hover:border-cyan-400 hover:text-white'
                         }`}
                     >
-                        {autoPlay ? (isEs ? '⏸ AUTO' : '⏸ AUTO') : (isEs ? '▶ AUTO' : '▶ AUTO')}
+                        {autoPlay ? '⏸ AUTO' : '▶ AUTO'}
                     </button>
                     <button
                         type="button"
@@ -671,78 +535,20 @@ export const StoryMode: React.FC<StoryModeProps> = ({
                 </div>
             </header>
 
-            {/* MAIN VIEWPORT: EITHER EVOLVED DOSSIER OR FULLSCREEN MOTION COMIC */}
+            {/* MAIN VIEWPORT: STPAGEFLIP REAL BOOK OR FULLSCREEN MOTION COMIC */}
             <main className="relative flex-1 min-h-0 flex items-center justify-center overflow-hidden">
                 {visualMode === 'DOSSIER' ? (
                     <>
-                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_#172554_0%,_#020617_85%)] opacity-70" />
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_#172554_0%,_#020617_85%)] opacity-75 pointer-events-none" />
                         <div className="absolute inset-0 opacity-15 pointer-events-none" style={{ backgroundImage: 'linear-gradient(#334155 1px, transparent 1px), linear-gradient(90deg, #334155 1px, transparent 1px)', backgroundSize: '40px 40px' }} />
 
-                        <div
-                            className={`dossier-perspective relative w-[94%] max-w-6xl h-[86%] bg-[#1e293b] shadow-[0_32px_80px_rgba(0,0,0,0.9)] transition-all duration-500 ease-out rounded-r-md border-l-[10px] border-slate-500 origin-left flex flex-col md:flex-row ${
-                                isFolderOpen && !isClosing
-                                    ? 'translate-x-0 opacity-100 scale-100'
-                                    : '-translate-x-8 opacity-0 scale-95'
-                            }`}
-                        >
-                            {/* LEFT STATIC PAGE (50% desktop for exact 3D spine symmetry) */}
-                            <div className="w-full md:w-1/2 h-[46%] md:h-full border-b md:border-b-0 md:border-r border-slate-700/80 overflow-hidden relative">
-                                {renderEvidencePage(leftBaseIndex, !turnState)}
-                                {turnState && (
-                                    <div className="absolute inset-0 bg-black pointer-events-none z-20 dossier-shadow-sweep" />
-                                )}
-                            </div>
-
-                            {/* RIGHT STATIC PAGE (50% desktop) */}
-                            <div className="w-full md:w-1/2 h-[54%] md:h-full overflow-hidden relative rounded-r-sm">
-                                {renderReportPage(
-                                    rightBaseIndex,
-                                    turnState && turnState.direction === 'next' ? '' : displayedText,
-                                    !turnState && isStillTyping,
-                                    !turnState
-                                )}
-                                {turnState && (
-                                    <div className="absolute inset-0 bg-black pointer-events-none z-20 dossier-shadow-sweep" />
-                                )}
-                            </div>
-
-                            {/* CENTER SPINE RINGS */}
-                            <div className="hidden md:flex flex-col justify-evenly items-center absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-3 pointer-events-none z-30">
-                                {[0, 1, 2].map((ring) => (
-                                    <span
-                                        key={ring}
-                                        className="w-3.5 h-2 rounded-full bg-gradient-to-b from-slate-300 via-slate-500 to-slate-800 border border-slate-900 shadow-md"
-                                    />
-                                ))}
-                            </div>
-
-                            {/* 3D PHYSICAL TURNING LEAF (DESKTOP) */}
-                            {turnState && turnState.direction === 'next' && (
-                                <div className="hidden md:block absolute top-0 bottom-0 left-1/2 w-1/2 z-40 pointer-events-none dossier-leaf-next">
-                                    {/* Front Face: Outgoing right archival report */}
-                                    <div className="dossier-face absolute inset-0 shadow-[-12px_0_30px_rgba(0,0,0,0.45)] overflow-hidden rounded-r-sm">
-                                        {renderReportPage(turnState.fromIndex, slides[turnState.fromIndex]?.text || '', false, false)}
-                                    </div>
-                                    {/* Back Face: Incoming left evidence Polaroid */}
-                                    <div className="dossier-face-back absolute inset-0 shadow-[12px_0_30px_rgba(0,0,0,0.55)] overflow-hidden">
-                                        {renderEvidencePage(turnState.toIndex, false)}
-                                    </div>
-                                </div>
-                            )}
-
-                            {turnState && turnState.direction === 'prev' && (
-                                <div className="hidden md:block absolute top-0 bottom-0 left-0 w-1/2 z-40 pointer-events-none dossier-leaf-prev">
-                                    {/* Front Face: Outgoing left evidence Polaroid */}
-                                    <div className="dossier-face absolute inset-0 shadow-[12px_0_30px_rgba(0,0,0,0.55)] overflow-hidden">
-                                        {renderEvidencePage(turnState.fromIndex, false)}
-                                    </div>
-                                    {/* Back Face: Incoming right archival report */}
-                                    <div className="dossier-face-back absolute inset-0 shadow-[-12px_0_30px_rgba(0,0,0,0.45)] overflow-hidden rounded-r-sm">
-                                        {renderReportPage(turnState.toIndex, slides[turnState.toIndex]?.text || '', false, false)}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
+                        <DossierFlipBook
+                            ref={dossierRef}
+                            slides={slides}
+                            isEs={isEs}
+                            onPageChange={handleDossierPageChange}
+                            onChooseFaction={() => setCurrentIndex(slides.length)}
+                        />
                     </>
                 ) : (
                     /* FULLSCREEN MOTION COMIC MODE */
@@ -750,7 +556,6 @@ export const StoryMode: React.FC<StoryModeProps> = ({
                         className="relative w-full h-full flex flex-col justify-end cursor-pointer overflow-hidden bg-black"
                         onClick={() => { if (isStillTyping) setSkipTyping(true); else handleNext(); }}
                     >
-                        {/* Ambient Blurred Fill + Sharp Centered Ken Burns Artwork */}
                         <img
                             key={`mc-bg-${currentIndex}`}
                             src={slide.image}
@@ -761,7 +566,7 @@ export const StoryMode: React.FC<StoryModeProps> = ({
                         <div className="absolute inset-0 flex items-center justify-center pb-28 md:pb-32 pt-4 px-4 md:px-10 pointer-events-none">
                             <div
                                 className={`relative max-w-5xl max-h-full overflow-hidden border-2 border-slate-700/90 shadow-[0_30px_90px_rgba(0,0,0,0.95)] bg-black transition-opacity duration-300 ${
-                                    pageTurn ? 'opacity-25' : 'opacity-100'
+                                    mcTurning ? 'opacity-25' : 'opacity-100'
                                 }`}
                             >
                                 <img
@@ -771,7 +576,6 @@ export const StoryMode: React.FC<StoryModeProps> = ({
                                     className="max-h-[64vh] w-auto object-contain animate-ken-burns"
                                     referrerPolicy="no-referrer"
                                 />
-                                {/* Comic Panel Corner Stamp */}
                                 <div className="absolute top-3 left-3 px-2.5 py-1 bg-slate-950/90 border border-amber-400/70 text-[10px] font-black tracking-[0.22em] text-amber-300 uppercase">
                                     {timelineMeta.day} · #{1024 + currentIndex}
                                 </div>
@@ -786,7 +590,6 @@ export const StoryMode: React.FC<StoryModeProps> = ({
 
                         <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black via-slate-950/95 to-transparent pointer-events-none" />
 
-                        {/* Comic Narration Caption Box */}
                         <div
                             className="relative z-20 mx-auto w-[94%] max-w-4xl mb-4 border-l-4 border-amber-400 border-y border-r border-slate-700/90 bg-slate-950/92 backdrop-blur-md px-6 py-4 shadow-[0_12px_40px_rgba(0,0,0,0.85)]"
                             onClick={(e) => {
@@ -814,19 +617,31 @@ export const StoryMode: React.FC<StoryModeProps> = ({
                 <button
                     type="button"
                     onClick={handlePrev}
-                    disabled={currentIndex === 0 || isAnimating}
+                    disabled={prevDisabled}
                     className={`h-10 px-4 rounded-sm bg-slate-900 border border-slate-700 text-white text-xs font-black tracking-wider hover:border-cyan-400 hover:text-cyan-300 transition-all ${
-                        currentIndex === 0 ? 'opacity-30 cursor-not-allowed' : ''
+                        prevDisabled ? 'opacity-30 cursor-not-allowed' : ''
                     }`}
                 >
                     ← {isEs ? 'ANTERIOR' : 'PREV'}
                 </button>
 
-                {/* Clickable 13-node chapter progress strip */}
+                {/* Clickable cover + 13-chapter progress strip */}
                 <div className="flex items-center gap-1.5 overflow-x-auto py-1">
+                    {visualMode === 'DOSSIER' && (
+                        <button
+                            type="button"
+                            onClick={() => dossierRef.current?.flipToCover()}
+                            title={isEs ? 'Portada S.H.I.E.L.D.' : 'S.H.I.E.L.D. Cover'}
+                            className={`h-2.5 rounded-sm transition-all mr-1 ${
+                                dossierOnCover
+                                    ? 'w-7 bg-red-500'
+                                    : 'w-3 bg-slate-600 hover:bg-red-400'
+                            }`}
+                        />
+                    )}
                     {slides.map((_, idx) => {
-                        const isCurrent = idx === currentIndex;
-                        const isPast = idx < currentIndex;
+                        const isCurrent = !(visualMode === 'DOSSIER' && (dossierOnCover || dossierOnBackCover)) && idx === currentIndex;
+                        const isPast = !(visualMode === 'DOSSIER' && dossierOnCover) && (dossierOnBackCover || idx < currentIndex);
                         return (
                             <button
                                 key={idx}
@@ -844,25 +659,24 @@ export const StoryMode: React.FC<StoryModeProps> = ({
                         );
                     })}
                     <span className="ml-2 text-[10px] font-bold text-slate-400 tabular-nums whitespace-nowrap">
-                        {currentIndex + 1}/{slides.length}
+                        {visualMode === 'DOSSIER' && dossierOnCover
+                            ? (isEs ? 'PORTADA' : 'COVER')
+                            : visualMode === 'DOSSIER' && dossierOnBackCover
+                                ? (isEs ? 'FIN' : 'END')
+                                : `${currentIndex + 1}/${slides.length}`}
                     </span>
                 </div>
 
                 <button
                     type="button"
                     onClick={handleNext}
-                    disabled={isAnimating}
                     className={`h-10 px-5 rounded-sm border text-xs font-black tracking-wider transition-all whitespace-nowrap ${
                         visualMode === 'MOTION_COMIC'
                             ? 'bg-amber-400/15 border-amber-400 text-amber-200 hover:bg-amber-400 hover:text-slate-950'
                             : 'bg-cyan-950/70 border-cyan-500 text-cyan-200 hover:bg-cyan-400 hover:text-slate-950'
                     }`}
                 >
-                    {isStillTyping
-                        ? (isEs ? 'COMPLETAR' : 'COMPLETE')
-                        : currentIndex === slides.length - 1
-                            ? (isEs ? 'ELEGIR BANDO →' : 'CHOOSE SIDE →')
-                            : (isEs ? 'SIGUIENTE →' : 'NEXT →')}
+                    {nextButtonLabel}
                 </button>
             </footer>
         </div>
