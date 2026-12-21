@@ -463,6 +463,25 @@ export const USAMap: React.FC<USAMapProps> = ({
             surferInfectedGrad.append('stop').attr('offset', '48%').attr('stop-color', '#84cc16');
             surferInfectedGrad.append('stop').attr('offset', '100%').attr('stop-color', '#3f6212');
 
+            // Diagonal tactical hatch patterns for liberated / assimilated territories (unmistakable vs Doomsberg, zero glare)
+            const heroSafePattern = defs.append('pattern')
+                .attr('id', 'safe-zone-hatch-hero')
+                .attr('width', 10)
+                .attr('height', 10)
+                .attr('patternUnits', 'userSpaceOnUse')
+                .attr('patternTransform', 'rotate(45)');
+            heroSafePattern.append('rect').attr('width', 10).attr('height', 10).attr('fill', 'rgba(6, 78, 59, 0.44)');
+            heroSafePattern.append('line').attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 10).attr('stroke', 'rgba(52, 211, 153, 0.28)').attr('stroke-width', 2);
+
+            const zombieSafePattern = defs.append('pattern')
+                .attr('id', 'safe-zone-hatch-zombie')
+                .attr('width', 10)
+                .attr('height', 10)
+                .attr('patternUnits', 'userSpaceOnUse')
+                .attr('patternTransform', 'rotate(45)');
+            zombieSafePattern.append('rect').attr('width', 10).attr('height', 10).attr('fill', 'rgba(26, 46, 5, 0.52)');
+            zombieSafePattern.append('line').attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 10).attr('stroke', 'rgba(163, 230, 53, 0.28)').attr('stroke-width', 2);
+
             const gMain = svg.append('g').attr('class', 'g-main');
             gMapRef.current = gMain.append('g').attr('class', 'layer-map');
             gMissionsRef.current = gMain.append('g').attr('class', 'layer-missions');
@@ -579,6 +598,8 @@ export const USAMap: React.FC<USAMapProps> = ({
         });
 
         const controlledFeatures = statesFeatures.filter((d: any) => isControlledState(d.properties.name));
+        const safeHatchUrl = playerAlignment === 'ZOMBIE' ? 'url(#safe-zone-hatch-zombie)' : 'url(#safe-zone-hatch-hero)';
+        const safeStrokeColor = playerAlignment === 'ZOMBIE' ? 'rgba(163, 230, 53, 0.62)' : 'rgba(52, 211, 153, 0.62)';
         const controlledOverlay = gMap.selectAll('g.controlled-zone-overlay')
             .data(controlledFeatures, (d: any) => d.properties.name)
             .join(
@@ -588,25 +609,25 @@ export const USAMap: React.FC<USAMapProps> = ({
                     group.append('path')
                         .attr('class', 'controlled-zone-fill')
                         .attr('d', pathGenerator as any)
-                        .style('fill', playerAlignment === 'ZOMBIE' ? 'rgba(26, 46, 5, 0.62)' : 'rgba(8, 47, 73, 0.62)')
-                        .style('stroke', playerAlignment === 'ZOMBIE' ? 'rgba(132, 204, 22, 0.48)' : 'rgba(56, 189, 248, 0.45)')
-                        .style('stroke-width', 1.1)
+                        .style('fill', safeHatchUrl)
+                        .style('stroke', safeStrokeColor)
+                        .style('stroke-width', 1.25)
                         .style('stroke-dasharray', 'none');
 
                     group.append('path')
                         .attr('class', 'controlled-zone-border')
                         .attr('d', pathGenerator as any)
                         .style('fill', 'none')
-                        .style('stroke', playerAlignment === 'ZOMBIE' ? 'rgba(190, 242, 100, 0.22)' : 'rgba(125, 211, 252, 0.22)')
+                        .style('stroke', playerAlignment === 'ZOMBIE' ? 'rgba(217, 249, 157, 0.25)' : 'rgba(167, 243, 208, 0.25)')
                         .style('stroke-width', 0.8)
-                        .style('stroke-dasharray', '3 7');
+                        .style('stroke-dasharray', '4 6');
 
                     return group;
                 },
                 (update) => {
                     update.select('path.controlled-zone-fill')
-                        .style('fill', playerAlignment === 'ZOMBIE' ? 'rgba(26, 46, 5, 0.62)' : 'rgba(8, 47, 73, 0.62)')
-                        .style('stroke', playerAlignment === 'ZOMBIE' ? 'rgba(132, 204, 22, 0.48)' : 'rgba(56, 189, 248, 0.45)');
+                        .style('fill', safeHatchUrl)
+                        .style('stroke', safeStrokeColor);
                     return update;
                 },
                 (exit) => exit.remove()
@@ -647,15 +668,12 @@ export const USAMap: React.FC<USAMapProps> = ({
 
             group.select('path.controlled-zone-fill')
                 .attr('clip-path', `url(#${clipId})`)
-                .style('fill', playerAlignment === 'ZOMBIE' ? 'rgba(54, 83, 20, 0.7)' : 'rgba(14, 116, 144, 0.52)')
-                .style('opacity', 1)
-                .transition()
-                .duration(2600)
-                .style('fill', playerAlignment === 'ZOMBIE' ? 'rgba(26, 46, 5, 0.62)' : 'rgba(8, 47, 73, 0.62)');
+                .style('fill', safeHatchUrl)
+                .style('opacity', 1);
 
             clipCircle
                 .transition()
-                .duration(3600)
+                .duration(3400)
                 .ease(d3.easeCubicOut)
                 .attr('r', maxRadius);
         });
@@ -692,24 +710,25 @@ export const USAMap: React.FC<USAMapProps> = ({
             group.selectAll('*').remove();
 
             const isZombieMode = playerAlignment === 'ZOMBIE';
-            const coreStroke = isZombieMode ? 'rgba(132, 204, 22, 0.45)' : 'rgba(56, 189, 248, 0.42)';
-            const coreAccent = isZombieMode ? 'rgba(190, 242, 100, 0.5)' : 'rgba(125, 211, 252, 0.5)';
-            const outerRadius = Math.max(24, Math.min(36, 18 + d.features.length * 1.6));
+            const coreStroke = isZombieMode ? 'rgba(163, 230, 53, 0.72)' : 'rgba(52, 211, 153, 0.72)';
+            const coreAccent = isZombieMode ? '#bef264' : '#6ee7b7';
+            const pillFill = isZombieMode ? 'rgba(20, 38, 4, 0.92)' : 'rgba(2, 44, 34, 0.92)';
+            const outerRadius = Math.max(24, Math.min(32, 18 + d.features.length * 1.4));
 
             group.append('circle')
                 .attr('r', outerRadius)
-                .style('fill', isZombieMode ? 'rgba(26, 46, 5, 0.35)' : 'rgba(8, 47, 73, 0.38)')
+                .style('fill', isZombieMode ? 'rgba(26, 46, 5, 0.55)' : 'rgba(6, 78, 59, 0.55)')
                 .style('stroke', coreStroke)
-                .style('stroke-width', 1.2)
-                .style('stroke-dasharray', '6 5');
+                .style('stroke-width', 1.4)
+                .style('stroke-dasharray', '6 4');
 
             group.append('circle')
-                .attr('r', outerRadius + 7)
+                .attr('r', outerRadius + 6)
                 .style('fill', 'none')
-                .style('stroke', coreAccent)
+                .style('stroke', coreStroke)
                 .style('stroke-width', 0.9)
-                .style('stroke-dasharray', '3 8')
-                .style('opacity', 0.55);
+                .style('stroke-dasharray', '3 7')
+                .style('opacity', 0.6);
 
             const scanner = group.append('g')
                 .attr('class', 'zone-scanner');
@@ -718,11 +737,11 @@ export const USAMap: React.FC<USAMapProps> = ({
                 .attr('x1', 0)
                 .attr('y1', 0)
                 .attr('x2', 0)
-                .attr('y2', -(outerRadius + 6))
+                .attr('y2', -(outerRadius + 5))
                 .style('stroke', coreAccent)
-                .style('stroke-width', 1.2)
+                .style('stroke-width', 1.3)
                 .style('stroke-linecap', 'round')
-                .style('opacity', 0.65);
+                .style('opacity', 0.75);
 
             scanner.append('animateTransform')
                 .attr('attributeName', 'transform')
@@ -735,11 +754,38 @@ export const USAMap: React.FC<USAMapProps> = ({
 
             group.append('image')
                 .attr('href', isZombieMode ? GITHUB_ZOMBIE_LOGO_URL : GITHUB_SHIELD_LOGO_URL)
-                .attr('x', -13)
-                .attr('y', -13)
-                .attr('width', 26)
-                .attr('height', 26)
-                .attr('opacity', 0.82);
+                .attr('x', -14)
+                .attr('y', -14)
+                .attr('width', 28)
+                .attr('height', 28)
+                .attr('opacity', 0.95);
+
+            // Crisp tactical status pill below emblem so liberated status is readable at a glance
+            const badgeText = isZombieMode
+                ? (language === 'es' ? '☣ SECTOR ASIMILADO' : '☣ SECTOR ASSIMILATED')
+                : (language === 'es' ? '✓ SECTOR ASEGURADO' : '✓ SECTOR SECURED');
+            const pillW = 112;
+            const pillH = 17;
+            const pillY = outerRadius + 9;
+            group.append('rect')
+                .attr('x', -pillW / 2)
+                .attr('y', pillY)
+                .attr('width', pillW)
+                .attr('height', pillH)
+                .attr('rx', 2)
+                .style('fill', pillFill)
+                .style('stroke', coreStroke)
+                .style('stroke-width', 1);
+            group.append('text')
+                .attr('x', 0)
+                .attr('y', pillY + 11.5)
+                .attr('text-anchor', 'middle')
+                .style('fill', coreAccent)
+                .style('font-family', 'ui-monospace, SFMono-Regular, Menlo, monospace')
+                .style('font-size', '7.5px')
+                .style('font-weight', '800')
+                .style('letter-spacing', '0.1em')
+                .text(badgeText);
         });
 
         previousControlledZonesRef.current = { ...controlledZones };
@@ -756,7 +802,7 @@ export const USAMap: React.FC<USAMapProps> = ({
             .attr('text-anchor', 'middle')
             .attr('dominant-baseline', 'central')
             .style('fill', (d: any) => isControlledState(d.properties.name)
-                ? (playerAlignment === 'ZOMBIE' ? 'rgba(217, 249, 157, 0.85)' : 'rgba(186, 230, 253, 0.82)')
+                ? (playerAlignment === 'ZOMBIE' ? 'rgba(217, 249, 157, 0.9)' : 'rgba(209, 250, 229, 0.88)')
                 : 'rgba(226, 232, 240, 0.56)')
             .style('font-size', '8.5px')
             .style('paint-order', 'stroke fill')
@@ -769,6 +815,8 @@ export const USAMap: React.FC<USAMapProps> = ({
                 return rawName.toUpperCase();
             })
             .raise();
+
+        controlledZoneCore.raise();
 
         // --- LÓGICA DEL BÚNKER CORREGIDA ---
         const bunkerCoords = projection([-82.9, 40.0]);
@@ -1819,20 +1867,35 @@ export const USAMap: React.FC<USAMapProps> = ({
                     ]
                 ).map((item) => {
                     const lockedInZombie = playerAlignment === 'ZOMBIE' && !isZoneUnlocked(item.key);
+                    const isLiberated = controlledZones[item.key];
                     const isActive = hoveredSector?.factionKey === item.key;
                     return (
                         <div
                             key={item.key}
-                            className={`flex items-center gap-2 transition-opacity ${
-                                lockedInZombie ? 'opacity-35' : isActive ? 'text-white font-bold' : 'text-slate-300'
+                            className={`flex items-center justify-between gap-2 transition-opacity ${
+                                lockedInZombie ? 'opacity-35' : isActive ? 'text-white font-bold' : isLiberated ? 'text-emerald-300' : 'text-slate-300'
                             }`}
                         >
-                            <span className={`w-2 h-2 rounded-full shrink-0 ${item.dot}`} />
-                            <span className="truncate">{item.label}</span>
+                            <div className="flex items-center gap-2 min-w-0">
+                                <span className={`w-2 h-2 rounded-full shrink-0 ${isLiberated ? 'bg-emerald-400' : item.dot}`} />
+                                <span className={`truncate ${isLiberated ? 'line-through decoration-emerald-500/70' : ''}`}>{item.label}</span>
+                            </div>
+                            {isLiberated && (
+                                <span className="text-[8px] font-black text-emerald-300 border border-emerald-500/60 bg-emerald-950/70 px-1 py-0.2 rounded-sm shrink-0">
+                                    ✓ {language === 'es' ? 'SEGURO' : 'SAFE'}
+                                </span>
+                            )}
                         </div>
                     );
                 })}
-                <div className="flex items-center gap-2 pt-1 mt-0.5 border-t border-slate-800/80 text-slate-400">
+                <div className="flex items-center gap-2 pt-1 mt-0.5 border-t border-slate-800/80 text-emerald-300">
+                    <span
+                        className="w-2.5 h-2.5 rounded-[2px] border border-emerald-400/70 shrink-0"
+                        style={{ backgroundImage: 'repeating-linear-gradient(45deg, rgba(52,211,153,0.45) 0 2px, rgba(6,78,59,0.75) 2px 4px)' }}
+                    />
+                    <span>{playerAlignment === 'ZOMBIE' ? (language === 'es' ? 'Sector Asimilado' : 'Assimilated Sector') : (language === 'es' ? 'Sector Seguro (S.H.I.E.L.D.)' : 'Secured Sector (S.H.I.E.L.D.)')}</span>
+                </div>
+                <div className="flex items-center gap-2 text-slate-400">
                     <span className={`w-2 h-2 rounded-full shrink-0 ${playerAlignment === 'ZOMBIE' ? 'bg-lime-400' : 'bg-cyan-400'}`} />
                     <span>{playerAlignment === 'ZOMBIE' ? `${t.map.hive} (Ohio)` : `${t.map.bunker} (Ohio)`}</span>
                 </div>

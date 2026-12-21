@@ -1,7 +1,9 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { GAME_EXPANSIONS } from '../data/gameContent';
 import { getHeroLoreEntry } from '../data/heroLore';
 import { getHeroTemplates } from '../services/heroService';
+import { getLocalizedPlayableHeroSheetForHero } from '../services/playableHeroSheetService';
 import { preferGithubCharacterImage, GITHUB_SHIELD_LOGO_URL, GITHUB_ZOMBIE_LOGO_URL } from '../services/characterGithubImageService';
 import { isStoryLockedAlias } from '../services/storyLockService';
 import { hasAnyHeroWithTransformRule, getHeroTransformAvailability } from '../services/heroVariantRuleService';
@@ -49,6 +51,8 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
     const [selectedHeroes, setSelectedHeroes] = useState<Hero[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
     const [classFilter, setClassFilter] = useState<'ALL' | HeroClass>('ALL');
+    const [lazarusOnly, setLazarusOnly] = useState(false);
+    const [previewHero, setPreviewHero] = useState<Hero | null>(null);
     const [viewingSheet, setViewingSheet] = useState<string | null>(null);
     const [dbHeroes, setDbHeroes] = useState<HeroTemplate[]>([]);
     const [loadingDb, setLoadingDb] = useState(true);
@@ -76,13 +80,16 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
     }, []);
 
     useEffect(() => {
-        if (!viewingSheet) return;
+        if (!viewingSheet && !previewHero) return;
         const onKey = (ev: KeyboardEvent) => {
-            if (ev.key === 'Escape') setViewingSheet(null);
+            if (ev.key === 'Escape') {
+                setViewingSheet(null);
+                setPreviewHero(null);
+            }
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [viewingSheet]);
+    }, [viewingSheet, previewHero]);
 
     const availableHeroes = useMemo(() => {
         if (loadingDb) return [];
@@ -169,6 +176,13 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
             allHeroes = allHeroes.filter((h) => h.class === classFilter);
         }
 
+        if (lazarusOnly) {
+            allHeroes = allHeroes.filter((h) => {
+                if (isStoryLockedAlias(h.alias) || h.isSelectable === false) return false;
+                return getHeroTransformAvailability(h, transformTargetAlignment, dbHeroes, ownedExpansions).allowed;
+            });
+        }
+
         if (searchTerm) {
             const loweredSearchTerm = searchTerm.toLowerCase();
             allHeroes = allHeroes.filter(h =>
@@ -178,7 +192,7 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
         }
 
         return allHeroes;
-    }, [dbHeroes, isZombie, loadingDb, ownedExpansions, playerAlignment, searchTerm, classFilter]);
+    }, [dbHeroes, isZombie, lazarusOnly, loadingDb, ownedExpansions, playerAlignment, searchTerm, classFilter, transformTargetAlignment]);
 
     const hasTransformRuleAvailable = useMemo(() => (
         hasAnyHeroWithTransformRule(selectedHeroes, transformTargetAlignment, dbHeroes, ownedExpansions)
@@ -213,6 +227,25 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
         });
         return counts;
     }, [selectedHeroes]);
+
+    const squadSynergy = useMemo(() => {
+        let melee = 0;
+        let ranged = 0;
+        let lazarusCount = 0;
+        selectedHeroes.forEach((h) => {
+            const sheet = getLocalizedPlayableHeroSheetForHero(h, language);
+            const rangeStr = (sheet?.range || '0').trim();
+            if (rangeStr !== '0' && rangeStr !== '') ranged += 1;
+            else melee += 1;
+            if (getHeroTransformAvailability(h, transformTargetAlignment, dbHeroes, ownedExpansions).allowed) {
+                lazarusCount += 1;
+            }
+        });
+        return { melee, ranged, lazarusCount };
+    }, [selectedHeroes, language, transformTargetAlignment, dbHeroes, ownedExpansions]);
+
+    const previewSheet = previewHero ? getLocalizedPlayableHeroSheetForHero(previewHero, language) : undefined;
+    const previewLore = previewHero ? getHeroLoreEntry(previewHero.alias) : undefined;
 
     const handleConfirm = async () => {
         if (selectedHeroes.length === 0) {
@@ -255,6 +288,139 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                         : 'radial-gradient(circle at 18% 12%, rgba(6,182,212,0.22), transparent 45%), radial-gradient(circle at 82% 88%, rgba(14,116,144,0.18), transparent 45%)'
                 }}
             />
+
+            {/* Pre-Deployment Complete Hero Dossier Modal */}
+            {previewHero && createPortal(
+                <div
+                    className="fixed inset-0 z-[999] flex items-center justify-center p-4 backdrop-blur-md animate-fade-in"
+                    style={{ backgroundColor: 'rgba(2, 6, 23, 0.95)' }}
+                    onClick={() => setPreviewHero(null)}
+                    role="dialog"
+                    aria-modal="true"
+                >
+                    <div
+                        className={`w-full max-w-4xl max-h-[88vh] border-2 ${isZombie ? 'border-lime-500/80' : 'border-cyan-400/80'} rounded-sm shadow-[0_0_80px_rgba(0,0,0,0.95)] flex flex-col md:flex-row overflow-hidden`}
+                        style={{ backgroundColor: '#08101f' }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="w-full md:w-[33%] h-52 md:h-auto relative bg-slate-950 border-b md:border-b-0 md:border-r border-slate-800 shrink-0 overflow-hidden">
+                            <img
+                                src={previewHero.imageUrl}
+                                alt={previewHero.alias}
+                                className="w-full h-full object-cover object-top"
+                                referrerPolicy="no-referrer"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent" />
+                            <div className="absolute bottom-0 inset-x-0 p-4">
+                                <span className={`inline-block mb-1.5 px-2 py-0.5 text-[8px] font-black uppercase border rounded-sm ${CLASS_BADGE_STYLES[previewHero.class]}`}>
+                                    {previewHero.class}
+                                </span>
+                                <h3 className="text-2xl font-black uppercase tracking-wide text-white leading-none">{previewHero.alias}</h3>
+                                <div className="text-xs text-slate-300 font-sans mt-1">{previewHero.name}</div>
+                            </div>
+                        </div>
+
+                        <div className="flex-1 p-5 overflow-y-auto space-y-3.5 scrollbar-thin scrollbar-thumb-cyan-900">
+                            <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-2.5">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-[10px] font-black uppercase tracking-[0.22em] text-cyan-400">
+                                        {isEs ? 'FICHA TÁCTICA DE TABLERO' : 'TABLETOP TACTICAL SHEET'}
+                                    </span>
+                                    {previewSheet?.set && (
+                                        <span className="text-[9px] font-bold uppercase px-2 py-0.5 border border-slate-700 bg-slate-950 text-slate-300">
+                                            {previewSheet.set}
+                                        </span>
+                                    )}
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setPreviewHero(null)}
+                                    className="px-2.5 py-1 border border-red-800/70 bg-red-950/40 text-red-300 hover:bg-red-800 hover:text-white text-[10px] font-black uppercase rounded-sm"
+                                >
+                                    ESC ×
+                                </button>
+                            </div>
+
+                            {/* 6 Tabletop Stats */}
+                            <div className="grid grid-cols-3 sm:grid-cols-7 gap-1.5">
+                                <div className="border border-red-900/70 bg-slate-950 p-2">
+                                    <div className="text-[8px] text-red-400 font-bold uppercase">{isEs ? 'VIDA' : 'LIFE'}</div>
+                                    <div className="text-xl font-black text-white tabular-nums">{previewSheet?.life || '3'}</div>
+                                </div>
+                                <div className="border border-cyan-900/70 bg-slate-950 p-2 col-span-2">
+                                    <div className="text-[8px] text-cyan-400 font-bold uppercase">{isEs ? 'ATAQUE' : 'ATTACK'}</div>
+                                    <div className="text-[11px] font-black text-white uppercase leading-tight mt-0.5">{previewSheet?.attack || previewHero.class}</div>
+                                    <div className="text-[8px] text-slate-400 uppercase mt-0.5">{previewSheet?.type || previewHero.class}</div>
+                                </div>
+                                <div className="border border-emerald-900/70 bg-slate-950 p-2">
+                                    <div className="text-[8px] text-emerald-400 font-bold uppercase">{isEs ? 'DADOS' : 'DICE'}</div>
+                                    <div className="text-xl font-black text-white tabular-nums">{previewSheet?.dice || 'N/D'}</div>
+                                </div>
+                                <div className="border border-blue-900/70 bg-slate-950 p-2">
+                                    <div className="text-[8px] text-blue-400 font-bold uppercase">{isEs ? 'PREC.' : 'HIT'}</div>
+                                    <div className="text-xl font-black text-white tabular-nums">{previewSheet?.toHit || 'N/D'}</div>
+                                </div>
+                                <div className="border border-violet-900/70 bg-slate-950 p-2">
+                                    <div className="text-[8px] text-violet-400 font-bold uppercase">{isEs ? 'ALC.' : 'RNG'}</div>
+                                    <div className="text-xl font-black text-white tabular-nums">{previewSheet?.range || '0'}</div>
+                                </div>
+                                <div className="border border-amber-900/70 bg-slate-950 p-2">
+                                    <div className="text-[8px] text-amber-400 font-bold uppercase">{isEs ? 'RES.' : 'TGH'}</div>
+                                    <div className="text-xl font-black text-amber-300 tabular-nums">{previewSheet?.toughness || '3'}</div>
+                                </div>
+                            </div>
+
+                            {/* 4 Official Skills */}
+                            {previewSheet && (
+                                <div className="grid sm:grid-cols-2 gap-2">
+                                    {[
+                                        { l: isEs ? 'AZUL · 0 PX' : 'BLUE · 0 XP', n: previewSheet.blueSkillName, d: previewSheet.blueSkillDescription, c: 'border-cyan-900/70 text-cyan-300' },
+                                        { l: isEs ? 'AMARILLO · 7 PX' : 'YELLOW · 7 XP', n: previewSheet.yellowSkillName, d: previewSheet.yellowSkillDescription, c: 'border-amber-900/70 text-amber-300' },
+                                        { l: isEs ? 'NARANJA · 19 PX' : 'ORANGE · 19 XP', n: previewSheet.orangeSkillName, d: previewSheet.orangeSkillDescription, c: 'border-orange-900/70 text-orange-300' },
+                                        { l: isEs ? 'ROJO · 43 PX' : 'RED · 43 XP', n: previewSheet.redSkillName, d: previewSheet.redSkillDescription, c: 'border-red-900/70 text-red-300' }
+                                    ].map((sk) => (
+                                        <div key={sk.l} className={`border ${sk.c.split(' ')[0]} bg-slate-950/90 p-2.5 rounded-sm`}>
+                                            <div className={`text-[8px] font-black uppercase tracking-widest ${sk.c.split(' ')[1]}`}>{sk.l}</div>
+                                            <div className="text-xs font-black text-white uppercase mt-1">{sk.n || 'N/D'}</div>
+                                            <div className="text-[11px] font-sans text-slate-300 leading-snug mt-1">{sk.d}</div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {/* Origin & Spawn */}
+                            {previewLore && (
+                                <div className="border-l-2 border-cyan-500/70 bg-slate-950/60 p-3 text-xs font-sans text-slate-200 leading-relaxed">
+                                    <div className="text-[8px] font-mono font-black uppercase tracking-widest text-cyan-400 mb-1">
+                                        {isEs ? 'HISTORIA Y PERFIL' : 'ORIGIN & PROFILE'}
+                                    </div>
+                                    {typeof previewLore.origin === 'string' ? previewLore.origin : (isEs ? previewLore.origin.es : previewLore.origin.en)}
+                                </div>
+                            )}
+
+                            {!isBlockedHero(previewHero) && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        toggleHero(previewHero);
+                                        setPreviewHero(null);
+                                    }}
+                                    className={`w-full py-2.5 text-xs font-black uppercase tracking-[0.2em] rounded-sm border transition-all ${
+                                        selectedHeroes.some((h) => h.id === previewHero.id)
+                                            ? 'border-red-500 bg-red-950/60 text-red-200 hover:bg-red-800 hover:text-white'
+                                            : `${bgColor} border-white/30 hover:brightness-110`
+                                    }`}
+                                >
+                                    {selectedHeroes.some((h) => h.id === previewHero.id)
+                                        ? (isEs ? '✕ QUITAR DEL ESCUADRÓN' : '✕ REMOVE FROM SQUAD')
+                                        : (isEs ? '+ AÑADIR AL ESCUADRÓN' : '+ ADD TO SQUAD')}
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
 
             {/* Character Sheet Lightbox */}
             {viewingSheet && (
@@ -418,6 +584,18 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                                     {cls === 'ALL' ? (isEs ? `TODOS (${availableHeroes.length})` : `ALL (${availableHeroes.length})`) : cls}
                                 </button>
                             ))}
+                            <button
+                                type="button"
+                                onClick={() => setLazarusOnly((prev) => !prev)}
+                                className={`px-2.5 py-1 text-[9px] font-black uppercase tracking-wider border rounded-sm transition-colors ${
+                                    lazarusOnly
+                                        ? 'border-emerald-400 bg-emerald-950/70 text-emerald-200'
+                                        : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-emerald-600 hover:text-emerald-300'
+                                }`}
+                                title={isEs ? 'Mostrar solo personajes con contraparte compatible para el Protocolo Lázaro' : 'Show only characters with compatible Lazarus counterpart'}
+                            >
+                                💉 {isEs ? 'SOLO LÁZARO' : 'LAZARUS ONLY'}
+                            </button>
                         </div>
 
                         <div className="flex items-center gap-1.5">
@@ -467,8 +645,9 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                                     const isSelected = selectedHeroes.some(h => h.id === hero.id);
                                     const isBlocked = isBlockedHero(hero);
                                     const isDisabled = isBlocked || (!isSelected && selectedHeroes.length >= 6);
-                                    const hasCounterpart = dbHeroes.length > 0 && getHeroTransformAvailability(hero, transformTargetAlignment, dbHeroes, ownedExpansions).allowed;
+                                    const hasCounterpart = getHeroTransformAvailability(hero, transformTargetAlignment, dbHeroes, ownedExpansions).allowed;
                                     const expName = hero.expansionId ? expansionNameMap.get(hero.expansionId) : null;
+                                    const cardSheet = getLocalizedPlayableHeroSheetForHero(hero, language);
                                     const imgStyle = hero.imageParams ? {
                                         transform: `scale(${hero.imageParams.scale}) translate(${hero.imageParams.x}%, ${hero.imageParams.y}%)`
                                     } : {};
@@ -503,6 +682,17 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                                                     {hero.class}
                                                 </span>
                                                 <div className="flex items-center gap-1 pointer-events-auto">
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            setPreviewHero(hero);
+                                                        }}
+                                                        className="flex h-6 px-1.5 items-center justify-center rounded-sm border border-cyan-400/70 bg-slate-950/85 text-[9px] font-black text-cyan-200 hover:bg-cyan-400 hover:text-slate-950 transition-colors"
+                                                        title={isEs ? 'Ver ficha completa y habilidades' : 'View full sheet & skills'}
+                                                    >
+                                                        ⓘ {isEs ? 'FICHA' : 'INFO'}
+                                                    </button>
                                                     {hero.characterSheetUrl && (
                                                         <button
                                                             type="button"
@@ -551,30 +741,28 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                                                     )}
                                                 </div>
 
-                                                {/* Compact Strength / Agility / Intellect bars */}
-                                                <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-800/80">
-                                                    {([
-                                                        { k: 'FUE', v: hero.stats?.strength ?? 5, c: 'bg-red-400' },
-                                                        { k: 'AGI', v: hero.stats?.agility ?? 5, c: 'bg-amber-400' },
-                                                        { k: 'INT', v: hero.stats?.intellect ?? 5, c: 'bg-cyan-400' }
-                                                    ]).map((stat) => (
-                                                        <div key={stat.k}>
-                                                            <div className="flex justify-between text-[7px] text-slate-400">
-                                                                <span>{stat.k}</span>
-                                                                <span className="text-slate-200 font-bold">{stat.v}</span>
-                                                            </div>
-                                                            <div className="h-1 w-full bg-slate-800 rounded-full overflow-hidden mt-0.5">
-                                                                <div className={`h-full ${stat.c}`} style={{ width: `${Math.min(100, stat.v * 10)}%` }} />
-                                                            </div>
-                                                        </div>
-                                                    ))}
+                                                {/* Real Marvel Zombies Board Game Stat Strip */}
+                                                <div className="grid grid-cols-3 gap-1 pt-1.5 border-t border-slate-800/80 text-center">
+                                                    <div className="bg-slate-950/80 border border-red-900/50 rounded-sm py-0.5 px-1">
+                                                        <span className="text-[8px] font-black text-red-400">♥ {cardSheet?.life || '3'}</span>
+                                                    </div>
+                                                    <div className="bg-slate-950/80 border border-emerald-900/50 rounded-sm py-0.5 px-1">
+                                                        <span className="text-[8px] font-black text-emerald-300">{cardSheet?.dice || '2'}d·{cardSheet?.toHit || '4+'}</span>
+                                                    </div>
+                                                    <div className="bg-slate-950/80 border border-violet-900/50 rounded-sm py-0.5 px-1">
+                                                        <span className="text-[8px] font-black text-violet-300">🎯 {cardSheet?.range || '0'}</span>
+                                                    </div>
                                                 </div>
 
-                                                {expName && (
+                                                {cardSheet?.blueSkillName ? (
+                                                    <div className="truncate text-[8px] font-bold uppercase tracking-wider text-cyan-300/90">
+                                                        ◆ {cardSheet.blueSkillName}
+                                                    </div>
+                                                ) : expName ? (
                                                     <div className="truncate text-[7px] uppercase tracking-wider text-slate-500">
                                                         {expName}
                                                     </div>
-                                                )}
+                                                ) : null}
                                             </div>
                                         </div>
                                     );
@@ -610,6 +798,22 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                                 </div>
                             ))}
                         </div>
+
+                        {/* Live Tabletop Squad Synergy Diagnostic */}
+                        {selectedHeroes.length > 0 && (
+                            <div className="border border-slate-800 bg-slate-950/85 px-2.5 py-2 rounded-sm space-y-1">
+                                <div className="flex items-center justify-between text-[9px] font-bold">
+                                    <span className="text-slate-300">⚔ {squadSynergy.melee} {isEs ? 'CaC' : 'Melee'}</span>
+                                    <span className="text-sky-300">🎯 {squadSynergy.ranged} {isEs ? 'Dist.' : 'Ranged'}</span>
+                                    <span className="text-emerald-300">💉 {squadSynergy.lazarusCount}/{selectedHeroes.length}</span>
+                                </div>
+                                {selectedHeroes.length >= 3 && squadSynergy.ranged === 0 && (
+                                    <div className="text-[8px] font-sans text-amber-300 leading-tight">
+                                        {isEs ? 'Consejo táctico: sin ataques a distancia (0-1); añade un Blaster o Scout.' : 'Tactical tip: no ranged attacks (0-1); consider adding a Blaster or Scout.'}
+                                    </div>
+                                )}
+                            </div>
+                        )}
 
                         {selectedHeroes.length > 0 && !hasTransformRuleAvailable && (
                             <div className="border border-amber-600/70 bg-amber-950/35 px-2.5 py-2 text-[9px] font-sans leading-snug text-amber-200 rounded-sm">
