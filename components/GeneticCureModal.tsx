@@ -11,6 +11,8 @@ export interface GeneticCurePayload {
     beforeImageUrl: string;
     afterImageUrl: string;
     vialIndex: number;
+    /** Number of Omega Vials consumed (1 standard, 3 for Patient Zero Hulk). */
+    vialCost?: number;
 }
 
 interface GeneticCureModalProps {
@@ -111,6 +113,7 @@ export const GeneticCureModal: React.FC<GeneticCureModalProps> = ({
     if (!payload) return null;
 
     const isCure = payload.mode === 'CURE';
+    const vialCost = payload.vialCost || 1;
     const phase = progress < 22 ? 1 : progress < 56 ? 2 : progress < 80 ? 3 : 4;
     const helixPurgePct = Math.max(0, Math.min(100, ((progress - 18) / 42) * 100));
     const wipePct = Math.max(0, Math.min(100, ((progress - 72) / 26) * 100));
@@ -118,7 +121,9 @@ export const GeneticCureModal: React.FC<GeneticCureModalProps> = ({
 
     const phaseLabel = isCure
         ? phase === 1
-            ? (isEs ? `FASE 1/4 // EXTRACCIÓN CRIOGÉNICA · VIAL OMEGA #${payload.vialIndex}` : `PHASE 1/4 // CRYO EXTRACTION · OMEGA VIAL #${payload.vialIndex}`)
+            ? (vialCost > 1
+                ? (isEs ? `FASE 1/4 // EXTRACCIÓN CRIOGÉNICA · ×${vialCost} VIALES OMEGA (PACIENTE CERO)` : `PHASE 1/4 // CRYO EXTRACTION · ×${vialCost} OMEGA VIALS (PATIENT ZERO)`)
+                : (isEs ? `FASE 1/4 // EXTRACCIÓN CRIOGÉNICA · VIAL OMEGA #${payload.vialIndex}` : `PHASE 1/4 // CRYO EXTRACTION · OMEGA VIAL #${payload.vialIndex}`))
             : phase === 2
                 ? (isEs ? 'FASE 2/4 // PURGA DE DOBLE HÉLICE · NEUTRALIZANDO EL HAMBRE' : 'PHASE 2/4 // DOUBLE-HELIX PURGE · NEUTRALIZING THE HUNGER')
                 : phase === 3
@@ -208,14 +213,20 @@ export const GeneticCureModal: React.FC<GeneticCureModalProps> = ({
                             {/* Cryo Frost / Vial Drop Overlay in Phase 1 */}
                             {phase === 1 && (
                                 <div className={`absolute inset-0 flex flex-col items-center justify-center backdrop-blur-[2px] ${isCure ? 'bg-cyan-950/45' : 'bg-lime-950/45'}`}>
-                                    <div className={`w-9 h-20 rounded-full border-2 flex flex-col justify-end overflow-hidden p-1 shadow-[0_0_30px_currentColor] ${isCure ? 'border-cyan-300 text-cyan-400' : 'border-lime-300 text-lime-400'}`}>
-                                        <div
-                                            className={`w-full rounded-full transition-all duration-150 ${isCure ? 'bg-cyan-400' : 'bg-lime-400'}`}
-                                            style={{ height: `${Math.max(15, 100 - progress * 4)}%` }}
-                                        />
+                                    <div className="flex items-center gap-2">
+                                        {Array.from({ length: isCure ? vialCost : 1 }).map((_, idx) => (
+                                            <div key={idx} className={`w-8 h-20 rounded-full border-2 flex flex-col justify-end overflow-hidden p-1 shadow-[0_0_26px_currentColor] ${isCure ? 'border-cyan-300 text-cyan-400' : 'border-lime-300 text-lime-400'}`}>
+                                                <div
+                                                    className={`w-full rounded-full transition-all duration-150 ${isCure ? 'bg-cyan-400' : 'bg-lime-400'}`}
+                                                    style={{ height: `${Math.max(15, 100 - progress * 4)}%` }}
+                                                />
+                                            </div>
+                                        ))}
                                     </div>
                                     <span className="mt-2 px-2 py-0.5 bg-slate-950/85 text-[9px] font-black tracking-widest text-white uppercase">
-                                        {isCure ? `INYECTANDO VIAL #${payload.vialIndex}` : 'INYECTANDO CEPA'}
+                                        {isCure
+                                            ? (vialCost > 1 ? `INYECTANDO ×${vialCost} VIALES OMEGA` : `INYECTANDO VIAL #${payload.vialIndex}`)
+                                            : 'INYECTANDO CEPA'}
                                     </span>
                                 </div>
                             )}

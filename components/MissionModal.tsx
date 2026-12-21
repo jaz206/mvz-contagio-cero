@@ -384,11 +384,11 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                             <p className="text-xs leading-relaxed">
                                 {omegaCylinders >= 3
                                     ? (language === 'es'
-                                        ? 'Tenéis los 3 Viales necesarios. Al reportar victoria se consumirán 3 Viales de la Nevera Omega y podréis añadir a Hulk + hasta 2 Héroes Vivos rescatados en el Búnker.'
-                                        : 'You have the 3 required Vials. Reporting victory consumes 3 Vials from the Omega Fridge and unlocks Hulk + up to 2 rescued Living Heroes.')
+                                        ? 'Al completar la misión, HULK (Z) pasará automáticamente a la Cárcel de Seguridad del Búnker. Tenéis los 3 Viales Omega listos para iniciar su Ritual de Cura Genética nada más volver al Búnker (+ hasta 2 Héroes Vivos rescatados).'
+                                        : 'Upon completion, HULK (Z) is automatically moved to the Bunker Prison. You have the 3 Omega Vials ready to run his Genetic Cure Ritual in the Bunker (+ up to 2 rescued Living Heroes).')
                                     : (language === 'es'
-                                        ? `Necesitáis acumular 3 Viales disponibles en la Nevera Omega antes de intentar curar a Hulk (actualmente: ${omegaCylinders}). [Borrador de misión pendiente de ajuste fino de tablero].`
-                                        : `You need 3 available Vials in the Omega Fridge before attempting to cure Hulk (current: ${omegaCylinders}).`)}
+                                        ? `Al completar la misión, HULK (Z) pasará automáticamente a la Cárcel de Seguridad del Búnker. Necesitaréis reunir 3 Viales Omega en la Nevera para purificarlo allí (actualmente: ${omegaCylinders}/3).`
+                                        : `Upon completion, HULK (Z) enters the Bunker Prison. You will need 3 Omega Vials in the Fridge to cure him there (current: ${omegaCylinders}/3).`)}
                             </p>
                         </div>
                     )}

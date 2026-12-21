@@ -517,6 +517,9 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
     const handlePrisonAction = async (hero: Hero) => {
         if (!onTransformHero) return;
 
+        const isPatientZeroHulk = normalizeAlias(hero.alias) === 'hulk';
+        const requiredVials = isPatientZeroHulk ? 3 : 1;
+
         const targetAlignment = playerAlignment === 'ZOMBIE' ? 'ZOMBIE' : 'ALIVE';
         if (targetAlignment === 'ALIVE' && (isHeroPermanentlyZombified(hero) || (hero.cureCount || 0) >= 1)) {
             await dispatchArgusAlert({
@@ -529,14 +532,18 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
             });
             return;
         }
-        if (targetAlignment === 'ALIVE' && omegaCylinders <= 0) {
+        if (targetAlignment === 'ALIVE' && omegaCylinders < requiredVials) {
             await dispatchArgusAlert({
                 variant: 'AMBER',
-                code: 'NEVERA OMEGA // SIN STOCK',
-                title: isSpanishLanguage(language) ? 'No quedan Viales de Cura' : 'No Cure Vials available',
+                code: 'NEVERA OMEGA // SIN STOCK SUFICIENTE',
+                title: isSpanishLanguage(language)
+                    ? (isPatientZeroHulk ? 'Se requieren 3 Viales Omega (Paciente Cero)' : 'No quedan Viales de Cura')
+                    : (isPatientZeroHulk ? '3 Omega Vials required (Patient Zero)' : 'No Cure Vials available'),
                 message: isSpanishLanguage(language)
-                    ? `Necesitas al menos 1 Vial Omega disponible en la Nevera para purificar a ${hero.alias}. Completa misiones con icono VIAL para conseguir más.`
-                    : `You need at least 1 Omega Vial available in the Fridge to purify ${hero.alias}.`
+                    ? (isPatientZeroHulk
+                        ? `La sangre gamma de ${hero.alias} quema una dosis simple: necesitas ${requiredVials} Viales Omega disponibles en la Nevera (actualmente tienes ${omegaCylinders}).`
+                        : `Necesitas al menos 1 Vial Omega disponible en la Nevera para purificar a ${hero.alias}. Completa misiones con icono VIAL para conseguir más.`)
+                    : `You need at least ${requiredVials} Omega Vial(s) available in the Fridge to purify ${hero.alias} (currently: ${omegaCylinders}).`
             });
             return;
         }
@@ -586,7 +593,8 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
             mode: targetAlignment === 'ALIVE' ? 'CURE' : 'INFECT',
             beforeImageUrl: beforeImg,
             afterImageUrl: afterImg,
-            vialIndex: Math.max(1, totalVialsFound - omegaCylinders + 1)
+            vialIndex: Math.max(1, totalVialsFound - omegaCylinders + 1),
+            vialCost: requiredVials
         });
     };
 
@@ -866,6 +874,8 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                                 capturedHeroes.map((hero) => {
                                     const isAlivePlayer = playerAlignment === 'ALIVE';
                                     const targetAlignment = isAlivePlayer ? 'ALIVE' : 'ZOMBIE';
+                                    const isPatientZeroHulk = normalizeAlias(hero.alias) === 'hulk';
+                                    const requiredVials = isPatientZeroHulk ? 3 : 1;
                                     const unrecoverable = isAlivePlayer && (isHeroPermanentlyZombified(hero) || (hero.cureCount || 0) >= 1);
                                     const availability = dbTemplates.length > 0
                                         ? getHeroTransformAvailability(hero, targetAlignment, dbTemplates, ownedExpansions)
@@ -878,7 +888,9 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                                         : missingExpName
                                             ? (isSpanishLanguage(language) ? `REQUIERE: ${missingExpName}` : `NEEDS: ${missingExpName}`)
                                             : isAlivePlayer
-                                                ? (isSpanishLanguage(language) ? 'INYECTAR VIAL DE CURA' : 'INJECT CURE VIAL')
+                                                ? (isPatientZeroHulk
+                                                    ? (isSpanishLanguage(language) ? 'INYECTAR 3 VIALES (PACIENTE CERO)' : 'INJECT 3 VIALS (PATIENT ZERO)')
+                                                    : (isSpanishLanguage(language) ? 'INYECTAR VIAL DE CURA' : 'INJECT CURE VIAL'))
                                                 : (isSpanishLanguage(language) ? 'INFECTAR SUJETO' : 'INFECT SUBJECT');
                                     return (
                                         <RosterHeroCard
@@ -889,7 +901,7 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                                             onClick={() => setSelectedHeroId(hero.id)}
                                             actionIcon={unrecoverable ? '☠' : (missingExpName ? '🔒' : (isAlivePlayer ? '💉' : '☣'))}
                                             actionLabel={actionLabel}
-                                            actionMuted={unrecoverable || Boolean(missingExpName) || (isAlivePlayer && omegaCylinders <= 0)}
+                                            actionMuted={unrecoverable || Boolean(missingExpName) || (isAlivePlayer && omegaCylinders < requiredVials)}
                                             onAction={() => { void handlePrisonAction(hero); }}
                                         />
                                     );

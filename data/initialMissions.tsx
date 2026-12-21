@@ -681,8 +681,8 @@ export const getInitialMissions = (t: any): Mission[] => [
         ],
         objectives: [
             { title: '1. Rescatar a los 2 Superhéroes Vivos atrapados', desc: 'Despejar los 2 puntos de refugio opuestos del tablero para liberar a 2 Superhéroes Vivos (pueden ayudar en combate o evacuar; los que sobrevivan se unen al Escuadrón AESIR).' },
-            { title: '2. Administrar 3 Dosis del Suero Omega a Hulk (Coste: 3 Viales)', desc: 'Hulk (Paciente Cero · Res 5 · Inmune a muerte normal) debe ser inmovilizado o aturdido 3 veces para inyectarle 3 Dosis a Alcance 0 (1/3 → 2/3 → 3/3).' },
-            { title: '3. Evacuar con el Paciente Cero sedado', desc: 'Tras la 3.ª Dosis, evacuar a todos los Héroes vivos por EXIT. Recompensa máxima: hasta +3 Héroes extra (2 rescatados + Hulk Vivo, o Bruce Banner como apoyo si jugáis solo con Caja Base) y Tierras Baldías liberadas.' }
+            { title: '2. Contener y Capturar a Hulk (Paciente Cero)', desc: 'Hulk (Res 5 · Inmune a muerte normal) debe ser sedado y contenido en 3 fases para extraerlo a la Cárcel de Seguridad del Búnker ARGUS.' },
+            { title: '3. Purificación en el Búnker (Coste: 3 Viales Omega)', desc: 'Al terminar la misión, HULK (Z) entra automáticamente en la Cárcel del Búnker: inyectarle 3 Viales Omega dispara el Ritual de Cura Genética para pasarlo al Escuadrón AESIR (+ hasta 2 Héroes Vivos rescatados, o Bruce Banner en Caja Base).' }
         ],
         setupInstructions: [
             '[BORRADOR — PENDIENTE DE REVISIÓN DETALLADA DE LOSETAS Y BALANCE EN SIMULADOR]',

@@ -1223,22 +1223,47 @@ export const useGameLogic = () => {
         const vialGrantAmount = foundCureVial
             ? Math.min(MAX_OMEGA_CYLINDERS - totalVialsFound, id === 'm_mhd2' ? 2 : 1)
             : 0;
-        const hulkVialCost = id === 'm_hulk_gamma' ? 3 : 0;
         const nextCylinders = Math.max(
             0,
-            Math.min(MAX_OMEGA_CYLINDERS, omegaCylinders + vialGrantAmount - hulkVialCost)
+            Math.min(MAX_OMEGA_CYLINDERS, omegaCylinders + vialGrantAmount)
         );
         const nextTotalVials = foundCureVial
             ? Math.min(MAX_OMEGA_CYLINDERS, totalVialsFound + vialGrantAmount)
             : totalVialsFound;
 
-        if (hulkVialCost > 0) {
-            setOmegaCylinders(nextCylinders);
+        // When MH-GAMMA completes, automatically place Hulk (Z) in the Bunker Prison so players can trigger the 3-Vial Genetic Cure Ritual!
+        let nextHeroesList = heroes;
+        if (id === 'm_hulk_gamma' && playerAlignment === 'ALIVE') {
+            const alreadyHasHulk = heroes.some((h) => normalizeHeroAliasKey(h.alias) === 'hulk');
+            if (!alreadyHasHulk) {
+                const coreBox = GAME_EXPANSIONS.find((exp) => exp.id === 'core_box');
+                const hulkTemplate = coreBox?.zombieHeroes.find((h) => h.id === 'z_hulk');
+                if (hulkTemplate) {
+                    const capturedHulk: Hero = {
+                        ...hulkTemplate,
+                        id: `prisoner_hulk_${Date.now()}`,
+                        templateId: hulkTemplate.id,
+                        alias: 'HULK (Z)',
+                        status: 'CAPTURED',
+                        assignedMissionId: null,
+                        expansionId: 'core_box'
+                    };
+                    nextHeroesList = [...heroes, capturedHulk];
+                    setHeroes(nextHeroesList);
+                }
+            }
             handleTickerUpdate(
                 lang === 'es'
-                    ? 'PACIENTE CERO CONTENIDO: TIERRAS BALDÍAS LIBERADAS (-3 VIALES OMEGA). AÑADE A HULK Y A LOS HÉROES RESCATADOS EN EL BÚNKER.'
-                    : 'PATIENT ZERO CONTAINED: BADLANDS LIBERATED (-3 OMEGA VIALS). ADD HULK AND RESCUED HEROES IN THE BUNKER.'
+                    ? 'PACIENTE CERO CAPTURADO: HULK (Z) TRASLADADO A LA CÁRCEL DEL BÚNKER (COSTE DE CURA: 3 VIALES OMEGA).'
+                    : 'PATIENT ZERO CAPTURED: HULK (Z) TRANSFERRED TO BUNKER PRISON (CURE COST: 3 OMEGA VIALS).'
             );
+            dispatchArgusToast({
+                type: 'success',
+                title: lang === 'es' ? 'HULK (Z) EN CÁRCEL DE SEGURIDAD' : 'HULK (Z) IN SECURITY PRISON',
+                message: lang === 'es'
+                    ? 'Ve al Búnker ARGUS con 3 Viales Omega para iniciar el Ritual de Cura Genética sobre el Paciente Cero.'
+                    : 'Visit the ARGUS Bunker with 3 Omega Vials to trigger the Genetic Cure Ritual on Patient Zero.'
+            });
         } else if (foundCureVial) {
             setOmegaCylinders(nextCylinders);
             setTotalVialsFound(nextTotalVials);
@@ -1261,7 +1286,7 @@ export const useGameLogic = () => {
         }
 
         if (playerAlignment) {
-            await saveData(heroes, nextSet, nextCylinders, nextTotalVials, permanentlyZombifiedAliases, nextCosmicArc);
+            await saveData(nextHeroesList, nextSet, nextCylinders, nextTotalVials, permanentlyZombifiedAliases, nextCosmicArc);
         }
     };
 
@@ -1616,9 +1641,22 @@ export const useGameLogic = () => {
         nextHeroes[heroIndex] = transformedHero;
         setHeroes(nextHeroes);
 
+        const vialCost = targetAlignment === 'ALIVE' && aliasKey === 'hulk' ? 3 : 1;
+        if (targetAlignment === 'ALIVE' && omegaCylinders < vialCost) {
+            await dispatchArgusAlert({
+                variant: 'AMBER',
+                code: 'NEVERA OMEGA // SIN STOCK SUFICIENTE',
+                title: lang === 'es' ? `Se requieren ${vialCost} Viales Omega` : `${vialCost} Omega Vials required`,
+                message: lang === 'es'
+                    ? `Necesitas ${vialCost} Viales disponibles en la Nevera Omega para purificar a ${currentHero.alias}.`
+                    : `You need ${vialCost} available Omega Vials in the Fridge to purify ${currentHero.alias}.`
+            });
+            return;
+        }
+
         if (targetAlignment === 'ALIVE') {
-            handleTickerUpdate(`SUJETO ${transformedHero.alias} CURADO (ÚLTIMA OPORTUNIDAD).`);
-            const nextCylinders = Math.max(0, Math.min(MAX_OMEGA_CYLINDERS, omegaCylinders - 1));
+            handleTickerUpdate(`SUJETO ${transformedHero.alias} CURADO (ÚLTIMA OPORTUNIDAD · -${vialCost} VIAL${vialCost > 1 ? 'ES' : ''}).`);
+            const nextCylinders = Math.max(0, Math.min(MAX_OMEGA_CYLINDERS, omegaCylinders - vialCost));
             setOmegaCylinders(nextCylinders);
             await saveData(nextHeroes, completedMissionIds, nextCylinders, totalVialsFound, permanentlyZombifiedAliases);
         } else {
