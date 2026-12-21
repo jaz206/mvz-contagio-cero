@@ -542,15 +542,8 @@ export const USAMap: React.FC<USAMapProps> = ({
             .attr('class', (d: any) => `state ${getFactionStyle(d.properties.name)} transition-all duration-200 cursor-crosshair`)
             .attr('d', pathGenerator as any)
             .attr('data-controlled', (d: any) => (isControlledState(d.properties.name) ? 'true' : 'false'))
-            .style('filter', (d: any) => {
-                if (!isControlledState(d.properties.name)) return 'none';
-                if (factionStates.magneto.has(d.properties.name)) return 'drop-shadow(0 0 10px rgba(248,113,113,0.45))';
-                if (factionStates.kingpin.has(d.properties.name)) return 'drop-shadow(0 0 10px rgba(216,180,254,0.45))';
-                if (factionStates.hulk.has(d.properties.name)) return 'drop-shadow(0 0 10px rgba(190,242,100,0.45))';
-                if (factionStates.doom.has(d.properties.name)) return 'drop-shadow(0 0 10px rgba(125,211,252,0.45))';
-                return 'none';
-            })
-            .style('stroke-width', (d: any) => (isControlledState(d.properties.name) ? 2.5 : 1))
+            .style('filter', 'none')
+            .style('stroke-width', (d: any) => (isControlledState(d.properties.name) ? 1.4 : 1))
             .on('mouseenter', (_event, d: any) => {
                 const stateName = d?.properties?.name || '';
                 const factionKey = getControlledZoneKey(stateName);
@@ -595,24 +588,27 @@ export const USAMap: React.FC<USAMapProps> = ({
                     group.append('path')
                         .attr('class', 'controlled-zone-fill')
                         .attr('d', pathGenerator as any)
-                        .style('fill', playerAlignment === 'ZOMBIE' ? 'rgba(132, 204, 22, 0.72)' : 'rgba(34, 211, 238, 0.78)')
-                        .style('stroke', playerAlignment === 'ZOMBIE' ? '#bef264' : '#a5f3fc')
-                        .style('stroke-width', 2)
-                        .style('stroke-dasharray', '7 6')
-                        .style('filter', playerAlignment === 'ZOMBIE' ? 'drop-shadow(0 0 16px rgba(132,204,22,0.75))' : 'drop-shadow(0 0 16px rgba(34,211,238,0.75))');
+                        .style('fill', playerAlignment === 'ZOMBIE' ? 'rgba(26, 46, 5, 0.62)' : 'rgba(8, 47, 73, 0.62)')
+                        .style('stroke', playerAlignment === 'ZOMBIE' ? 'rgba(132, 204, 22, 0.48)' : 'rgba(56, 189, 248, 0.45)')
+                        .style('stroke-width', 1.1)
+                        .style('stroke-dasharray', 'none');
 
                     group.append('path')
                         .attr('class', 'controlled-zone-border')
                         .attr('d', pathGenerator as any)
                         .style('fill', 'none')
-                        .style('stroke', '#cffafe')
-                        .style('stroke-width', 1.2)
-                        .style('stroke-dasharray', '2 10')
-                        .style('filter', 'drop-shadow(0 0 8px rgba(34,211,238,0.85))');
+                        .style('stroke', playerAlignment === 'ZOMBIE' ? 'rgba(190, 242, 100, 0.22)' : 'rgba(125, 211, 252, 0.22)')
+                        .style('stroke-width', 0.8)
+                        .style('stroke-dasharray', '3 7');
 
                     return group;
                 },
-                (update) => update,
+                (update) => {
+                    update.select('path.controlled-zone-fill')
+                        .style('fill', playerAlignment === 'ZOMBIE' ? 'rgba(26, 46, 5, 0.62)' : 'rgba(8, 47, 73, 0.62)')
+                        .style('stroke', playerAlignment === 'ZOMBIE' ? 'rgba(132, 204, 22, 0.48)' : 'rgba(56, 189, 248, 0.45)');
+                    return update;
+                },
                 (exit) => exit.remove()
             );
 
@@ -624,23 +620,7 @@ export const USAMap: React.FC<USAMapProps> = ({
             const zoneKey = getControlledZoneKey(d.properties.name);
             const shouldExpand = zoneKey ? newlyControlledZoneKeys.includes(zoneKey) : false;
 
-            const length = pathNode.getTotalLength();
-            const samples = [0.1, 0.32, 0.54, 0.76, 0.92]
-                .map((ratio) => pathNode.getPointAtLength(length * ratio))
-                .filter(Boolean);
-
             group.selectAll('circle.zone-node').remove();
-            samples.forEach((point) => {
-                group.append('circle')
-                    .attr('class', 'zone-node')
-                    .attr('cx', point.x)
-                    .attr('cy', point.y)
-                    .attr('r', 3.5)
-                    .style('fill', '#ccfbf1')
-                    .style('stroke', '#06b6d4')
-                    .style('stroke-width', 1)
-                    .style('filter', 'drop-shadow(0 0 6px rgba(34,211,238,0.8))');
-            });
 
             const centroid = pathGenerator.centroid(d);
             const cx = centroid?.[0];
@@ -667,12 +647,15 @@ export const USAMap: React.FC<USAMapProps> = ({
 
             group.select('path.controlled-zone-fill')
                 .attr('clip-path', `url(#${clipId})`)
-                .style('fill', 'rgba(34, 211, 238, 0.9)')
-                .style('opacity', 1);
+                .style('fill', playerAlignment === 'ZOMBIE' ? 'rgba(54, 83, 20, 0.7)' : 'rgba(14, 116, 144, 0.52)')
+                .style('opacity', 1)
+                .transition()
+                .duration(2600)
+                .style('fill', playerAlignment === 'ZOMBIE' ? 'rgba(26, 46, 5, 0.62)' : 'rgba(8, 47, 73, 0.62)');
 
             clipCircle
                 .transition()
-                .duration(5200)
+                .duration(3600)
                 .ease(d3.easeCubicOut)
                 .attr('r', maxRadius);
         });
@@ -708,53 +691,38 @@ export const USAMap: React.FC<USAMapProps> = ({
             group.attr('transform', `translate(${cx},${cy})`);
             group.selectAll('*').remove();
 
-            const outerRadius = Math.max(36, Math.min(62, 24 + d.features.length * 4));
+            const isZombieMode = playerAlignment === 'ZOMBIE';
+            const coreStroke = isZombieMode ? 'rgba(132, 204, 22, 0.45)' : 'rgba(56, 189, 248, 0.42)';
+            const coreAccent = isZombieMode ? 'rgba(190, 242, 100, 0.5)' : 'rgba(125, 211, 252, 0.5)';
+            const outerRadius = Math.max(24, Math.min(36, 18 + d.features.length * 1.6));
 
             group.append('circle')
                 .attr('r', outerRadius)
-                .style('fill', 'rgba(34, 211, 238, 0.08)')
-                .style('stroke', '#67e8f9')
-                .style('stroke-width', 2)
-                .style('stroke-dasharray', '9 7')
-                .style('filter', 'drop-shadow(0 0 16px rgba(34,211,238,0.95))');
+                .style('fill', isZombieMode ? 'rgba(26, 46, 5, 0.35)' : 'rgba(8, 47, 73, 0.38)')
+                .style('stroke', coreStroke)
+                .style('stroke-width', 1.2)
+                .style('stroke-dasharray', '6 5');
 
             group.append('circle')
-                .attr('r', outerRadius + 10)
+                .attr('r', outerRadius + 7)
                 .style('fill', 'none')
-                .style('stroke', '#22d3ee')
-                .style('stroke-width', 1.5)
-                .style('stroke-dasharray', '4 8')
-                .style('opacity', 0.85)
-                .style('filter', 'drop-shadow(0 0 10px rgba(34,211,238,0.75))');
+                .style('stroke', coreAccent)
+                .style('stroke-width', 0.9)
+                .style('stroke-dasharray', '3 8')
+                .style('opacity', 0.55);
 
             const scanner = group.append('g')
-                .attr('class', 'zone-scanner')
-                .style('filter', 'drop-shadow(0 0 10px rgba(34,211,238,0.8))');
+                .attr('class', 'zone-scanner');
 
             scanner.append('line')
                 .attr('x1', 0)
                 .attr('y1', 0)
                 .attr('x2', 0)
-                .attr('y2', -(outerRadius + 14))
-                .style('stroke', '#22d3ee')
-                .style('stroke-width', 2)
-                .style('stroke-linecap', 'round');
-
-            scanner.append('circle')
-                .attr('r', outerRadius + 12)
-                .style('fill', 'none')
-                .style('stroke', '#22d3ee')
-                .style('stroke-width', 1)
-                .style('stroke-dasharray', '4 7')
-                .style('opacity', 0.95);
-
-            scanner.append('image')
-                .attr('href', GITHUB_SHIELD_LOGO_URL)
-                .attr('x', -18)
-                .attr('y', -18)
-                .attr('width', 36)
-                .attr('height', 36)
-                .attr('opacity', 0.98);
+                .attr('y2', -(outerRadius + 6))
+                .style('stroke', coreAccent)
+                .style('stroke-width', 1.2)
+                .style('stroke-linecap', 'round')
+                .style('opacity', 0.65);
 
             scanner.append('animateTransform')
                 .attr('attributeName', 'transform')
@@ -762,8 +730,16 @@ export const USAMap: React.FC<USAMapProps> = ({
                 .attr('type', 'rotate')
                 .attr('from', '0 0 0')
                 .attr('to', '360 0 0')
-                .attr('dur', '9s')
+                .attr('dur', '12s')
                 .attr('repeatCount', 'indefinite');
+
+            group.append('image')
+                .attr('href', isZombieMode ? GITHUB_ZOMBIE_LOGO_URL : GITHUB_SHIELD_LOGO_URL)
+                .attr('x', -13)
+                .attr('y', -13)
+                .attr('width', 26)
+                .attr('height', 26)
+                .attr('opacity', 0.82);
         });
 
         previousControlledZonesRef.current = { ...controlledZones };
@@ -779,7 +755,9 @@ export const USAMap: React.FC<USAMapProps> = ({
             })
             .attr('text-anchor', 'middle')
             .attr('dominant-baseline', 'central')
-            .style('fill', 'rgba(226, 232, 240, 0.56)')
+            .style('fill', (d: any) => isControlledState(d.properties.name)
+                ? (playerAlignment === 'ZOMBIE' ? 'rgba(217, 249, 157, 0.85)' : 'rgba(186, 230, 253, 0.82)')
+                : 'rgba(226, 232, 240, 0.56)')
             .style('font-size', '8.5px')
             .style('paint-order', 'stroke fill')
             .style('stroke', 'rgba(2, 6, 23, 0.92)')

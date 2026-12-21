@@ -1,10 +1,7 @@
 import { I18nString } from '../types';
+import { HERO_LORE_EXTENDED, HeroLoreEntry } from './heroLoreExtended';
 
-interface HeroLoreEntry {
-    origin: I18nString;
-    bio: I18nString;
-    currentStory: I18nString;
-}
+export type { HeroLoreEntry };
 
 const normalizeHeroKey = (value: string) => value
     .normalize('NFD')
@@ -393,7 +390,33 @@ const HERO_LORE: Record<string, HeroLoreEntry> = {
     )
 };
 
+const MERGED_HERO_LORE: Record<string, HeroLoreEntry> = {
+    ...HERO_LORE_EXTENDED,
+    ...HERO_LORE
+};
+
+const normalizeBaseHeroKey = (value: string) => value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\(z\)/g, '')
+    .replace(/\(zombie\)/g, '')
+    .replace(/\(artist edition\)/g, 'artist')
+    .replace(/\(artist\)/g, 'artist')
+    .replace(/\(old man\)/g, 'oldman')
+    .replace(/[^a-z0-9]+/g, '');
+
+/**
+ * Resolves the complete bilingual dossier (origin, powers/bio, and tactical assessment)
+ * for any Living or Zombie Hero alias across all expansions.
+ */
 export const getHeroLoreEntry = (alias?: string): HeroLoreEntry | undefined => {
     if (!alias) return undefined;
-    return HERO_LORE[normalizeHeroKey(alias)];
+    const exactKey = normalizeHeroKey(alias);
+    if (MERGED_HERO_LORE[exactKey]) return MERGED_HERO_LORE[exactKey];
+    const baseKey = normalizeBaseHeroKey(alias);
+    if (MERGED_HERO_LORE[baseKey]) return MERGED_HERO_LORE[baseKey];
+    // Fallback removing artist suffix if base character exists
+    const withoutArtist = baseKey.replace(/artist$/g, '');
+    return MERGED_HERO_LORE[withoutArtist];
 };

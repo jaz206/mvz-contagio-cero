@@ -247,10 +247,15 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
     const t = translations[language];
     const selectedHero = heroes.find(h => h.id === selectedHeroId);
     const selectedHeroLore = selectedHero ? getHeroLoreEntry(selectedHero.alias) : undefined;
+    const selectedHeroAlignment: 'ALIVE' | 'ZOMBIE' = selectedHero
+        ? (selectedHero.status === 'CAPTURED'
+            ? (playerAlignment === 'ZOMBIE' ? 'ALIVE' : 'ZOMBIE')
+            : (playerAlignment || ((selectedHero as any).alignment || 'ALIVE')))
+        : (playerAlignment || 'ALIVE');
     const selectedHeroImageUrl = selectedHero
         ? preferGithubCharacterImage(
             selectedHero.alias,
-            playerAlignment || ((selectedHero as any).alignment || 'ALIVE'),
+            selectedHeroAlignment,
             selectedHero.imageUrl
         )
         : '';
@@ -264,21 +269,21 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
         class: isSpanishLanguage(language) ? 'CLASE' : 'CLASS',
         status: isSpanishLanguage(language) ? 'ESTADO' : 'STATUS',
         key: isSpanishLanguage(language) ? 'CLAVE' : 'CLEARANCE',
-        evaluation: isSpanishLanguage(language) ? 'EVALUACION DE S.H.I.E.L.D.' : 'S.H.I.E.L.D. EVALUATION',
+        evaluation: isSpanishLanguage(language) ? 'EVALUACIÓN DE S.H.I.E.L.D.' : 'S.H.I.E.L.D. EVALUATION',
         access: isSpanishLanguage(language) ? 'ACCESO' : 'ACCESS',
         tabs: {
             dossier: isSpanishLanguage(language) ? 'Expediente' : 'Dossier',
             history: isSpanishLanguage(language) ? 'Historia' : 'History',
-            powers: isSpanishLanguage(language) ? 'Poderes' : 'Powers'
+            powers: isSpanishLanguage(language) ? 'Ficha del Juego' : 'Game Sheet'
         },
         abilityLabels: {
-            blue: isSpanishLanguage(language) ? 'AZUL' : 'BLUE',
-            yellow: isSpanishLanguage(language) ? 'AMARILLA' : 'YELLOW',
-            orange: isSpanishLanguage(language) ? 'NARANJA' : 'ORANGE',
-            red: isSpanishLanguage(language) ? 'ROJA' : 'RED'
+            blue: isSpanishLanguage(language) ? 'NIVEL AZUL · 0 PX' : 'BLUE LEVEL · 0 XP',
+            yellow: isSpanishLanguage(language) ? 'NIVEL AMARILLO · 7 PX' : 'YELLOW LEVEL · 7 XP',
+            orange: isSpanishLanguage(language) ? 'NIVEL NARANJA · 19 PX' : 'ORANGE LEVEL · 19 XP',
+            red: isSpanishLanguage(language) ? 'NIVEL ROJO · 43 PX' : 'RED LEVEL · 43 PX'
         }
     };
-    const dossierIsZombie = playerAlignment === 'ZOMBIE';
+    const dossierIsZombie = selectedHeroAlignment === 'ZOMBIE';
     const dossierAccentClass = dossierIsZombie ? 'text-lime-400' : 'text-cyan-400';
     const dossierBorderClass = dossierIsZombie ? 'border-lime-600' : 'border-cyan-600';
     const dossierPanelClass = dossierIsZombie ? 'border-lime-900/50 bg-lime-950/10' : 'border-cyan-900/50 bg-cyan-950/10';
@@ -1102,10 +1107,10 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                             {/* BIO DATA OVERLAY */}
                             <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
                             <div className="absolute left-4 right-4 bottom-[96px] z-20 hidden sm:block">
-                                <BiometricMonitor alignment={playerAlignment || 'ALIVE'} compact />
+                                <BiometricMonitor alignment={selectedHeroAlignment} compact />
                             </div>
                             <div className="absolute bottom-0 left-0 right-0 p-5 pt-12 z-20">
-                                <div className={`text-[9px] font-bold ${playerAlignment === 'ZOMBIE' ? 'text-lime-400' : 'text-cyan-400'} tracking-[0.35em] mb-1`}>
+                                <div className={`text-[9px] font-bold ${dossierIsZombie ? 'text-lime-400' : 'text-cyan-400'} tracking-[0.35em] mb-1`}>
                                     {dossierIsZombie ? 'ARCHIVO CONTAMINADO' : 'EXPEDIENTE OPERATIVO'}
                                 </div>
                                 <h2 className="text-3xl md:text-4xl font-black text-white uppercase italic tracking-tight leading-none mb-1 drop-shadow-lg" style={{ fontFamily: 'Impact, sans-serif' }}>
@@ -1155,27 +1160,31 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                                     </div>
                                 )}
 
-                                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                                <div className="grid grid-cols-2 gap-2 sm:grid-cols-7">
                                     <div className="border border-red-900/70 bg-slate-950 p-2 min-w-0">
-                                        <div className="text-[8px] text-red-400 font-bold uppercase tracking-[0.2em]">{language === 'es' ? 'VIDA' : 'LIFE'}</div>
-                                        <div className="text-2xl font-black text-white leading-tight mt-0.5">{selectedHeroSheet?.life || 'N/D'}</div>
+                                        <div className="text-[8px] text-red-400 font-bold uppercase tracking-[0.2em]">{isSpanishLanguage(language) ? 'VIDA' : 'LIFE'}</div>
+                                        <div className="text-2xl font-black text-white leading-tight mt-0.5 tabular-nums">{selectedHeroSheet?.life || '3'}</div>
                                     </div>
-                                    <div className="border border-cyan-900/70 bg-slate-950 p-2 min-w-0">
-                                        <div className="text-[8px] text-cyan-400 font-bold uppercase tracking-[0.2em]">{language === 'es' ? 'TIPO' : 'TYPE'}</div>
-                                        <div className="text-xs font-black text-white uppercase leading-tight mt-1 truncate">{selectedHeroSheet?.type || selectedHero.class}</div>
-                                        <div className="text-[8px] uppercase text-slate-400 leading-none mt-0.5">{selectedHeroSheet?.attack || 'ATK'}</div>
+                                    <div className="border border-cyan-900/70 bg-slate-950 p-2 min-w-0 sm:col-span-2">
+                                        <div className="text-[8px] text-cyan-400 font-bold uppercase tracking-[0.2em]">{isSpanishLanguage(language) ? 'ATAQUE' : 'ATTACK'}</div>
+                                        <div className="text-xs font-black text-white uppercase leading-tight mt-1 break-words" title={selectedHeroSheet?.attack || selectedHero.class}>{selectedHeroSheet?.attack || selectedHero.class}</div>
+                                        <div className="text-[8px] uppercase text-slate-400 leading-none mt-1">{selectedHeroSheet?.type || selectedHero.class}</div>
                                     </div>
                                     <div className="border border-emerald-900/70 bg-slate-950 p-2 min-w-0">
-                                        <div className="text-[8px] text-emerald-400 font-bold uppercase tracking-[0.2em]">{language === 'es' ? 'DADOS' : 'DICE'}</div>
-                                        <div className="text-2xl font-black text-white leading-tight mt-0.5">{selectedHeroSheet?.dice || 'N/D'}</div>
+                                        <div className="text-[8px] text-emerald-400 font-bold uppercase tracking-[0.2em]">{isSpanishLanguage(language) ? 'DADOS' : 'DICE'}</div>
+                                        <div className="text-2xl font-black text-white leading-tight mt-0.5 tabular-nums">{selectedHeroSheet?.dice || 'N/D'}</div>
                                     </div>
                                     <div className="border border-blue-900/70 bg-slate-950 p-2 min-w-0">
-                                        <div className="text-[8px] text-blue-400 font-bold uppercase tracking-[0.2em]">TO HIT</div>
-                                        <div className="text-2xl font-black text-white leading-tight mt-0.5">{selectedHeroSheet?.toHit || 'N/D'}</div>
+                                        <div className="text-[8px] text-blue-400 font-bold uppercase tracking-[0.2em]">{isSpanishLanguage(language) ? 'PRECISIÓN' : 'TO HIT'}</div>
+                                        <div className="text-2xl font-black text-white leading-tight mt-0.5 tabular-nums">{selectedHeroSheet?.toHit || 'N/D'}</div>
                                     </div>
                                     <div className="border border-violet-900/70 bg-slate-950 p-2 min-w-0">
-                                        <div className="text-[8px] text-violet-400 font-bold uppercase tracking-[0.2em]">{language === 'es' ? 'ALCANCE' : 'RANGE'}</div>
-                                        <div className="text-2xl font-black text-white leading-tight mt-0.5">{selectedHeroSheet?.range || 'N/D'}</div>
+                                        <div className="text-[8px] text-violet-400 font-bold uppercase tracking-[0.2em]">{isSpanishLanguage(language) ? 'ALCANCE' : 'RANGE'}</div>
+                                        <div className="text-2xl font-black text-white leading-tight mt-0.5 tabular-nums">{selectedHeroSheet?.range || '0'}</div>
+                                    </div>
+                                    <div className="border border-amber-900/70 bg-slate-950 p-2 min-w-0">
+                                        <div className="text-[8px] text-amber-400 font-bold uppercase tracking-[0.2em]">{isSpanishLanguage(language) ? 'RESIST.' : 'TOUGH.'}</div>
+                                        <div className="text-2xl font-black text-amber-300 leading-tight mt-0.5 tabular-nums">{selectedHeroSheet?.toughness || '3'}</div>
                                     </div>
                                 </div>
 
@@ -1209,7 +1218,34 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
 
                                 <div className="border border-slate-800 bg-slate-950/80 p-3.5 rounded-sm">
                                     {heroDossierTab === 'EXPEDIENTE' && (
-                                        <div className="space-y-3 text-xs leading-relaxed text-slate-200 font-sans">
+                                        <div className="space-y-3.5 text-xs leading-relaxed text-slate-200 font-sans">
+                                            {/* Tactical Attributes FUE / AGI / INT */}
+                                            <div className="grid grid-cols-3 gap-2.5 border border-slate-800/90 bg-slate-900/50 p-3 rounded-sm">
+                                                {[
+                                                    { label: isSpanishLanguage(language) ? 'FUERZA' : 'STRENGTH', value: selectedHero.stats?.strength ?? 6, bar: 'bg-red-500' },
+                                                    { label: isSpanishLanguage(language) ? 'AGILIDAD' : 'AGILITY', value: selectedHero.stats?.agility ?? 6, bar: 'bg-emerald-400' },
+                                                    { label: isSpanishLanguage(language) ? 'INTELECTO' : 'INTELLECT', value: selectedHero.stats?.intellect ?? 6, bar: 'bg-cyan-400' }
+                                                ].map((stat) => (
+                                                    <div key={stat.label} className="space-y-1">
+                                                        <div className="flex items-center justify-between text-[9px] font-mono font-bold uppercase tracking-wider">
+                                                            <span className="text-slate-400">{stat.label}</span>
+                                                            <span className="text-white tabular-nums">{stat.value}/10</span>
+                                                        </div>
+                                                        <div className="h-1.5 w-full bg-slate-950 border border-slate-800 overflow-hidden rounded-full">
+                                                            <div className={`h-full ${stat.bar}`} style={{ width: `${Math.min(100, Math.max(10, stat.value * 10))}%` }} />
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            {/* Powers & Capabilities */}
+                                            <div className="border border-cyan-900/50 bg-cyan-950/15 p-3 rounded-sm">
+                                                <div className="text-[9px] font-mono font-black uppercase tracking-[0.22em] text-cyan-400 mb-1.5">
+                                                    {isSpanishLanguage(language) ? 'PODERES, EQUIPAMIENTO Y CAPACIDADES' : 'POWERS, GEAR & CAPABILITIES'}
+                                                </div>
+                                                <p className="text-xs leading-relaxed text-slate-200">{selectedHeroPowers}</p>
+                                            </div>
+
                                             {playerAlignment !== 'ZOMBIE' && selectedHero.status !== 'CAPTURED' && (
                                                 <div className="border border-amber-700/60 bg-amber-950/20 p-3.5 space-y-2.5 rounded-sm">
                                                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1225,8 +1261,8 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                                                     <p className="text-xs text-slate-300 leading-relaxed">
                                                         {(selectedHero.cureCount || 0) >= 1
                                                             ? (isSpanishLanguage(language)
-                                                                ? 'Este héroe ya recibió 1 Vial de Cura. Si vuelve a caer a 0 de Salud, quedará Zombi para siempre.'
-                                                                : 'This hero already received 1 Cure Vial. Falling to 0 Health again turns them into a Zombie forever.')
+                                                                ? 'Este héroe ya recibió el Suero Omega una vez. Si vuelve a caer a 0 de Salud, quedará Zombi para siempre.'
+                                                                : 'This hero already received Omega Serum once. Falling to 0 Health again turns them into a Zombie forever.')
                                                             : (isSpanishLanguage(language)
                                                                 ? 'Si cae a 0 de Salud, pasará al mazo enemigo de Héroes Zombis y podrá ser recapturado y curado 1 sola vez.'
                                                                 : 'If reduced to 0 Health, they join the enemy Zombie Hero deck and can be recaptured and cured once.')}
@@ -1246,22 +1282,46 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                                     )}
 
                                     {heroDossierTab === 'HISTORIA' && (
-                                        <div className="space-y-4 text-[11px] leading-[1.6] text-cyan-50/90 whitespace-pre-line">
-                                            {selectedHeroHistory}
+                                        <div className="space-y-3.5 font-sans">
+                                            <div className="border-l-2 border-cyan-500/70 pl-3.5">
+                                                <div className="text-[9px] font-mono font-black uppercase tracking-[0.24em] text-cyan-400 mb-1.5">
+                                                    {isSpanishLanguage(language) ? 'ORIGEN Y TRAYECTORIA · ARCHIVO EARTH-616 / CONTAGIO CERO' : 'ORIGIN & BIOGRAPHY · EARTH-616 / CONTAGIO CERO'}
+                                                </div>
+                                                <p className="text-xs leading-[1.7] text-slate-100 whitespace-pre-line">{selectedHeroHistory}</p>
+                                            </div>
+                                            <div className="border border-slate-800 bg-slate-900/60 p-3 rounded-sm">
+                                                <div className="text-[9px] font-mono font-black uppercase tracking-[0.22em] text-slate-400 mb-1">
+                                                    {isSpanishLanguage(language) ? 'CAPACIDADES Y PERFIL DE PODER' : 'CAPABILITIES & POWER PROFILE'}
+                                                </div>
+                                                <p className="text-xs leading-relaxed text-slate-300">{selectedHeroPowers}</p>
+                                            </div>
                                         </div>
                                     )}
 
                                     {heroDossierTab === 'PODERES' && (
-                                        <div className="space-y-4">
-                                            <div className="grid gap-3 sm:grid-cols-2">
+                                        <div className="space-y-3.5">
+                                            <div className="grid gap-2.5 sm:grid-cols-2">
                                                 {heroDossierAbilityCards.map((ability) => (
-                                                    <div key={ability.key} className={`border ${ability.border} bg-slate-950/80 p-3`}>
-                                                        <div className={`text-[8px] font-bold uppercase tracking-[0.28em] ${ability.accent}`}>{ability.label}</div>
-                                                        <div className="mt-2 text-sm font-black uppercase text-white">{ability.title || 'N/D'}</div>
-                                                        <div className="mt-2 text-[11px] leading-[1.55] text-slate-200">{ability.text || 'Sin información registrada.'}</div>
+                                                    <div key={ability.key} className={`border ${ability.border} bg-slate-950/90 p-3 rounded-sm`}>
+                                                        <div className={`text-[8px] font-mono font-black uppercase tracking-[0.26em] ${ability.accent}`}>{ability.label}</div>
+                                                        <div className="mt-1.5 text-sm font-black uppercase text-white">{ability.title || 'N/D'}</div>
+                                                        <div className="mt-1.5 text-xs leading-[1.55] text-slate-200 font-sans">{ability.text || (isSpanishLanguage(language) ? 'Sin información registrada.' : 'No information recorded.')}</div>
                                                     </div>
                                                 ))}
                                             </div>
+                                            {selectedHeroSheet?.spawnAbility && (
+                                                <div className="border border-fuchsia-800/70 bg-fuchsia-950/20 p-3 rounded-sm">
+                                                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                                                        <span className="text-[9px] font-mono font-black uppercase tracking-[0.22em] text-fuchsia-300">
+                                                            {isSpanishLanguage(language) ? 'HABILIDAD DE APARICIÓN EN TABLERO (MODO ENEMIGO)' : 'BOARD SPAWN ABILITY (ENEMY PROFILE)'}
+                                                        </span>
+                                                        <span className="px-2 py-0.5 text-[9px] font-mono font-black uppercase border border-amber-500/70 bg-amber-950/50 text-amber-300 rounded-sm">
+                                                            {isSpanishLanguage(language) ? `RESISTENCIA ${selectedHeroSheet.toughness || '3'}` : `TOUGHNESS ${selectedHeroSheet.toughness || '3'}`}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-xs leading-relaxed text-slate-200 font-sans">{selectedHeroSheet.spawnAbility}</p>
+                                                </div>
+                                            )}
                                         </div>
                                     )}
                                 </div>
