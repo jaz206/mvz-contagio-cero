@@ -554,27 +554,37 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
         if (!availability.allowed || !availability.targetTemplate) {
             const requiredExpansionName = GAME_EXPANSIONS.find((exp) => exp.id === availability.targetTemplate?.expansionId)?.name
                 || availability.targetTemplate?.expansionId;
+            const isMissingExpansion = availability.reason === 'MISSING_EXPANSION';
+            const isStoryLocked = availability.reason === 'STORY_LOCKED';
             await dispatchArgusAlert({
-                variant: availability.reason === 'MISSING_EXPANSION' ? 'AMBER' : 'CRIMSON',
-                code: availability.reason === 'MISSING_EXPANSION' ? 'PROTOCOLO LÁZARO // EXPANSIÓN REQUERIDA' : 'PROTOCOLO LÁZARO // SIN CONTRAPARTE',
+                variant: isMissingExpansion ? 'AMBER' : 'CRIMSON',
+                code: isMissingExpansion
+                    ? 'PROTOCOLO LÁZARO // EXPANSIÓN REQUERIDA'
+                    : isStoryLocked
+                        ? 'PROTOCOLO LÁZARO // SUJETO DE CAMPAÑA'
+                        : 'PROTOCOLO LÁZARO // SIN CONTRAPARTE',
                 title: isSpanishLanguage(language)
                     ? `No puedes ${targetAlignment === 'ALIVE' ? 'curar' : 'infectar'} a ${hero.alias}`
                     : `Cannot ${targetAlignment === 'ALIVE' ? 'cure' : 'infect'} ${hero.alias}`,
-                message: availability.reason === 'MISSING_EXPANSION'
+                message: isMissingExpansion
                     ? (isSpanishLanguage(language)
                         ? `La carta ${targetAlignment === 'ALIVE' ? 'viva' : 'zombi'} de ${hero.alias} pertenece a una expansión desactivada en tu perfil.`
                         : `The ${targetAlignment === 'ALIVE' ? 'living' : 'zombie'} card for ${hero.alias} belongs to a disabled expansion.`)
-                    : (isSpanishLanguage(language)
-                        ? `No existe versión ${targetAlignment === 'ALIVE' ? 'viva' : 'zombi'} compatible para ${hero.alias} en el repositorio.`
-                        : `No compatible ${targetAlignment === 'ALIVE' ? 'living' : 'zombie'} variant exists for ${hero.alias}.`),
-                detailLines: requiredExpansionName
+                    : isStoryLocked
+                        ? (isSpanishLanguage(language)
+                            ? `${hero.alias} está bloqueado por protocolo narrativo (Jefe de la Tríada / antagonista de campaña) y no puede ser reclutado mediante cura estándar.`
+                            : `${hero.alias} is locked by campaign narrative protocol and cannot be recruited via standard cure.`)
+                        : (isSpanishLanguage(language)
+                            ? `No existe versión ${targetAlignment === 'ALIVE' ? 'viva' : 'zombi'} compatible para ${hero.alias} en el repositorio.`
+                            : `No compatible ${targetAlignment === 'ALIVE' ? 'living' : 'zombie'} variant exists for ${hero.alias}.`),
+                detailLines: isMissingExpansion && requiredExpansionName
                     ? [
                         isSpanishLanguage(language) ? `Expansión requerida: ${requiredExpansionName}` : `Required expansion: ${requiredExpansionName}`,
                         isSpanishLanguage(language) ? 'Actívala en el selector de expansiones para poder iniciar la secuencia genética.' : 'Enable it in the expansion selector to start the genetic cure.'
                     ]
                     : undefined,
                 confirmText: isSpanishLanguage(language) ? 'CERRAR' : 'CLOSE',
-                secondaryActionLabel: availability.reason === 'MISSING_EXPANSION' && onOpenExpansions
+                secondaryActionLabel: isMissingExpansion && onOpenExpansions
                     ? (isSpanishLanguage(language) ? 'ABRIR EXPANSIONES' : 'OPEN EXPANSIONS')
                     : undefined,
                 onSecondaryAction: onOpenExpansions

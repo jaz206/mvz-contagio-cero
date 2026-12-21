@@ -82,22 +82,44 @@ const getExpansionCandidates = (
     return candidates;
 };
 
+const PATIENT_ZERO_LIVING_HULK_FALLBACK: HeroTemplate = {
+    id: 'sg_hulk',
+    defaultName: 'Bruce Banner',
+    alias: 'HULK',
+    defaultClass: 'BRAWLER',
+    defaultStats: { strength: 10, agility: 5, intellect: 7 },
+    imageUrl: '',
+    bio: 'Paciente Cero purificado mediante triple dosis del Suero Omega tras la operación MH-GAMMA.',
+    defaultAlignment: 'ALIVE',
+    objectives: [],
+    currentStory: 'Tras neutralizar la radiación gamma necrótica en las Tierras Baldías, Bruce Banner lucha junto al Escuadrón Aesir en su única y última oportunidad.',
+    expansionId: 'core_box'
+};
+
+/**
+ * Evaluates whether a hero can be transformed (cured to ALIVE or infected to ZOMBIE)
+ * under the active campaign rules and owned expansions.
+ * Special case: Patient Zero Hulk (HULK (Z) -> HULK) bypasses story/expansion locks
+ * because curing him with 3 Omega Vials is the canonical reward of MH-GAMMA.
+ */
 export const getHeroTransformAvailability = (
     hero: Hero,
     targetAlignment: 'ALIVE' | 'ZOMBIE',
     allTemplates: HeroTemplate[],
     ownedExpansions: Set<string>
 ): TransformAvailability => {
-    if (isStoryLockedAlias(hero.alias)) {
+    const comparableAlias = cleanComparableText(hero.alias);
+    const isPatientZeroHulkCure = comparableAlias === 'hulk' && targetAlignment === 'ALIVE';
+
+    if (isStoryLockedAlias(hero.alias) && !isPatientZeroHulkCure) {
         return { allowed: false, reason: 'STORY_LOCKED' };
     }
 
-    if (hero.relatedHeroId === 'NO_VARIANT') {
+    if (hero.relatedHeroId === 'NO_VARIANT' && !isPatientZeroHulkCure) {
         return { allowed: false, reason: 'NO_VARIANT' };
     }
 
     const candidates: HeroTemplate[] = [];
-    const comparableAlias = cleanComparableText(hero.alias);
     const addCandidate = (candidate?: HeroTemplate) => {
         if (!candidate) return;
         if (candidate.defaultAlignment !== targetAlignment) return;
@@ -117,13 +139,26 @@ export const getHeroTransformAvailability = (
 
     getExpansionCandidates(targetAlignment, comparableAlias).forEach(addCandidate);
 
+    if (isPatientZeroHulkCure) {
+        const livingHulkTemplate = candidates[0] || PATIENT_ZERO_LIVING_HULK_FALLBACK;
+        return {
+            allowed: true,
+            reason: 'OK',
+            targetTemplate: livingHulkTemplate
+        };
+    }
+
     if (candidates.length === 0) {
         return { allowed: false, reason: 'NO_COUNTERPART' };
     }
 
     const availableCandidate = candidates.find((candidate) => isTemplateAvailableInOwnedExpansions(candidate, ownedExpansions));
     if (!availableCandidate) {
-        return { allowed: false, reason: 'MISSING_EXPANSION' };
+        return {
+            allowed: false,
+            reason: 'MISSING_EXPANSION',
+            targetTemplate: candidates[0]
+        };
     }
 
     return {

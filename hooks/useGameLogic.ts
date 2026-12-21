@@ -5,6 +5,7 @@ import { auth } from '../firebaseConfig';
 import { translations, Language } from '../translations';
 import { getHeroTemplates } from '../services/heroService';
 import { getHeroTransformAvailability } from '../services/heroVariantRuleService';
+import { preferGithubCharacterImage } from '../services/characterGithubImageService';
 import { getDefaultIntroConfig, getIntroConfig, saveIntroConfig } from '../services/introService';
 import { getDefaultStoryConfig, getStoryConfig, saveStoryConfig } from '../services/storyService';
 import { getCustomMissions, deleteMissionInDB, syncInitialMissionRepository } from '../services/missionService';
@@ -1616,14 +1617,28 @@ export const useGameLogic = () => {
             return;
         }
 
+        const vialCost = targetAlignment === 'ALIVE' && aliasKey === 'hulk' ? 3 : 1;
+        if (targetAlignment === 'ALIVE' && omegaCylinders < vialCost) {
+            await dispatchArgusAlert({
+                variant: 'AMBER',
+                code: 'NEVERA OMEGA // SIN STOCK SUFICIENTE',
+                title: lang === 'es' ? `Se requieren ${vialCost} Viales Omega` : `${vialCost} Omega Vials required`,
+                message: lang === 'es'
+                    ? `Necesitas ${vialCost} Viales disponibles en la Nevera Omega para purificar a ${currentHero.alias}.`
+                    : `You need ${vialCost} available Omega Vials in the Fridge to purify ${currentHero.alias}.`
+            });
+            return;
+        }
+
+        const resolvedAlias = targetTemplate.alias || currentHero.alias;
         const transformedHero: Hero = {
             id: `trans_${Date.now()}`,
             templateId: targetTemplate.id,
             name: targetTemplate.defaultName,
-            alias: targetTemplate.alias || currentHero.alias,
+            alias: resolvedAlias,
             class: targetTemplate.defaultClass,
             stats: targetTemplate.defaultStats,
-            imageUrl: targetTemplate.imageUrl || currentHero.imageUrl || '',
+            imageUrl: preferGithubCharacterImage(resolvedAlias, targetAlignment, targetTemplate.imageUrl || currentHero.imageUrl || ''),
             bio: targetTemplate.bio || currentHero.bio,
             status: 'AVAILABLE',
             assignedMissionId: null,
@@ -1640,19 +1655,6 @@ export const useGameLogic = () => {
         const nextHeroes = [...heroes];
         nextHeroes[heroIndex] = transformedHero;
         setHeroes(nextHeroes);
-
-        const vialCost = targetAlignment === 'ALIVE' && aliasKey === 'hulk' ? 3 : 1;
-        if (targetAlignment === 'ALIVE' && omegaCylinders < vialCost) {
-            await dispatchArgusAlert({
-                variant: 'AMBER',
-                code: 'NEVERA OMEGA // SIN STOCK SUFICIENTE',
-                title: lang === 'es' ? `Se requieren ${vialCost} Viales Omega` : `${vialCost} Omega Vials required`,
-                message: lang === 'es'
-                    ? `Necesitas ${vialCost} Viales disponibles en la Nevera Omega para purificar a ${currentHero.alias}.`
-                    : `You need ${vialCost} available Omega Vials in the Fridge to purify ${currentHero.alias}.`
-            });
-            return;
-        }
 
         if (targetAlignment === 'ALIVE') {
             handleTickerUpdate(`SUJETO ${transformedHero.alias} CURADO (ÚLTIMA OPORTUNIDAD · -${vialCost} VIAL${vialCost > 1 ? 'ES' : ''}).`);
