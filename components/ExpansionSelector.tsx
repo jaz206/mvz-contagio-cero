@@ -2,11 +2,11 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { GAME_EXPANSIONS } from '../data/gameContent';
 import { getHeroLoreEntry } from '../data/heroLore';
 import { getHeroTemplates } from '../services/heroService';
-import { preferGithubCharacterImage } from '../services/characterGithubImageService';
+import { preferGithubCharacterImage, GITHUB_SHIELD_LOGO_URL, GITHUB_ZOMBIE_LOGO_URL } from '../services/characterGithubImageService';
 import { isStoryLockedAlias } from '../services/storyLockService';
-import { hasAnyHeroWithTransformRule } from '../services/heroVariantRuleService';
+import { hasAnyHeroWithTransformRule, getHeroTransformAvailability } from '../services/heroVariantRuleService';
 import { Language } from '../translations';
-import { Hero, HeroTemplate } from '../types';
+import { Hero, HeroClass, HeroTemplate } from '../types';
 import { dispatchArgusAlert } from '../context/ArgusNotificationContext';
 
 const hasDetailedNarrative = (value: any): boolean => {
@@ -30,20 +30,34 @@ interface ExpansionSelectorProps {
     onToggleAllExpansions: (select: boolean) => void;
 }
 
+const CLASS_BADGE_STYLES: Record<HeroClass, string> = {
+    BRAWLER: 'border-red-500/60 bg-red-950/75 text-red-200',
+    BLASTER: 'border-sky-400/60 bg-sky-950/75 text-sky-200',
+    SCOUT: 'border-amber-400/60 bg-amber-950/75 text-amber-200',
+    TACTICIAN: 'border-purple-400/60 bg-purple-950/75 text-purple-200'
+};
+
+/**
+ * Tactical Deployment & Arsenal Setup screen (/setup) where players select their owned Marvel Zombies
+ * boxes/expansions and assemble their 1–6 Hero/Zombie starting squad with class balance, curability indicators,
+ * random squad presets, and instant character sheet preview.
+ */
 export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
     onConfirm, onBack, language, playerAlignment,
     ownedExpansions, onToggleExpansion, onToggleAllExpansions
 }) => {
     const [selectedHeroes, setSelectedHeroes] = useState<Hero[]>([]);
     const [searchTerm, setSearchTerm] = useState('');
+    const [classFilter, setClassFilter] = useState<'ALL' | HeroClass>('ALL');
     const [viewingSheet, setViewingSheet] = useState<string | null>(null);
     const [dbHeroes, setDbHeroes] = useState<HeroTemplate[]>([]);
     const [loadingDb, setLoadingDb] = useState(true);
 
+    const isEs = language === 'es';
     const isZombie = playerAlignment === 'ZOMBIE';
-    const borderColor = isZombie ? 'border-lime-500' : 'border-cyan-500';
-    const textColor = isZombie ? 'text-lime-400' : 'text-cyan-400';
-    const bgColor = isZombie ? 'bg-lime-600' : 'bg-cyan-600';
+    const borderColor = isZombie ? 'border-lime-500' : 'border-cyan-400';
+    const textColor = isZombie ? 'text-lime-400' : 'text-cyan-300';
+    const bgColor = isZombie ? 'bg-lime-500 text-slate-950' : 'bg-cyan-500 text-slate-950';
     const transformTargetAlignment = isZombie ? 'ALIVE' : 'ZOMBIE';
 
     useEffect(() => {
@@ -60,6 +74,15 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
 
         fetchFromDb();
     }, []);
+
+    useEffect(() => {
+        if (!viewingSheet) return;
+        const onKey = (ev: KeyboardEvent) => {
+            if (ev.key === 'Escape') setViewingSheet(null);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [viewingSheet]);
 
     const availableHeroes = useMemo(() => {
         if (loadingDb) return [];
@@ -78,31 +101,30 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
 
                 if (dbVersion) {
                     const loreEntry = playerAlignment === 'ALIVE' ? getHeroLoreEntry(dbVersion.alias) : undefined;
-                        return {
-                            ...localHero,
-                            name: dbVersion.defaultName,
-                            alias: dbVersion.alias,
-                            class: dbVersion.defaultClass,
-                            stats: dbVersion.defaultStats,
-                            imageUrl: preferGithubCharacterImage(dbVersion.alias, playerAlignment, dbVersion.imageUrl),
-                            bio: hasDetailedNarrative(dbVersion.bio) ? dbVersion.bio : (loreEntry?.bio || dbVersion.bio || localHero.bio),
-                            origin: hasDetailedNarrative(dbVersion.origin) ? dbVersion.origin : (loreEntry?.origin || dbVersion.origin || localHero.origin),
-                            imageParams: dbVersion.imageParams,
-                            characterSheetUrl: dbVersion.characterSheetUrl,
-                            currentStory: hasDetailedNarrative(dbVersion.currentStory) ? dbVersion.currentStory : (loreEntry?.currentStory || dbVersion.currentStory || localHero.currentStory),
-                            expansionId: dbVersion.expansionId || exp.id,
-                            relatedHeroId: dbVersion.relatedHeroId,
-                            playableSheets: dbVersion.playableSheets,
-                            isSelectable: dbVersion.isSelectable
-                        };
-                    }
+                    return {
+                        ...localHero,
+                        name: dbVersion.defaultName,
+                        alias: dbVersion.alias,
+                        class: dbVersion.defaultClass,
+                        stats: dbVersion.defaultStats,
+                        imageUrl: preferGithubCharacterImage(dbVersion.alias, playerAlignment, dbVersion.imageUrl),
+                        bio: hasDetailedNarrative(dbVersion.bio) ? dbVersion.bio : (loreEntry?.bio || dbVersion.bio || localHero.bio),
+                        origin: hasDetailedNarrative(dbVersion.origin) ? dbVersion.origin : (loreEntry?.origin || dbVersion.origin || localHero.origin),
+                        imageParams: dbVersion.imageParams,
+                        characterSheetUrl: dbVersion.characterSheetUrl,
+                        currentStory: hasDetailedNarrative(dbVersion.currentStory) ? dbVersion.currentStory : (loreEntry?.currentStory || dbVersion.currentStory || localHero.currentStory),
+                        expansionId: dbVersion.expansionId || exp.id,
+                        relatedHeroId: dbVersion.relatedHeroId,
+                        playableSheets: dbVersion.playableSheets,
+                        isSelectable: dbVersion.isSelectable
+                    };
+                }
 
                 return {
                     ...localHero,
                     imageUrl: preferGithubCharacterImage(localHero.alias, playerAlignment, localHero.imageUrl),
                     expansionId: exp.id,
-                    playableSheets: dbVersion?.playableSheets,
-                    isSelectable: dbVersion?.isSelectable ?? localHero.isSelectable
+                    isSelectable: localHero.isSelectable
                 };
             });
 
@@ -143,6 +165,10 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
             allHeroes = [...allHeroes, ...formattedCustomHeroes];
         }
 
+        if (classFilter !== 'ALL') {
+            allHeroes = allHeroes.filter((h) => h.class === classFilter);
+        }
+
         if (searchTerm) {
             const loweredSearchTerm = searchTerm.toLowerCase();
             allHeroes = allHeroes.filter(h =>
@@ -152,7 +178,7 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
         }
 
         return allHeroes;
-    }, [dbHeroes, isZombie, loadingDb, ownedExpansions, playerAlignment, searchTerm]);
+    }, [dbHeroes, isZombie, loadingDb, ownedExpansions, playerAlignment, searchTerm, classFilter]);
 
     const hasTransformRuleAvailable = useMemo(() => (
         hasAnyHeroWithTransformRule(selectedHeroes, transformTargetAlignment, dbHeroes, ownedExpansions)
@@ -173,13 +199,28 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
         setSelectedHeroes(prev => [...prev, hero]);
     };
 
+    const handleRandomSquad = (count: number) => {
+        const selectablePool = availableHeroes.filter((hero) => !isBlockedHero(hero));
+        if (selectablePool.length === 0) return;
+        const shuffled = [...selectablePool].sort(() => Math.random() - 0.5);
+        setSelectedHeroes(shuffled.slice(0, Math.min(count, 6)));
+    };
+
+    const classCounts = useMemo(() => {
+        const counts: Record<HeroClass, number> = { BRAWLER: 0, BLASTER: 0, SCOUT: 0, TACTICIAN: 0 };
+        selectedHeroes.forEach((h) => {
+            if (h.class in counts) counts[h.class] += 1;
+        });
+        return counts;
+    }, [selectedHeroes]);
+
     const handleConfirm = async () => {
         if (selectedHeroes.length === 0) {
             await dispatchArgusAlert({
                 variant: 'AMBER',
                 code: 'DESPLIEGUE INCOMPLETO',
-                title: language === 'es' ? 'Selecciona tu escuadrón' : 'Select your squad',
-                message: language === 'es' ? 'Debes elegir al menos un agente antes de iniciar la campaña.' : 'You must choose at least one agent before starting.'
+                title: isEs ? 'Selecciona tu escuadrón' : 'Select your squad',
+                message: isEs ? 'Debes elegir al menos un agente antes de iniciar la campaña.' : 'You must choose at least one agent before starting.'
             });
             return;
         }
@@ -188,8 +229,8 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
             await dispatchArgusAlert({
                 variant: 'AMBER',
                 code: 'PROTOCOLO LÁZARO // AVISO',
-                title: language === 'es' ? 'Regla de cura/infección limitada' : 'Cure/infection rule limited',
-                message: language === 'es'
+                title: isEs ? 'Regla de cura/infección limitada' : 'Cure/infection rule limited',
+                message: isEs
                     ? 'Con las expansiones activas no hay versiones compatibles para activar el complemento del búnker en este escuadrón. La partida continuará con normalidad.'
                     : 'With the active expansions there are no compatible versions for the bunker cure complement. The campaign will proceed normally.'
             });
@@ -198,8 +239,24 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
         onConfirm([...selectedHeroes]);
     };
 
+    const expansionNameMap = useMemo(
+        () => new Map(GAME_EXPANSIONS.map((e) => [e.id, e.name])),
+        []
+    );
+
     return (
-        <div className="fixed inset-0 z-[80] flex h-screen w-screen flex-col overflow-hidden bg-slate-950 font-mono">
+        <div className="fixed inset-0 z-[80] flex h-screen w-screen flex-col overflow-hidden bg-[#030712] font-mono text-slate-100">
+            {/* Subtle Tactical Ambient Grid */}
+            <div
+                className="pointer-events-none absolute inset-0 opacity-20"
+                style={{
+                    backgroundImage: isZombie
+                        ? 'radial-gradient(circle at 18% 12%, rgba(132,204,22,0.22), transparent 45%), radial-gradient(circle at 82% 88%, rgba(101,163,13,0.16), transparent 45%)'
+                        : 'radial-gradient(circle at 18% 12%, rgba(6,182,212,0.22), transparent 45%), radial-gradient(circle at 82% 88%, rgba(14,116,144,0.18), transparent 45%)'
+                }}
+            />
+
+            {/* Character Sheet Lightbox */}
             {viewingSheet && (
                 <div
                     className="fixed inset-0 z-[200] flex items-center justify-center bg-black/95 p-4 backdrop-blur-sm animate-fade-in"
@@ -209,108 +266,209 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                         <img
                             src={viewingSheet}
                             alt="Tactical Sheet"
-                            className="h-[85vh] w-auto max-w-[95vw] rounded-xl border-4 border-yellow-500 bg-black object-contain shadow-[0_0_50px_rgba(234,179,8,0.5)]"
+                            className="h-[85vh] w-auto max-w-[95vw] rounded-sm border-2 border-cyan-400 bg-black object-contain shadow-[0_0_50px_rgba(6,182,212,0.4)]"
                             onClick={(e) => e.stopPropagation()}
                             referrerPolicy="no-referrer"
                         />
                         <button
                             onClick={() => setViewingSheet(null)}
-                            className="mt-4 rounded border border-red-600 bg-red-900/80 px-8 py-2 text-xs font-bold uppercase tracking-widest text-white shadow-lg hover:bg-red-800"
+                            className="mt-4 rounded-sm border border-red-500 bg-red-950/90 px-8 py-2 text-xs font-black uppercase tracking-widest text-white shadow-lg hover:bg-red-800"
                         >
-                            {language === 'es' ? 'CERRAR' : 'CLOSE'}
+                            {isEs ? 'CERRAR FICHA (ESC)' : 'CLOSE SHEET (ESC)'}
                         </button>
                     </div>
                 </div>
             )}
 
-            <div className="z-20 flex h-16 flex-none items-center justify-between border-b border-slate-800 bg-slate-900 px-6 shadow-lg">
-                <div className="flex items-center gap-4">
-                    <button onClick={onBack} className="text-xl font-bold text-gray-400 hover:text-white">
-                        {'<'}
+            {/* Top Command Header */}
+            <header className="relative z-20 flex flex-none flex-wrap items-center justify-between gap-3 border-b border-slate-800/90 bg-slate-950/85 px-4 lg:px-6 py-3 backdrop-blur-md shadow-xl">
+                <div className="flex items-center gap-3.5 min-w-0">
+                    <button
+                        type="button"
+                        onClick={onBack}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center border border-slate-700 bg-slate-900/80 text-sm font-black text-slate-300 hover:border-cyan-400 hover:text-white transition-colors rounded-sm"
+                        title={isEs ? 'Volver a la historia' : 'Back to story'}
+                    >
+                        ←
                     </button>
-                    <h2 className={`text-xl font-black uppercase tracking-[0.2em] ${textColor}`}>
-                        {language === 'es' ? 'RECLUTAMIENTO TACTICO' : 'TACTICAL RECRUITMENT'}
-                    </h2>
+                    <div className={`hidden sm:flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 overflow-hidden bg-slate-950 ${isZombie ? 'border-lime-500 shadow-[0_0_16px_rgba(132,204,22,0.4)]' : 'border-cyan-400 shadow-[0_0_16px_rgba(6,182,212,0.4)]'}`}>
+                        <img
+                            src={isZombie ? GITHUB_ZOMBIE_LOGO_URL : GITHUB_SHIELD_LOGO_URL}
+                            alt="Logo"
+                            className="h-full w-full object-cover"
+                            referrerPolicy="no-referrer"
+                        />
+                    </div>
+                    <div className="min-w-0">
+                        <div className={`text-[9px] font-black uppercase tracking-[0.28em] ${isZombie ? 'text-lime-500' : 'text-cyan-500'}`}>
+                            {isZombie ? 'EARTH-Z // FORMACIÓN DE LA HORDA' : 'ARGUS // SALA DE DESPLIEGUE AESIR'}
+                        </div>
+                        <h2 className="text-base md:text-lg font-black uppercase tracking-[0.16em] text-white truncate">
+                            {isEs ? 'EXPANSIONES Y ESCUADRÓN INICIAL' : 'EXPANSIONS & STARTING SQUAD'}
+                        </h2>
+                    </div>
                 </div>
 
-                <div className="flex items-center gap-4">
-                    <div className="relative w-64">
+                <div className="flex items-center gap-2.5">
+                    <div className="relative w-44 sm:w-56">
                         <input
                             type="text"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            placeholder={language === 'es' ? 'BUSCAR AGENTE...' : 'SEARCH AGENT...'}
-                            className="w-full rounded-sm border border-slate-700 bg-slate-950 p-2 pl-8 text-xs text-white outline-none focus:border-cyan-500"
+                            placeholder={isEs ? 'Buscar héroe...' : 'Search hero...'}
+                            className="w-full rounded-sm border border-slate-700 bg-slate-900/90 py-2 pl-8 pr-3 text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400 transition-colors"
                         />
-                        <span className="absolute left-2 top-2 text-xs text-gray-500">Q</span>
+                        <svg viewBox="0 0 20 20" fill="none" className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-500" aria-hidden="true">
+                            <circle cx="9" cy="9" r="6" stroke="currentColor" strokeWidth="2" />
+                            <path d="M14 14L18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                        </svg>
                     </div>
 
                     <button
-                        onClick={handleConfirm}
+                        type="button"
+                        onClick={() => { void handleConfirm(); }}
                         disabled={selectedHeroes.length === 0}
-                        className={`px-6 py-2 text-xs font-bold uppercase tracking-widest transition-all ${selectedHeroes.length > 0 ? `${bgColor} text-white shadow-lg hover:brightness-110` : 'cursor-not-allowed bg-slate-800 text-gray-500'}`}
+                        className={`px-4 lg:px-6 py-2 text-xs font-black uppercase tracking-[0.18em] transition-all rounded-sm border ${selectedHeroes.length > 0 ? `${bgColor} border-white/40 shadow-[0_0_24px_rgba(6,182,212,0.35)] hover:brightness-110` : 'cursor-not-allowed border-slate-800 bg-slate-900 text-slate-500'}`}
                     >
-                        {language === 'es' ? `CONFIRMAR (${selectedHeroes.length})` : `CONFIRM (${selectedHeroes.length})`}
+                        {isEs ? `DESPLEGAR (${selectedHeroes.length}/6) →` : `DEPLOY (${selectedHeroes.length}/6) →`}
                     </button>
                 </div>
-            </div>
+            </header>
 
-            <div className="relative flex flex-1 overflow-hidden">
-                <div className="flex min-w-[250px] w-1/5 flex-col border-r border-slate-800 bg-slate-900">
-                    <div className="flex items-center justify-between border-b border-slate-800 bg-slate-950 p-3">
-                        <h3 className="text-xs font-bold uppercase tracking-widest text-gray-400">ARSENAL (EXPANSIONES)</h3>
-                        <div className="flex gap-1">
-                            <button onClick={() => onToggleAllExpansions(true)} className="px-1 text-[9px] text-cyan-500 hover:text-white">ALL</button>
-                            <span className="text-gray-600">|</span>
-                            <button onClick={() => onToggleAllExpansions(false)} className="px-1 text-[9px] text-gray-500 hover:text-white">NONE</button>
+            {/* 3-Column Responsive Command Deck */}
+            <div className="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-0 overflow-y-auto lg:overflow-hidden">
+                {/* LEFT: ARSENAL / OWNED EXPANSIONS */}
+                <aside className="lg:col-span-3 xl:col-span-2 border-b lg:border-b-0 lg:border-r border-slate-800/90 bg-slate-950/75 flex flex-col min-h-0 lg:h-full">
+                    <div className="flex items-center justify-between border-b border-slate-800 px-3.5 py-3 bg-slate-900/60 shrink-0">
+                        <div>
+                            <div className="text-[9px] font-black uppercase tracking-[0.24em] text-slate-400">
+                                {isEs ? 'PASO 01' : 'STEP 01'}
+                            </div>
+                            <h3 className={`text-xs font-black uppercase tracking-widest ${textColor}`}>
+                                {isEs ? 'TUS CAJAS' : 'YOUR BOXES'} ({ownedExpansions.size})
+                            </h3>
+                        </div>
+                        <div className="flex gap-1.5 text-[9px] font-black">
+                            <button
+                                type="button"
+                                onClick={() => onToggleAllExpansions(true)}
+                                className="border border-cyan-800 bg-cyan-950/40 px-1.5 py-0.5 text-cyan-300 hover:bg-cyan-500 hover:text-black rounded-sm transition-colors"
+                            >
+                                {isEs ? 'TODAS' : 'ALL'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => onToggleAllExpansions(false)}
+                                className="border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-slate-400 hover:text-white rounded-sm transition-colors"
+                            >
+                                {isEs ? 'BASE' : 'CORE'}
+                            </button>
                         </div>
                     </div>
 
-                    <div className="flex-1 space-y-1 overflow-y-auto p-2 scrollbar-thin scrollbar-thumb-slate-700">
+                    <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5 scrollbar-thin scrollbar-thumb-slate-700 max-h-56 lg:max-h-none">
                         {GAME_EXPANSIONS.map(exp => {
                             const isOwned = ownedExpansions.has(exp.id);
-
                             return (
-                                <div
+                                <button
                                     key={exp.id}
+                                    type="button"
                                     onClick={() => onToggleExpansion(exp.id)}
-                                    className={`flex cursor-pointer items-center gap-3 border-l-2 p-3 transition-all ${isOwned ? `bg-slate-800 ${isZombie ? 'border-lime-500' : 'border-cyan-500'}` : 'border-transparent bg-transparent hover:bg-slate-800/50'}`}
+                                    className={`w-full text-left flex items-center justify-between gap-2 border-l-4 border-y border-r px-3 py-2.5 transition-all rounded-r-sm ${
+                                        isOwned
+                                            ? (isZombie
+                                                ? 'border-l-lime-400 border-lime-900/70 bg-lime-950/30 text-white'
+                                                : 'border-l-cyan-400 border-cyan-900/70 bg-cyan-950/30 text-white')
+                                            : 'border-l-slate-700 border-slate-800/70 bg-slate-900/35 text-slate-400 hover:bg-slate-900/80 hover:text-slate-200'
+                                    }`}
                                 >
-                                    <div className={`flex h-4 w-4 items-center justify-center border ${isOwned ? `${isZombie ? 'border-lime-500 bg-lime-600' : 'border-cyan-500 bg-cyan-600'} text-black` : 'border-slate-600'}`}>
-                                        {isOwned && <span className="text-[10px] font-bold">OK</span>}
+                                    <div className="min-w-0">
+                                        <div className="text-[10px] font-black uppercase leading-snug truncate">
+                                            {exp.name}
+                                        </div>
+                                        <div className="mt-0.5 text-[8px] text-slate-400">
+                                            {exp.heroes.length}V · {exp.zombieHeroes.length}Z
+                                        </div>
                                     </div>
-                                    <span className={`text-[10px] font-bold uppercase ${isOwned ? 'text-white' : 'text-gray-500'}`}>{exp.name}</span>
-                                </div>
+                                    <span className={`shrink-0 h-5 w-5 rounded-sm border flex items-center justify-center text-[10px] font-black ${isOwned ? (isZombie ? 'border-lime-400 bg-lime-400 text-slate-950' : 'border-cyan-400 bg-cyan-400 text-slate-950') : 'border-slate-700 bg-slate-950 text-transparent'}`}>
+                                        ✓
+                                    </span>
+                                </button>
                             );
                         })}
+                    </div>
+                </aside>
 
-                        <div className="flex cursor-default items-center gap-3 border-l-2 border-purple-500 bg-slate-800/30 p-3 opacity-80">
-                            <div className="flex h-4 w-4 items-center justify-center bg-purple-600 text-[10px] font-bold text-black">OK</div>
-                            <span className="text-[10px] font-bold uppercase text-purple-300">CUSTOM DATABASE</span>
+                {/* CENTER: AVAILABLE AGENTS GALLERY */}
+                <main className="lg:col-span-6 xl:col-span-7 flex flex-col min-h-0 lg:h-full bg-slate-950/40">
+                    {/* Class Filters + Quick Presets */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/50 px-4 py-2.5 shrink-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            {(['ALL', 'BRAWLER', 'BLASTER', 'SCOUT', 'TACTICIAN'] as const).map((cls) => (
+                                <button
+                                    key={cls}
+                                    type="button"
+                                    onClick={() => setClassFilter(cls)}
+                                    className={`px-2.5 py-1 text-[9px] font-black uppercase tracking-wider border rounded-sm transition-colors ${
+                                        classFilter === cls
+                                            ? (isZombie ? 'border-lime-400 bg-lime-950/60 text-lime-200' : 'border-cyan-400 bg-cyan-950/60 text-cyan-200')
+                                            : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-white'
+                                    }`}
+                                >
+                                    {cls === 'ALL' ? (isEs ? `TODOS (${availableHeroes.length})` : `ALL (${availableHeroes.length})`) : cls}
+                                </button>
+                            ))}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                onClick={() => handleRandomSquad(4)}
+                                className="border border-amber-600/60 bg-amber-950/35 hover:bg-amber-900/50 px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-amber-200 rounded-sm transition-colors"
+                            >
+                                ✦ {isEs ? 'AZAR (4)' : 'RANDOM (4)'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleRandomSquad(6)}
+                                className="border border-purple-600/60 bg-purple-950/35 hover:bg-purple-900/50 px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-purple-200 rounded-sm transition-colors"
+                            >
+                                ✦ {isEs ? 'AZAR (6)' : 'RANDOM (6)'}
+                            </button>
                         </div>
                     </div>
-                </div>
 
-                <div className="relative flex flex-1 flex-col overflow-hidden bg-slate-950">
-                    <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/50 p-3">
-                        <h3 className={`text-xs font-bold uppercase tracking-widest ${textColor}`}>AGENTES DISPONIBLES ({availableHeroes.length})</h3>
-                        <div className="text-[10px] text-gray-500">
-                            {language === 'es' ? 'ELIGE TU EQUIPO. MAGNETO, DOOM, KINGPIN Y HULK NO ESTAN DISPONIBLES.' : 'CHOOSE YOUR TEAM. MAGNETO, DOOM, KINGPIN AND HULK ARE UNAVAILABLE.'}
-                        </div>
+                    {/* Story Lock Notice */}
+                    <div className="border-b border-slate-800/70 bg-slate-950/80 px-4 py-1.5 flex items-center justify-between text-[9px] text-slate-400 shrink-0">
+                        <span>
+                            {isEs
+                                ? 'Paso 02: Selecciona entre 1 y 6 agentes. Los jefes de campaña (Fisk, Magneto, Doom, Hulk) están bloqueados por historia.'
+                                : 'Step 02: Choose 1 to 6 agents. Campaign bosses (Fisk, Magneto, Doom, Hulk) are story-locked.'}
+                        </span>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto p-4 scrollbar-thin scrollbar-thumb-slate-700">
+                    {/* Hero Cards Grid */}
+                    <div className="flex-1 overflow-y-auto p-4 scrollbar-thin scrollbar-thumb-cyan-900">
                         {loadingDb ? (
-                            <div className="flex h-full flex-col items-center justify-center animate-pulse text-gray-500">
-                                <div className="mb-2 text-2xl">...</div>
-                                <div className="text-xs tracking-widest">{language === 'es' ? 'CARGANDO AGENTES...' : 'LOADING AGENTS...'}</div>
+                            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4">
+                                {Array.from({ length: 8 }).map((_, idx) => (
+                                    <div key={idx} className="aspect-[3/4] rounded-sm border border-slate-800 bg-slate-900/60 animate-pulse" />
+                                ))}
+                            </div>
+                        ) : availableHeroes.length === 0 ? (
+                            <div className="flex h-48 flex-col items-center justify-center border border-dashed border-slate-800 text-center text-xs text-slate-400 p-6">
+                                {isEs
+                                    ? 'No hay agentes que coincidan con este filtro. Activa más cajas en el panel izquierdo o limpia la búsqueda.'
+                                    : 'No agents match this filter. Enable more boxes on the left or clear the search.'}
                             </div>
                         ) : (
-                            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4">
                                 {availableHeroes.map(hero => {
                                     const isSelected = selectedHeroes.some(h => h.id === hero.id);
                                     const isBlocked = isBlockedHero(hero);
                                     const isDisabled = isBlocked || (!isSelected && selectedHeroes.length >= 6);
+                                    const hasCounterpart = dbHeroes.length > 0 && getHeroTransformAvailability(hero, transformTargetAlignment, dbHeroes, ownedExpansions).allowed;
+                                    const expName = hero.expansionId ? expansionNameMap.get(hero.expansionId) : null;
                                     const imgStyle = hero.imageParams ? {
                                         transform: `scale(${hero.imageParams.scale}) translate(${hero.imageParams.x}%, ${hero.imageParams.y}%)`
                                     } : {};
@@ -319,90 +477,151 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                                         <div
                                             key={hero.id}
                                             onClick={() => !isDisabled && toggleHero(hero)}
-                                            className={`
-                                                relative aspect-[3/4] cursor-pointer overflow-hidden border transition-all duration-200
-                                                ${isBlocked
-                                                    ? 'cursor-not-allowed border-slate-800 opacity-35 grayscale'
+                                            className={`group relative aspect-[3/4] overflow-hidden rounded-sm border-2 bg-slate-900 transition-all duration-200 ${
+                                                isBlocked
+                                                    ? 'cursor-not-allowed border-slate-800 opacity-40 grayscale'
                                                     : isSelected
-                                                    ? `${borderColor} ring-2 ring-offset-2 ring-offset-slate-950 ${isZombie ? 'ring-lime-500/50' : 'ring-cyan-500/50'}`
-                                                    : isDisabled
-                                                        ? 'cursor-not-allowed border-slate-800 opacity-30 grayscale'
-                                                        : 'border-slate-700 hover:z-10 hover:scale-[1.02] hover:border-white hover:shadow-xl'
-                                                }
-                                            `}
+                                                        ? `${borderColor} shadow-[0_0_25px_rgba(6,182,212,0.4)] scale-[1.01]`
+                                                        : isDisabled
+                                                            ? 'cursor-not-allowed border-slate-800/80 opacity-35 grayscale'
+                                                            : 'cursor-pointer border-slate-800 hover:border-cyan-300/80 hover:shadow-[0_0_24px_rgba(6,182,212,0.2)] hover:-translate-y-0.5'
+                                            }`}
                                         >
-                                            <div className="absolute inset-0 overflow-hidden">
-                                                <img
-                                                    src={hero.imageUrl}
-                                                    alt={hero.alias}
-                                                    className="h-full w-full object-cover"
-                                                    style={imgStyle}
-                                                    referrerPolicy="no-referrer"
-                                                />
+                                            <img
+                                                src={hero.imageUrl}
+                                                alt={hero.alias}
+                                                className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                                                style={imgStyle}
+                                                referrerPolicy="no-referrer"
+                                            />
+
+                                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent pointer-events-none" />
+
+                                            {/* Top Badges */}
+                                            <div className="absolute top-2 left-2 right-2 flex items-start justify-between gap-1 z-10 pointer-events-none">
+                                                <span className={`px-1.5 py-0.5 text-[8px] font-black uppercase border rounded-sm backdrop-blur-sm ${CLASS_BADGE_STYLES[hero.class] || 'border-slate-600 bg-slate-900 text-slate-200'}`}>
+                                                    {hero.class}
+                                                </span>
+                                                <div className="flex items-center gap-1 pointer-events-auto">
+                                                    {hero.characterSheetUrl && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setViewingSheet(hero.characterSheetUrl!);
+                                                            }}
+                                                            className="flex h-6 w-6 items-center justify-center rounded-sm border border-amber-400/80 bg-slate-950/85 text-[10px] font-black text-amber-300 hover:bg-amber-400 hover:text-black transition-colors"
+                                                            title={isEs ? 'Ver carta oficial' : 'View card'}
+                                                        >
+                                                            📋
+                                                        </button>
+                                                    )}
+                                                    {isSelected && (
+                                                        <span className={`flex h-6 w-6 items-center justify-center rounded-sm text-xs font-black shadow-lg ${bgColor}`}>
+                                                            ✓
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </div>
 
-                                            <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-80 pointer-events-none" />
+                                            {/* Locked Lore Overlay */}
                                             {isBlocked && (
-                                                <div className="absolute inset-0 flex items-center justify-center bg-black/55 pointer-events-none">
-                                                    <span className="border border-slate-500 bg-slate-950/90 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-slate-300">
-                                                        {language === 'es' ? 'BLOQUEADO' : 'LOCKED'}
+                                                <div className="absolute inset-0 flex items-center justify-center bg-slate-950/60 pointer-events-none">
+                                                    <span className="border border-slate-500 bg-slate-950/95 px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-slate-300">
+                                                        🔒 {isEs ? 'JEFE / LORE' : 'BOSS / LORE'}
                                                     </span>
                                                 </div>
                                             )}
-                                            {hero.characterSheetUrl && (
-                                                <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        setViewingSheet(hero.characterSheetUrl!);
-                                                    }}
-                                                    className="absolute left-2 top-2 z-20 flex h-6 w-6 items-center justify-center rounded-sm border border-yellow-300 bg-yellow-600 text-black shadow-lg transition-transform hover:scale-110 hover:bg-yellow-400"
-                                                    title={language === 'es' ? 'Ver ficha' : 'View sheet'}
-                                                >
-                                                    i
-                                                </button>
-                                            )}
 
-                                            <div className="absolute bottom-0 left-0 right-0 p-2 pointer-events-none">
-                                                <div className={`truncate text-[10px] font-black uppercase ${isSelected ? textColor : 'text-white'}`}>{hero.alias}</div>
-                                                <div className="font-mono text-[8px] text-gray-400">{hero.class}</div>
-                                            </div>
-
-                                            {isSelected && (
-                                                <div className={`absolute right-2 top-2 flex h-6 w-6 items-center justify-center ${bgColor} text-[10px] font-bold text-black shadow-lg`}>
-                                                    OK
+                                            {/* Bottom Info & Mini Stat Bars */}
+                                            <div className="absolute bottom-0 inset-x-0 p-2.5 pointer-events-none space-y-1.5">
+                                                <div className="flex items-end justify-between gap-1">
+                                                    <div className="min-w-0">
+                                                        <div className={`truncate text-xs font-black uppercase tracking-wide ${isSelected ? textColor : 'text-white'}`}>
+                                                            {hero.alias}
+                                                        </div>
+                                                        <div className="truncate text-[9px] text-slate-400 font-sans">
+                                                            {hero.name}
+                                                        </div>
+                                                    </div>
+                                                    {hasCounterpart && !isBlocked && (
+                                                        <span className="shrink-0 border border-emerald-500/60 bg-emerald-950/80 px-1 py-0.5 text-[7px] font-black uppercase text-emerald-300 rounded-sm">
+                                                            {isZombie ? 'PAR' : 'LÁZARO'}
+                                                        </span>
+                                                    )}
                                                 </div>
-                                            )}
+
+                                                {/* Compact Strength / Agility / Intellect bars */}
+                                                <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-800/80">
+                                                    {([
+                                                        { k: 'FUE', v: hero.stats?.strength ?? 5, c: 'bg-red-400' },
+                                                        { k: 'AGI', v: hero.stats?.agility ?? 5, c: 'bg-amber-400' },
+                                                        { k: 'INT', v: hero.stats?.intellect ?? 5, c: 'bg-cyan-400' }
+                                                    ]).map((stat) => (
+                                                        <div key={stat.k}>
+                                                            <div className="flex justify-between text-[7px] text-slate-400">
+                                                                <span>{stat.k}</span>
+                                                                <span className="text-slate-200 font-bold">{stat.v}</span>
+                                                            </div>
+                                                            <div className="h-1 w-full bg-slate-800 rounded-full overflow-hidden mt-0.5">
+                                                                <div className={`h-full ${stat.c}`} style={{ width: `${Math.min(100, stat.v * 10)}%` }} />
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+
+                                                {expName && (
+                                                    <div className="truncate text-[7px] uppercase tracking-wider text-slate-500">
+                                                        {expName}
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
                                     );
                                 })}
                             </div>
                         )}
                     </div>
-                </div>
+                </main>
 
-                <div className="flex min-w-[200px] w-1/5 flex-col border-l border-slate-800 bg-slate-900">
-                    <div className={`border-b border-slate-800 p-4 ${selectedHeroes.length === 6 ? 'bg-red-900/20' : 'bg-slate-950'}`}>
-                        <h3 className="mb-1 text-xs font-bold uppercase tracking-widest text-gray-400">
-                            {language === 'es' ? 'EQUIPO ACTIVO' : 'ACTIVE SQUAD'}
-                        </h3>
-                        <div className={`text-2xl font-black ${selectedHeroes.length === 6 ? 'animate-pulse text-red-500' : textColor}`}>
-                            {selectedHeroes.length} / 6
+                {/* RIGHT: ACTIVE SQUAD MANIFEST (1-6) */}
+                <aside className="lg:col-span-3 border-t lg:border-t-0 lg:border-l border-slate-800/90 bg-slate-950/80 flex flex-col min-h-0 lg:h-full">
+                    <div className="border-b border-slate-800 p-4 bg-slate-900/60 shrink-0 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <div className="text-[9px] font-black uppercase tracking-[0.24em] text-slate-400">
+                                    {isEs ? 'PASO 03 // MANIFIESTO' : 'STEP 03 // MANIFEST'}
+                                </div>
+                                <h3 className={`text-xs font-black uppercase tracking-widest ${textColor}`}>
+                                    {isZombie ? (isEs ? 'HORDA INICIAL' : 'STARTING HORDE') : (isEs ? 'ESCUADRÓN AESIR' : 'AESIR SQUAD')}
+                                </h3>
+                            </div>
+                            <div className={`text-xl font-black tabular-nums ${selectedHeroes.length === 6 ? 'text-emerald-300' : textColor}`}>
+                                {selectedHeroes.length}<span className="text-slate-600 text-sm">/6</span>
+                            </div>
                         </div>
-                        <div className="mt-1 text-[10px] text-gray-500">
-                            {language === 'es'
-                                ? 'Elige manualmente entre 1 y 6 personajes.'
-                                : 'Choose manually between 1 and 6 characters.'}
+
+                        {/* Class Balance Bar */}
+                        <div className="grid grid-cols-4 gap-1 text-center text-[8px] font-black">
+                            {(['BRAWLER', 'BLASTER', 'SCOUT', 'TACTICIAN'] as HeroClass[]).map((cls) => (
+                                <div key={cls} className={`border px-1 py-1 rounded-sm ${classCounts[cls] > 0 ? CLASS_BADGE_STYLES[cls] : 'border-slate-800 bg-slate-950 text-slate-600'}`}>
+                                    <div>{cls.slice(0, 4)}</div>
+                                    <div className="text-[10px]">{classCounts[cls]}</div>
+                                </div>
+                            ))}
                         </div>
+
                         {selectedHeroes.length > 0 && !hasTransformRuleAvailable && (
-                            <div className="mt-3 border border-amber-700 bg-amber-950/30 px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-amber-300">
-                                {language === 'es'
-                                    ? 'REGLA DE CURA / INFECCION NO DISPONIBLE. La partida seguira con normalidad, pero esta funcion no estara operativa en el bunker.'
-                                    : 'CURE / INFECTION RULE UNAVAILABLE. The game will continue normally, but this function will not be available in the bunker.'}
+                            <div className="border border-amber-600/70 bg-amber-950/35 px-2.5 py-2 text-[9px] font-sans leading-snug text-amber-200 rounded-sm">
+                                ⚠ {isEs
+                                    ? 'Ninguno de los agentes elegidos tiene contraparte activa en tus cajas. Puedes jugar igualmente o activar más expansiones a la izquierda.'
+                                    : 'None of the selected agents have an active counterpart in your boxes. You may continue or enable more boxes on the left.'}
                             </div>
                         )}
                     </div>
 
-                    <div className="flex-1 space-y-2 overflow-y-auto p-3 scrollbar-thin scrollbar-thumb-slate-700">
+                    {/* 6 Squad Slots */}
+                    <div className="flex-1 overflow-y-auto p-3 space-y-2 scrollbar-thin scrollbar-thumb-slate-700">
                         {[...Array(6)].map((_, i) => {
                             const hero = selectedHeroes[i];
                             const imgStyle = hero?.imageParams ? {
@@ -412,52 +631,67 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                             return (
                                 <div
                                     key={i}
-                                    className={`
-                                        relative flex h-20 items-center justify-center border transition-all
-                                        ${hero ? `${borderColor} group cursor-pointer bg-slate-800` : 'border-dashed border-slate-800 bg-slate-950/50'}
-                                    `}
                                     onClick={() => hero && toggleHero(hero)}
+                                    className={`relative flex h-16 items-center overflow-hidden rounded-sm border transition-all ${
+                                        hero
+                                            ? `${borderColor} group cursor-pointer bg-slate-900/90 hover:border-red-500`
+                                            : 'border-dashed border-slate-800 bg-slate-950/50 justify-center'
+                                    }`}
                                 >
                                     {hero ? (
                                         <>
-                                            <div className="absolute inset-0 flex">
-                                                <div className="relative h-full w-20 shrink-0 overflow-hidden">
-                                                    <img
-                                                        src={hero.imageUrl}
-                                                        className="h-full w-full object-cover"
-                                                        alt=""
-                                                        style={imgStyle}
-                                                        referrerPolicy="no-referrer"
-                                                    />
-                                                    <div className="absolute inset-0 bg-gradient-to-r from-transparent to-slate-800 pointer-events-none" />
-                                                </div>
-                                                <div className="flex min-w-0 flex-1 flex-col justify-center p-2">
-                                                    <div className={`truncate text-[10px] font-bold ${textColor}`}>{hero.alias}</div>
-                                                    <div className="text-[8px] text-gray-500">{hero.class}</div>
+                                            <div className="relative h-full w-16 shrink-0 overflow-hidden border-r border-slate-800 bg-black">
+                                                <img
+                                                    src={hero.imageUrl}
+                                                    className="h-full w-full object-cover object-top"
+                                                    alt={hero.alias}
+                                                    style={imgStyle}
+                                                    referrerPolicy="no-referrer"
+                                                />
+                                            </div>
+                                            <div className="flex min-w-0 flex-1 flex-col justify-center px-3">
+                                                <div className="truncate text-xs font-black uppercase text-white">{hero.alias}</div>
+                                                <div className="mt-0.5 flex items-center gap-1.5">
+                                                    <span className={`px-1 py-0.2 text-[7px] font-black border rounded-sm ${CLASS_BADGE_STYLES[hero.class]}`}>
+                                                        {hero.class}
+                                                    </span>
+                                                    <span className="truncate text-[9px] text-slate-400 font-sans">{hero.name}</span>
                                                 </div>
                                             </div>
-                                            <div className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100">
-                                                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white shadow-md">X</div>
+                                            <div className="pr-3 text-xs font-black text-slate-500 group-hover:text-red-400 transition-colors">
+                                                ✕
                                             </div>
                                         </>
                                     ) : (
-                                        <span className="select-none text-2xl font-black text-slate-700">{i + 1}</span>
+                                        <span className="select-none text-[10px] font-black uppercase tracking-[0.25em] text-slate-700">
+                                            SLOT 0{i + 1}
+                                        </span>
                                     )}
                                 </div>
                             );
                         })}
                     </div>
 
-                    <div className="border-t border-slate-800 bg-slate-950 p-4">
+                    <div className="border-t border-slate-800 bg-slate-950 p-3.5 space-y-2 shrink-0">
+                        {selectedHeroes.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => setSelectedHeroes([])}
+                                className="w-full py-1.5 border border-slate-800 text-[9px] font-bold uppercase tracking-widest text-slate-400 hover:border-red-700 hover:text-red-300 transition-colors rounded-sm"
+                            >
+                                {isEs ? 'VACIAR ESCUADRÓN' : 'CLEAR SQUAD'}
+                            </button>
+                        )}
                         <button
-                            onClick={handleConfirm}
+                            type="button"
+                            onClick={() => { void handleConfirm(); }}
                             disabled={selectedHeroes.length === 0}
-                            className={`w-full py-3 text-xs font-bold uppercase tracking-widest transition-all ${selectedHeroes.length > 0 ? `${bgColor} text-white hover:brightness-110` : 'cursor-not-allowed bg-slate-800 text-gray-600'}`}
+                            className={`w-full py-3 text-xs font-black uppercase tracking-[0.2em] transition-all rounded-sm border ${selectedHeroes.length > 0 ? `${bgColor} border-white/30 shadow-[0_0_24px_rgba(6,182,212,0.3)] hover:brightness-110` : 'cursor-not-allowed border-slate-800 bg-slate-900 text-slate-600'}`}
                         >
-                            {language === 'es' ? `SEGUIR CON ${selectedHeroes.length}` : `CONTINUE WITH ${selectedHeroes.length}`}
+                            {isEs ? `CONFIRMAR ESCUADRÓN (${selectedHeroes.length})` : `CONFIRM SQUAD (${selectedHeroes.length})`}
                         </button>
                     </div>
-                </div>
+                </aside>
             </div>
         </div>
     );

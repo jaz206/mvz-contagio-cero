@@ -45,6 +45,8 @@ interface BunkerInteriorProps {
     permanentlyZombifiedAliases?: string[];
     onMarkHeroFallen?: (heroId: string) => void;
     onSearchAllies?: () => void;
+    /** Optional test-mode/admin helper to add +1 Omega Vial directly for testing the cure ritual in Local Mode. */
+    onAddTestVial?: () => void;
     ownedExpansions: Set<string>;
     /** Opens the Expansion Config modal directly when a prisoner requires an inactive expansion to cure. */
     onOpenExpansions?: () => void;
@@ -218,7 +220,7 @@ const BiometricMonitor = ({ alignment, compact = false }: { alignment: 'ALIVE' |
 };
 
 export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
-    heroes, missions, allMissions = [], completedMissions = [], completedMissionIds = new Set(), zoneControlConfig, onAssign, onUnassign, onAddHero, onToggleObjective, onBack, language, playerAlignment, onTransformHero, onTickerUpdate, omegaCylinders = 0, totalVialsFound = omegaCylinders, permanentlyZombifiedAliases = [], onMarkHeroFallen, onSearchAllies, ownedExpansions, onOpenExpansions, lockSilverSurfer = false
+    heroes, missions, allMissions = [], completedMissions = [], completedMissionIds = new Set(), zoneControlConfig, onAssign, onUnassign, onAddHero, onToggleObjective, onBack, language, playerAlignment, onTransformHero, onTickerUpdate, omegaCylinders = 0, totalVialsFound = omegaCylinders, permanentlyZombifiedAliases = [], onMarkHeroFallen, onSearchAllies, onAddTestVial, ownedExpansions, onOpenExpansions, lockSilverSurfer = false
 }) => {
     const [selectedHeroId, setSelectedHeroId] = useState<string | null>(null);
     const [activeCureRitual, setActiveCureRitual] = useState<GeneticCurePayload | null>(null);
@@ -967,6 +969,15 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                                 ? 'RASTREO CEREBRO (-1 VIAL)'
                                 : 'CEREBRO TRACKING (-1 VIAL)'}
                         </button>
+                        {onAddTestVial && omegaCylinders < 15 && (
+                            <button
+                                type="button"
+                                onClick={onAddTestVial}
+                                className="mt-2 w-full border border-purple-700/70 bg-purple-950/30 hover:bg-purple-900/50 px-3 py-1.5 text-[9px] font-mono font-black uppercase tracking-widest text-purple-200 transition-colors rounded-sm"
+                            >
+                                +1 {isSpanishLanguage(language) ? 'VIAL (TEST LOCAL)' : 'VIAL (LOCAL TEST)'}
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>

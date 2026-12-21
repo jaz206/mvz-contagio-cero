@@ -62,11 +62,28 @@ export const RecruitModal: React.FC<RecruitModalProps> = ({
                 || !ownedExpansions
                 || !template.expansionId
                 || template.expansionId === 'custom_database'
-                || ownedExpansions.has(template.expansionId);
+                || template.expansionId === 'unknown'
+                || ownedExpansions.has(template.expansionId)
+                || GAME_EXPANSIONS.some((exp) => ownedExpansions.has(exp.id) && exp.name.toLowerCase() === String(template.expansionId).toLowerCase());
 
             return matchesSearch && !isAlreadyOwned && matchesAlignment && matchesExpansion;
         });
     }, [templates, searchTerm, playerAlignment, existingAliases, mode, onlyOwnedExpansions, ownedExpansions]);
+
+    const totalIgnoringExpansionFilter = useMemo(() => {
+        if (!onlyOwnedExpansions) return filteredTemplates.length;
+        return templates.filter((template) => {
+            const matchesSearch = template.alias.toLowerCase().includes(searchTerm.toLowerCase())
+                || template.defaultName.toLowerCase().includes(searchTerm.toLowerCase());
+            const cleanCandidateAlias = normalizeAlias(template.alias);
+            const isAlreadyOwned = existingAliases.has(cleanCandidateAlias);
+            const matchesAlignment = !playerAlignment
+                || (mode === 'RECRUIT'
+                    ? template.defaultAlignment === playerAlignment
+                    : template.defaultAlignment !== playerAlignment);
+            return matchesSearch && !isAlreadyOwned && matchesAlignment;
+        }).length;
+    }, [templates, searchTerm, playerAlignment, existingAliases, mode, onlyOwnedExpansions, filteredTemplates.length]);
 
     const handleActionClick = (template: HeroTemplate) => {
         const initialStatus = mode === 'CAPTURE' ? 'CAPTURED' : 'AVAILABLE';
@@ -253,9 +270,28 @@ export const RecruitModal: React.FC<RecruitModalProps> = ({
                         })}
 
                         {filteredTemplates.length === 0 && (
-                            <div className="col-span-full flex flex-col items-center gap-2 py-10 text-center font-mono text-gray-600">
-                                <span className="text-2xl">O</span>
-                                <span>NO SE ENCONTRARON REGISTROS COMPATIBLES O YA POSEES ESTE AGENTE.</span>
+                            <div className="col-span-full flex flex-col items-center gap-3 py-10 text-center font-mono text-slate-400">
+                                <span className="text-2xl text-cyan-500">◎</span>
+                                <span className="text-xs uppercase tracking-wider">
+                                    {onlyOwnedExpansions && totalIgnoringExpansionFilter > 0
+                                        ? (language === 'es'
+                                            ? `NO HAY REGISTROS EN TUS EXPANSIONES ACTIVAS, PERO HAY ${totalIgnoringExpansionFilter} EN OTRAS CAJAS.`
+                                            : `NO MATCHES IN ACTIVE EXPANSIONS, BUT ${totalIgnoringExpansionFilter} EXIST IN OTHER BOXES.`)
+                                        : (language === 'es'
+                                            ? 'NO SE ENCONTRARON REGISTROS COMPATIBLES O YA POSEES ESTE AGENTE.'
+                                            : 'NO COMPATIBLE RECORDS FOUND OR YOU ALREADY OWN THIS AGENT.')}
+                                </span>
+                                {onlyOwnedExpansions && totalIgnoringExpansionFilter > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setOnlyOwnedExpansions(false)}
+                                        className="border border-cyan-500 bg-cyan-950/50 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-cyan-200 hover:bg-cyan-400 hover:text-black transition-colors rounded-sm"
+                                    >
+                                        {language === 'es'
+                                            ? `MOSTRAR TODAS LAS EXPANSIONES (${totalIgnoringExpansionFilter})`
+                                            : `SHOW ALL EXPANSIONS (${totalIgnoringExpansionFilter})`}
+                                    </button>
+                                )}
                             </div>
                         )}
                     </div>

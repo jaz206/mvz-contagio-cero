@@ -57,6 +57,25 @@ const normalizePlayableSheets = (value: any): HeroPlayableSheetsByLanguage | und
     return result;
 };
 
+const resolveExpansionIdForHero = (rawExpansionId: unknown, heroId: string, alias: string): string => {
+    const rawStr = typeof rawExpansionId === 'string' ? rawExpansionId.trim() : '';
+    if (rawStr && rawStr !== 'unknown') {
+        const byId = GAME_EXPANSIONS.find((exp) => exp.id === rawStr);
+        if (byId) return byId.id;
+        const byName = GAME_EXPANSIONS.find((exp) => exp.name.toLowerCase() === rawStr.toLowerCase());
+        if (byName) return byName.id;
+        if (rawStr === 'custom_database') return 'custom_database';
+    }
+    const cleanAlias = alias.toLowerCase().replace(/\(z\)|\(zombie\)/g, '').trim();
+    for (const exp of GAME_EXPANSIONS) {
+        const allInExp = [...exp.heroes, ...exp.zombieHeroes];
+        if (allInExp.some((h) => h.id === heroId || h.alias.toLowerCase().replace(/\(z\)|\(zombie\)/g, '').trim() === cleanAlias)) {
+            return exp.id;
+        }
+    }
+    return rawStr || 'custom_database';
+};
+
 const buildLocalHeroTemplatesFallback = (): HeroTemplate[] => {
     const fallback: HeroTemplate[] = [];
     const seen = new Set<string>();
@@ -171,7 +190,7 @@ export const getHeroTemplates = async (): Promise<HeroTemplate[]> => {
                 currentStory: resolvedCurrentStory,
                 objectives: Array.isArray(objectives) ? objectives : [],
                 defaultAlignment: resolvedAlignment,
-                expansionId: expansionId || 'unknown',
+                expansionId: resolveExpansionIdForHero(expansionId, doc.id, resolvedAlias),
                 relatedHeroId: relatedHeroId || undefined,
                 imageParams: imageParams || undefined,
                 playableSheets,
