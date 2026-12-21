@@ -292,8 +292,8 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
             {/* Pre-Deployment Complete Hero Dossier Modal */}
             {previewHero && createPortal(
                 <div
-                    className="fixed inset-0 z-[999] flex items-center justify-center p-4 backdrop-blur-md animate-fade-in"
-                    style={{ backgroundColor: 'rgba(2, 6, 23, 0.95)' }}
+                    className="fixed inset-0 flex items-center justify-center p-4"
+                    style={{ zIndex: 9999, backgroundColor: 'rgba(2, 6, 23, 0.97)', backdropFilter: 'blur(8px)' }}
                     onClick={() => setPreviewHero(null)}
                     role="dialog"
                     aria-modal="true"
