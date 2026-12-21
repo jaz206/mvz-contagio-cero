@@ -5,7 +5,7 @@ import { translations } from './translations';
 import { LoginScreen } from './components/LoginScreen';
 import { StoryMode } from './components/StoryMode';
 import { IntroSequence } from './components/IntroSequence';
-import { TutorialOverlay } from './components/TutorialOverlay';
+import { TutorialOverlay, GuideCampaignContext } from './components/TutorialOverlay';
 import { USAMap } from './components/USAMap';
 import { BunkerInterior } from './components/BunkerInterior';
 import { MissionModal } from './components/MissionModal';
@@ -88,7 +88,7 @@ const buildGroupedMissions = (
     return groups;
 };
 
-const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: boolean; sidebarGroupedMissions?: Record<string, Mission[]>; hideSidebar?: boolean }> = ({ children, publishedPreviewMode = false, sidebarGroupedMissions, hideSidebar = false }) => {
+const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: boolean; sidebarGroupedMissions?: Record<string, Mission[]>; hideSidebar?: boolean; onOpenGuide?: () => void }> = ({ children, publishedPreviewMode = false, sidebarGroupedMissions, hideSidebar = false, onOpenGuide }) => {
     const { state, actions } = useGame();
     const navigate = useNavigate();
     const [showUserMenu, setShowUserMenu] = React.useState(false);
@@ -287,33 +287,46 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                 </div>
 
                 <div className="flex items-center gap-2 lg:gap-2.5 shrink-0">
-                    <button
-                        type="button"
-                        onClick={() => setShowTabletopDrawer(true)}
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 border border-amber-500/60 bg-amber-950/35 hover:bg-amber-900/45 text-amber-200 rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-wider"
-                        title={lang === 'es' ? 'Abrir utilidades de mesa (Dado 1d6, Agarre, Ronda y Exportar Crónica)' : 'Open tabletop utilities'}
-                    >
-                        <span>🎲</span>
-                        <span className="hidden sm:inline">{lang === 'es' ? 'MESA' : 'TABLE'}</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setCosmicAudioOn(setCosmicAudioEnabled(!cosmicAudioOn))}
-                        className={`flex items-center gap-1 px-2 py-1.5 border rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-wider ${cosmicAudioOn ? 'border-fuchsia-500/70 bg-fuchsia-950/40 text-fuchsia-200 hover:bg-fuchsia-900/50' : 'border-slate-700 bg-slate-900/50 text-slate-400 hover:text-cyan-200 hover:border-cyan-700'}`}
-                        title={lang === 'es' ? 'Activar/silenciar efectos de sonido cósmicos (Web Audio)' : 'Toggle cosmic Web Audio sound effects'}
-                    >
-                        <span>{cosmicAudioOn ? '🔊' : '🔇'}</span>
-                        <span className="hidden 2xl:inline">SFX</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setShowRulesModal(true)}
-                        className="flex items-center gap-1.5 px-2.5 py-1.5 border border-cyan-500/60 bg-cyan-950/40 hover:bg-cyan-900/50 text-cyan-200 rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-widest shadow-[0_0_12px_rgba(6,182,212,0.18)]"
-                        title={lang === 'es' ? 'Abrir referencia rápida de reglas Contagio Cero' : 'Open Contagio Cero quick rules'}
-                    >
-                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
-                        <span>{lang === 'es' ? 'REGLAS' : 'RULES'}</span>
-                    </button>
+                    <div id="guide-header-tools" className="flex items-center gap-1.5 lg:gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setShowTabletopDrawer(true)}
+                            className="flex items-center gap-1.5 px-2.5 py-1.5 border border-amber-500/60 bg-amber-950/35 hover:bg-amber-900/45 text-amber-200 rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-wider"
+                            title={lang === 'es' ? 'Abrir utilidades de mesa (Dado 1d6, Agarre, Ronda y Exportar Crónica)' : 'Open tabletop utilities'}
+                        >
+                            <span>🎲</span>
+                            <span className="hidden sm:inline">{lang === 'es' ? 'MESA' : 'TABLE'}</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setCosmicAudioOn(setCosmicAudioEnabled(!cosmicAudioOn))}
+                            className={`flex items-center gap-1 px-2 py-1.5 border rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-wider ${cosmicAudioOn ? 'border-fuchsia-500/70 bg-fuchsia-950/40 text-fuchsia-200 hover:bg-fuchsia-900/50' : 'border-slate-700 bg-slate-900/50 text-slate-400 hover:text-cyan-200 hover:border-cyan-700'}`}
+                            title={lang === 'es' ? 'Activar/silenciar efectos de sonido cósmicos (Web Audio)' : 'Toggle cosmic Web Audio sound effects'}
+                        >
+                            <span>{cosmicAudioOn ? '🔊' : '🔇'}</span>
+                            <span className="hidden 2xl:inline">SFX</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setShowRulesModal(true)}
+                            className="flex items-center gap-1.5 px-2.5 py-1.5 border border-cyan-500/60 bg-cyan-950/40 hover:bg-cyan-900/50 text-cyan-200 rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-widest shadow-[0_0_12px_rgba(6,182,212,0.18)]"
+                            title={lang === 'es' ? 'Abrir referencia rápida de reglas Contagio Cero' : 'Open Contagio Cero quick rules'}
+                        >
+                            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
+                            <span>{lang === 'es' ? 'REGLAS' : 'RULES'}</span>
+                        </button>
+                        {onOpenGuide && (
+                            <button
+                                type="button"
+                                onClick={onOpenGuide}
+                                className="flex items-center gap-1.5 px-2.5 py-1.5 border border-emerald-500/60 bg-emerald-950/40 hover:bg-emerald-900/50 text-emerald-200 rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-widest shadow-[0_0_12px_rgba(16,185,129,0.18)]"
+                                title={lang === 'es' ? 'Abrir guía de pantalla y situación actual de la historia' : 'Open interactive screen guide & current story status'}
+                            >
+                                <span className="font-black text-emerald-300">?</span>
+                                <span className="hidden md:inline">{lang === 'es' ? 'GUÍA' : 'GUIDE'}</span>
+                            </button>
+                        )}
+                    </div>
                     <button onClick={actions.toggleDimension} className={`hidden lg:flex items-center gap-2 px-2.5 py-1 border rounded-sm transition-all duration-300 ${playerAlignment === 'ZOMBIE' ? 'border-lime-600 bg-lime-900/20 text-lime-400 hover:bg-lime-900/40' : 'border-cyan-500/70 bg-cyan-900/20 text-cyan-300 hover:bg-cyan-900/40'}`}>
                         <span className={`text-[10px] font-mono font-black px-1.5 py-0.5 border ${playerAlignment === 'ZOMBIE' ? 'border-lime-500/60 bg-lime-950/60 text-lime-300' : 'border-cyan-400/60 bg-cyan-950/60 text-cyan-200'}`}>
                             {playerAlignment === 'ZOMBIE' ? 'ZOMBI' : 'HÉROE'}
@@ -455,39 +468,41 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                     </button>
                     {!state.isSidebarCollapsed ? (
                         <>
-                            <div className={`px-4 py-3 border-b border-cyan-900/50 ${threatStatus.bg} flex justify-between items-center font-sans`}>
-                                <div className="flex flex-col">
-                                    <span className="text-[9px] font-mono font-bold text-slate-400 tracking-[0.25em]">AMENAZA GLOBAL</span>
-                                    <span className={`text-sm font-black tracking-tight ${threatStatus.color}`}>{threatStatus.label}</span>
-                                    <span className="text-[10px] font-mono text-slate-400 tabular-nums mt-0.5">
-                                        {completedCampaignCount}/{totalMissions} {lang === 'es' ? 'misiones' : 'missions'}
-                                    </span>
+                            <div id="guide-sidebar-telemetry">
+                                <div className={`px-4 py-3 border-b border-cyan-900/50 ${threatStatus.bg} flex justify-between items-center font-sans`}>
+                                    <div className="flex flex-col">
+                                        <span className="text-[9px] font-mono font-bold text-slate-400 tracking-[0.25em]">AMENAZA GLOBAL</span>
+                                        <span className={`text-sm font-black tracking-tight ${threatStatus.color}`}>{threatStatus.label}</span>
+                                        <span className="text-[10px] font-mono text-slate-400 tabular-nums mt-0.5">
+                                            {completedCampaignCount}/{totalMissions} {lang === 'es' ? 'misiones' : 'missions'}
+                                        </span>
+                                    </div>
+                                    <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
+                                        <svg className="w-full h-full transform -rotate-90" viewBox="0 0 44 44">
+                                            <circle cx="22" cy="22" r="18" stroke="#1e293b" strokeWidth="4" fill="transparent" />
+                                            <circle cx="22" cy="22" r="18" stroke="#10b981" strokeWidth="4" fill="transparent" strokeDasharray={circumference} strokeDashoffset={strokeDashoffset} className="transition-all duration-1000 ease-out" />
+                                        </svg>
+                                        <span className="absolute text-[10px] font-mono font-bold text-emerald-400 tabular-nums">{progressPercentage}%</span>
+                                    </div>
                                 </div>
-                                <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
-                                    <svg className="w-full h-full transform -rotate-90" viewBox="0 0 44 44">
-                                        <circle cx="22" cy="22" r="18" stroke="#1e293b" strokeWidth="4" fill="transparent" />
-                                        <circle cx="22" cy="22" r="18" stroke="#10b981" strokeWidth="4" fill="transparent" strokeDasharray={circumference} strokeDashoffset={strokeDashoffset} className="transition-all duration-1000 ease-out" />
-                                    </svg>
-                                    <span className="absolute text-[10px] font-mono font-bold text-emerald-400 tabular-nums">{progressPercentage}%</span>
-                                </div>
-                            </div>
 
-                            {/* Compact ARGUS Telemetry Strip: Omega Vials + Squad + Triad Status */}
-                            <div className="px-3 py-2 border-b border-cyan-900/50 bg-slate-950/60 grid grid-cols-3 gap-1.5 font-mono text-[9px]">
-                                <div className="border border-cyan-900/50 bg-slate-900/60 px-2 py-1.5 flex flex-col items-center">
-                                    <span className="text-slate-400 tracking-wider uppercase">VIALES</span>
-                                    <span className="text-xs font-black text-cyan-300 tabular-nums">{state.totalVialsFound}/15</span>
-                                </div>
-                                <div className="border border-cyan-900/50 bg-slate-900/60 px-2 py-1.5 flex flex-col items-center">
-                                    <span className="text-slate-400 tracking-wider uppercase">AESIR</span>
-                                    <span className="text-xs font-black text-emerald-300 tabular-nums">{state.heroes.length}</span>
-                                </div>
-                                <div className="border border-cyan-900/50 bg-slate-900/60 px-1.5 py-1.5 flex flex-col items-center">
-                                    <span className="text-slate-400 tracking-wider uppercase">TRÍADA</span>
-                                    <div className="flex items-center gap-1 mt-0.5">
-                                        <span title="Fisk" className={`w-3.5 h-3.5 text-[8px] font-black flex items-center justify-center rounded-sm border ${state.controlledZones.kingpin ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200' : 'bg-purple-950/60 border-purple-500/60 text-purple-300'}`}>F</span>
-                                        <span title="Magneto" className={`w-3.5 h-3.5 text-[8px] font-black flex items-center justify-center rounded-sm border ${state.controlledZones.magneto ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200' : 'bg-red-950/60 border-red-500/60 text-red-300'}`}>M</span>
-                                        <span title="Doom" className={`w-3.5 h-3.5 text-[8px] font-black flex items-center justify-center rounded-sm border ${state.controlledZones.doom ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200' : 'bg-sky-950/60 border-sky-500/60 text-sky-300'}`}>D</span>
+                                {/* Compact ARGUS Telemetry Strip: Omega Vials + Squad + Triad Status */}
+                                <div className="px-3 py-2 border-b border-cyan-900/50 bg-slate-950/60 grid grid-cols-3 gap-1.5 font-mono text-[9px]">
+                                    <div className="border border-cyan-900/50 bg-slate-900/60 px-2 py-1.5 flex flex-col items-center">
+                                        <span className="text-slate-400 tracking-wider uppercase">VIALES</span>
+                                        <span className="text-xs font-black text-cyan-300 tabular-nums">{state.totalVialsFound}/15</span>
+                                    </div>
+                                    <div className="border border-cyan-900/50 bg-slate-900/60 px-2 py-1.5 flex flex-col items-center">
+                                        <span className="text-slate-400 tracking-wider uppercase">AESIR</span>
+                                        <span className="text-xs font-black text-emerald-300 tabular-nums">{state.heroes.length}</span>
+                                    </div>
+                                    <div className="border border-cyan-900/50 bg-slate-900/60 px-1.5 py-1.5 flex flex-col items-center">
+                                        <span className="text-slate-400 tracking-wider uppercase">TRÍADA</span>
+                                        <div className="flex items-center gap-1 mt-0.5">
+                                            <span title="Fisk" className={`w-3.5 h-3.5 text-[8px] font-black flex items-center justify-center rounded-sm border ${state.controlledZones.kingpin ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200' : 'bg-purple-950/60 border-purple-500/60 text-purple-300'}`}>F</span>
+                                            <span title="Magneto" className={`w-3.5 h-3.5 text-[8px] font-black flex items-center justify-center rounded-sm border ${state.controlledZones.magneto ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200' : 'bg-red-950/60 border-red-500/60 text-red-300'}`}>M</span>
+                                            <span title="Doom" className={`w-3.5 h-3.5 text-[8px] font-black flex items-center justify-center rounded-sm border ${state.controlledZones.doom ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200' : 'bg-sky-950/60 border-sky-500/60 text-sky-300'}`}>D</span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -647,7 +662,7 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                 </aside>
                 )}
 
-                <main className="flex-1 relative bg-slate-950 overflow-hidden">{children}</main>
+                <main id="guide-map-canvas" className="flex-1 relative bg-slate-950 overflow-hidden">{children}</main>
             </div>
 
             <NewsTicker alignment={playerAlignment || 'ALIVE'} worldStage={worldStage} urgentMessage={tickerMessage} />
@@ -655,11 +670,21 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
     );
 };
 
+const TutorialRouteTrigger: React.FC<{ onTrigger: () => void }> = ({ onTrigger }) => {
+    const navigate = useNavigate();
+    React.useEffect(() => {
+        onTrigger();
+        navigate('/map', { replace: true });
+    }, [navigate, onTrigger]);
+    return null;
+};
+
 const GameContent: React.FC = () => {
     const { state, actions } = useGame();
     const navigate = useNavigate();
     const location = useLocation();
     const [previewPublishedMode, setPreviewPublishedMode] = React.useState(false);
+    const [showGuideOverlay, setShowGuideOverlay] = React.useState(false);
     const { loading, loadingAuth, lang, playerAlignment, heroes, completedMissionIds, omegaCylinders, worldStage, isEditorMode, surferTurnCount, isFullAdmin, staffPermissions } = state;
     const routeAlignment = (location.state as { alignment?: 'ALIVE' | 'ZOMBIE' } | null)?.alignment || null;
     const effectiveAlignment = playerAlignment || routeAlignment;
@@ -737,11 +762,61 @@ const GameContent: React.FC = () => {
         }
     }, [actions, isPublishedPreviewActive, state.selectedMission]);
 
+    const openInteractiveGuide = React.useCallback(() => {
+        actions.setIsSidebarCollapsed(false);
+        setShowGuideOverlay(true);
+    }, [actions]);
+
+    const closeInteractiveGuide = React.useCallback(() => {
+        localStorage.setItem(tutorialKey, 'true');
+        setShowGuideOverlay(false);
+        void actions.syncCampaignMeta(effectiveAlignment || 'ALIVE', 'map');
+        if (location.pathname !== '/map') {
+            navigate('/map');
+        }
+    }, [actions, effectiveAlignment, location.pathname, navigate, tutorialKey]);
+
+    const guideCampaignContext = React.useMemo<GuideCampaignContext>(() => {
+        const alignKey = effectiveAlignment || 'ALIVE';
+        const pool = state.allMissions.filter(
+            (m) => m.type !== 'GALACTUS' && (!m.alignment || m.alignment === 'BOTH' || m.alignment === alignKey)
+        );
+        const completedCount = pool.filter((m) => completedMissionIds.has(m.id)).length;
+        const capturedCount = alignKey === 'ZOMBIE'
+            ? 0
+            : heroes.filter((h) => h.status === 'CAPTURED' || /\(Z\)/i.test(h.alias || '')).length;
+        const squadCount = alignKey === 'ZOMBIE' ? heroes.length : Math.max(0, heroes.length - capturedCount);
+
+        return {
+            playerAlignment: alignKey,
+            completedCount,
+            totalMissions: pool.length,
+            omegaCylinders,
+            totalVialsFound: state.totalVialsFound,
+            squadCount,
+            capturedCount,
+            controlledZones: state.controlledZones,
+            worldStage,
+            hasCompletedIntro0: hasCompletedIntroMission
+        };
+    }, [
+        completedMissionIds,
+        effectiveAlignment,
+        hasCompletedIntroMission,
+        heroes,
+        omegaCylinders,
+        state.allMissions,
+        state.controlledZones,
+        state.totalVialsFound,
+        worldStage
+    ]);
+
     if (loading || loadingAuth) {
         return <div className="bg-slate-950 text-cyan-500 h-screen flex items-center justify-center font-mono">LOADING SHIELD OS...</div>;
     }
 
     return (
+        <>
         <Routes>
             <Route
                 path="/"
@@ -767,7 +842,7 @@ const GameContent: React.FC = () => {
             <Route
                 path="/map"
                 element={
-                    <GameLayout publishedPreviewMode={isPublishedPreviewActive} sidebarGroupedMissions={sidebarGroupedMissions}>
+                    <GameLayout publishedPreviewMode={isPublishedPreviewActive} sidebarGroupedMissions={sidebarGroupedMissions} onOpenGuide={openInteractiveGuide}>
                         <USAMap language={lang} missions={mapMissions} completedMissionIds={completedMissionIds} onMissionComplete={actions.handleMissionComplete} onMissionSelect={actions.handleMissionSelect} onBunkerClick={() => navigate('/bunker')} factionStates={state.FACTION_STATES} playerAlignment={playerAlignment} worldStage={worldStage} surferTurnCount={surferTurnCount} cosmicArc={state.cosmicArc} revealEpoch={state.revealEpoch} onPostponeGalactus={actions.handlePostponeGalactus} controlledZones={state.controlledZones} />
                         {isEditorMode && canManageMissions && (
                             <div className="absolute top-20 right-4 z-50 flex flex-col gap-2 bg-slate-900/95 p-4 border border-cyan-500 shadow-[0_0_20px_rgba(6,182,212,0.3)] rounded-sm min-w-[220px] max-h-[80vh] overflow-y-auto scrollbar-thin scrollbar-thumb-cyan-700">
@@ -836,13 +911,25 @@ const GameContent: React.FC = () => {
                 }
             />
 
-            <Route path="/bunker" element={<GameLayout hideSidebar={true} publishedPreviewMode={isPublishedPreviewActive} sidebarGroupedMissions={sidebarGroupedMissions}><BunkerInterior heroes={heroes} missions={bunkerMissions} allMissions={state.allMissions} completedMissions={bunkerCompletedMissions} completedMissionIds={completedMissionIds} zoneControlConfig={state.zoneControlConfig} onAssign={(heroId, missionId) => { const heroIndex = heroes.findIndex((hero) => hero.id === heroId); if (heroIndex >= 0) { const nextHeroes = [...heroes]; nextHeroes[heroIndex] = { ...nextHeroes[heroIndex], status: 'DEPLOYED', assignedMissionId: missionId }; void actions.persistHeroes(nextHeroes); return true; } return false; }} onUnassign={(heroId) => { const heroIndex = heroes.findIndex((hero) => hero.id === heroId); if (heroIndex >= 0) { const nextHeroes = [...heroes]; nextHeroes[heroIndex] = { ...nextHeroes[heroIndex], status: 'AVAILABLE', assignedMissionId: null }; void actions.persistHeroes(nextHeroes); } }} onAddHero={(hero) => { void actions.persistHeroes([...heroes, hero]); }} onToggleObjective={actions.handleToggleHeroObjective} onBack={() => navigate(currentFlowStep === 'tutorial' ? '/tutorial' : '/map')} language={lang} playerAlignment={playerAlignment} isEditorMode={!isPublishedPreviewActive && isEditorMode} onTransformHero={actions.handleTransformHero} onTickerUpdate={actions.handleTickerUpdate} omegaCylinders={omegaCylinders} totalVialsFound={state.totalVialsFound} permanentlyZombifiedAliases={state.permanentlyZombifiedAliases} onMarkHeroFallen={actions.handleMarkHeroFallen} onSearchAllies={() => void actions.persistOmegaCylinders(Math.max(0, omegaCylinders - 1))} onAddTestVial={(state.isGuest || isFullAdmin) ? () => void actions.persistOmegaCylinders(Math.min(15, omegaCylinders + 1)) : undefined} ownedExpansions={state.ownedExpansions} onOpenExpansions={() => actions.setShowExpansionConfig(true)} lockSilverSurfer={state.ownedExpansions.has('galactus') && worldStage === 'NORMAL' && !completedMissionIds.has('m_surfer') && !completedMissionIds.has('boss-galactus')} /></GameLayout>} />
+            <Route path="/bunker" element={<GameLayout hideSidebar={true} publishedPreviewMode={isPublishedPreviewActive} sidebarGroupedMissions={sidebarGroupedMissions} onOpenGuide={openInteractiveGuide}><BunkerInterior heroes={heroes} missions={bunkerMissions} allMissions={state.allMissions} completedMissions={bunkerCompletedMissions} completedMissionIds={completedMissionIds} zoneControlConfig={state.zoneControlConfig} onAssign={(heroId, missionId) => { const heroIndex = heroes.findIndex((hero) => hero.id === heroId); if (heroIndex >= 0) { const nextHeroes = [...heroes]; nextHeroes[heroIndex] = { ...nextHeroes[heroIndex], status: 'DEPLOYED', assignedMissionId: missionId }; void actions.persistHeroes(nextHeroes); return true; } return false; }} onUnassign={(heroId) => { const heroIndex = heroes.findIndex((hero) => hero.id === heroId); if (heroIndex >= 0) { const nextHeroes = [...heroes]; nextHeroes[heroIndex] = { ...nextHeroes[heroIndex], status: 'AVAILABLE', assignedMissionId: null }; void actions.persistHeroes(nextHeroes); } }} onAddHero={(hero) => { void actions.persistHeroes([...heroes, hero]); }} onToggleObjective={actions.handleToggleHeroObjective} onBack={() => navigate('/map')} language={lang} playerAlignment={playerAlignment} isEditorMode={!isPublishedPreviewActive && isEditorMode} onTransformHero={actions.handleTransformHero} onTickerUpdate={actions.handleTickerUpdate} omegaCylinders={omegaCylinders} totalVialsFound={state.totalVialsFound} permanentlyZombifiedAliases={state.permanentlyZombifiedAliases} onMarkHeroFallen={actions.handleMarkHeroFallen} onSearchAllies={() => void actions.persistOmegaCylinders(Math.max(0, omegaCylinders - 1))} onAddTestVial={(state.isGuest || isFullAdmin) ? () => void actions.persistOmegaCylinders(Math.min(15, omegaCylinders + 1)) : undefined} ownedExpansions={state.ownedExpansions} onOpenExpansions={() => actions.setShowExpansionConfig(true)} lockSilverSurfer={state.ownedExpansions.has('galactus') && worldStage === 'NORMAL' && !completedMissionIds.has('m_surfer') && !completedMissionIds.has('boss-galactus')} /></GameLayout>} />
 
-            <Route path="/tutorial" element={<div className="absolute inset-0 z-40"><USAMap language={lang} missions={state.visibleMissions} completedMissionIds={completedMissionIds} onMissionComplete={() => { }} onMissionSelect={() => { }} onBunkerClick={() => navigate('/bunker')} factionStates={state.FACTION_STATES} playerAlignment={playerAlignment} worldStage={worldStage} controlledZones={state.controlledZones} /><TutorialOverlay language={lang} onComplete={() => { localStorage.setItem(tutorialKey, 'true'); void actions.syncCampaignMeta(effectiveAlignment || 'ALIVE', 'map'); navigate('/map'); }} onStepChange={(stepKey) => { if (['roster', 'file', 'recruit'].includes(stepKey)) { navigate('/bunker'); } }} /></div>} />
+            <Route path="/tutorial" element={<TutorialRouteTrigger onTrigger={openInteractiveGuide} />} />
 
             <Route path="/404" element={<NotFound />} />
             <Route path="*" element={<Navigate to="/404" />} />
         </Routes>
+        <TutorialOverlay
+            isOpen={showGuideOverlay}
+            language={lang}
+            campaign={guideCampaignContext}
+            onNavigateRoute={(path) => {
+                if (location.pathname !== path) {
+                    navigate(path);
+                }
+            }}
+            onClose={closeInteractiveGuide}
+        />
+        </>
     );
 };
 

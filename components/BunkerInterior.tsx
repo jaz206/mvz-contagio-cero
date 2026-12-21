@@ -656,7 +656,7 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
             <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0 overflow-y-auto lg:overflow-hidden min-h-0 min-w-0">
 
                 {/* LEFT COLUMN: ROSTER */}
-                <div className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-cyan-900/60 bg-slate-900/25 flex flex-col min-w-0 lg:h-full lg:overflow-hidden relative">
+                <div id="guide-bunker-roster" className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-cyan-900/60 bg-slate-900/25 flex flex-col min-w-0 lg:h-full lg:overflow-hidden relative">
                     <div className="shrink-0 border-b border-cyan-900/60 bg-slate-900/80 px-4 py-3.5">
                         <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
@@ -716,7 +716,7 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                 </div>
 
                 {/* CENTER COLUMN: INTEL & CAMPAIGN LOG */}
-                <div className="lg:col-span-6 flex flex-col bg-slate-950 relative lg:h-full lg:overflow-hidden min-h-0 min-w-0">
+                <div id="guide-bunker-intel" className="lg:col-span-6 flex flex-col bg-slate-950 relative lg:h-full lg:overflow-hidden min-h-0 min-w-0">
                     {/* THREAT MONITOR */}
                     <div className="border-b border-cyan-900/60 px-5 py-3.5 shrink-0 bg-slate-900/35">
                         <div className="flex items-center justify-between gap-3 mb-2.5">
@@ -865,7 +865,7 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                 </div>
 
                 {/* RIGHT COLUMN: PRISON & OMEGA FRIDGE */}
-                <div className="lg:col-span-3 border-t lg:border-t-0 lg:border-l border-cyan-900/60 bg-slate-900/25 flex flex-col lg:h-full min-h-0 min-w-0 lg:overflow-hidden">
+                <div id="guide-bunker-right" className="lg:col-span-3 border-t lg:border-t-0 lg:border-l border-cyan-900/60 bg-slate-900/25 flex flex-col lg:h-full min-h-0 min-w-0 lg:overflow-hidden">
                     <div className="p-4 border-b border-cyan-900/60 flex-1 min-h-0 flex flex-col bg-slate-950/35">
                         <div className="flex items-center justify-between gap-2 shrink-0">
                             <div className="min-w-0">
