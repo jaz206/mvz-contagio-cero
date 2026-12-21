@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Hero, HeroTemplate } from '../types';
 import { translations, Language } from '../translations';
-import { isStoryLockedAlias } from '../services/storyLockService';
+import { getCampaignHeroLockStatus } from '../services/storyLockService';
 import { preferGithubCharacterImage } from '../services/characterGithubImageService';
 import { GAME_EXPANSIONS } from '../data/gameContent';
 import { getHeroTransformAvailability } from '../services/heroVariantRuleService';
@@ -17,6 +17,8 @@ interface RecruitModalProps {
     initialMode?: 'RECRUIT' | 'CAPTURE';
     /** Active user expansions used to filter/indicate curability in Recruit & Capture modes. */
     ownedExpansions?: Set<string>;
+    /** Completed mission IDs used to unlock defeated/rescued lieutenants progressively. */
+    completedMissionIds?: Set<string>;
     /** Locks Silver Surfer until the Cosmic Arc activates when Galactus expansion is owned. */
     lockSilverSurfer?: boolean;
 }
@@ -31,7 +33,7 @@ const normalizeAlias = (alias: string) => {
 };
 
 export const RecruitModal: React.FC<RecruitModalProps> = ({
-    isOpen, onClose, onRecruit, templates, existingAliases, language, playerAlignment, initialMode = 'RECRUIT', ownedExpansions, lockSilverSurfer = false
+    isOpen, onClose, onRecruit, templates, existingAliases, language, playerAlignment, initialMode = 'RECRUIT', ownedExpansions, completedMissionIds, lockSilverSurfer = false
 }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [mode, setMode] = useState<'RECRUIT' | 'CAPTURE'>(initialMode);
@@ -179,8 +181,14 @@ export const RecruitModal: React.FC<RecruitModalProps> = ({
                             const imgStyle = template.imageParams ? {
                                 transform: `scale(${template.imageParams.scale}) translate(${template.imageParams.x}%, ${template.imageParams.y}%)`
                             } : {};
+            const lockStatus = getCampaignHeroLockStatus(template.alias, {
+                playerAlignment,
+                ownedExpansions,
+                completedMissionIds,
+                mode
+            });
             const isSilverSurferLocked = lockSilverSurfer && normalizeAlias(template.alias).includes('silver surfer');
-            const isBlocked = isStoryLockedAlias(template.alias) || template.isSelectable === false || isSilverSurferLocked;
+            const isBlocked = lockStatus.locked || template.isSelectable === false || isSilverSurferLocked;
             const expansionLabel = GAME_EXPANSIONS.find((exp) => exp.id === template.expansionId)?.name;
             const cureCheck = mode === 'CAPTURE' && ownedExpansions
                 ? getHeroTransformAvailability(
@@ -251,12 +259,19 @@ export const RecruitModal: React.FC<RecruitModalProps> = ({
                                     </div>
 
                                     {isBlocked ? (
-                                        <div className="absolute inset-0 flex items-center justify-center bg-black/55 pointer-events-none">
-                                            <span className="border border-slate-500 bg-slate-950/90 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-slate-300">
-                                                {isSilverSurferLocked
-                                                    ? (language === 'es' ? 'BLOQUEADO · ARCO CÓSMICO' : 'LOCKED · COSMIC ARC')
-                                                    : (language === 'es' ? 'BLOQUEADO' : 'LOCKED')}
+                                        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/65 pointer-events-none px-2 text-center">
+                                            <span className="border border-red-500/70 bg-slate-950/95 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-red-300">
+                                                🔒 {isSilverSurferLocked
+                                                    ? (language === 'es' ? 'ARCO CÓSMICO' : 'COSMIC ARC')
+                                                    : (lockStatus.badgeEs ? (language === 'es' ? lockStatus.badgeEs : lockStatus.badgeEn) : (language === 'es' ? 'BLOQUEADO' : 'LOCKED'))}
                                             </span>
+                                            {(lockStatus.subtitleEs || isSilverSurferLocked) && (
+                                                <span className="mt-1 text-[7px] font-mono font-bold uppercase tracking-wider text-slate-300">
+                                                    {isSilverSurferLocked
+                                                        ? (language === 'es' ? 'DESBLOQUEO: MS1' : 'UNLOCK: MS1')
+                                                        : (language === 'es' ? lockStatus.subtitleEs : lockStatus.subtitleEn)}
+                                                </span>
+                                            )}
                                         </div>
                                     ) : (
                                         <div className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 transition-opacity group-hover:opacity-100">

@@ -1,11 +1,11 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { GAME_EXPANSIONS } from '../data/gameContent';
 import { getHeroLoreEntry } from '../data/heroLore';
 import { getHeroTemplates } from '../services/heroService';
 import { getLocalizedPlayableHeroSheetForHero } from '../services/playableHeroSheetService';
 import { preferGithubCharacterImage, GITHUB_SHIELD_LOGO_URL, GITHUB_ZOMBIE_LOGO_URL } from '../services/characterGithubImageService';
-import { isStoryLockedAlias } from '../services/storyLockService';
+import { getCampaignHeroLockStatus } from '../services/storyLockService';
 import { hasAnyHeroWithTransformRule, getHeroTransformAvailability } from '../services/heroVariantRuleService';
 import { isCosmicAudioEnabled } from '../services/cosmicAudioService';
 import { Language } from '../translations';
@@ -120,6 +120,9 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
     const [hoveredHero, setHoveredHero] = useState<Hero | null>(null);
     const [isRouletting, setIsRouletting] = useState(false);
     const [isDeploying, setIsDeploying] = useState(false);
+    const [deployPhase, setDeployPhase] = useState<1 | 2 | 3>(1);
+    const deployTimersRef = useRef<number[]>([]);
+    const deploySquadRef = useRef<Hero[]>([]);
     const [viewingSheet, setViewingSheet] = useState<string | null>(null);
     const [dbHeroes, setDbHeroes] = useState<HeroTemplate[]>([]);
     const [loadingDb, setLoadingDb] = useState(true);
@@ -245,7 +248,12 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
 
         if (lazarusOnly) {
             allHeroes = allHeroes.filter((h) => {
-                if (isStoryLockedAlias(h.alias) || h.isSelectable === false) return false;
+                const lock = getCampaignHeroLockStatus(h.alias, {
+                    playerAlignment,
+                    ownedExpansions,
+                    mode: 'SETUP'
+                });
+                if (lock.locked || h.isSelectable === false) return false;
                 return getHeroTransformAvailability(h, transformTargetAlignment, dbHeroes, ownedExpansions).allowed;
             });
         }
@@ -265,7 +273,36 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
         hasAnyHeroWithTransformRule(selectedHeroes, transformTargetAlignment, dbHeroes, ownedExpansions)
     ), [dbHeroes, ownedExpansions, selectedHeroes, transformTargetAlignment]);
 
-    const isBlockedHero = (hero: Hero) => isStoryLockedAlias(hero.alias) || hero.isSelectable === false;
+    const getLockStatusForHero = (hero: Hero) => getCampaignHeroLockStatus(hero.alias, {
+        playerAlignment,
+        ownedExpansions,
+        mode: 'SETUP'
+    });
+
+    const isBlockedHero = (hero: Hero) => getLockStatusForHero(hero).locked || hero.isSelectable === false;
+
+    // Auto-remove any selected hero if toggling expansions locks them by narrative rule (e.g. Core Box -> adding X-Men locks Strange/Scarlet)
+    useEffect(() => {
+        setSelectedHeroes((prev) => {
+            const filtered = prev.filter((hero) => {
+                const lock = getCampaignHeroLockStatus(hero.alias, {
+                    playerAlignment,
+                    ownedExpansions,
+                    mode: 'SETUP'
+                });
+                const inOwnedBox = !hero.expansionId || hero.expansionId === 'custom_database' || ownedExpansions.has(hero.expansionId);
+                return !lock.locked && hero.isSelectable !== false && inOwnedBox;
+            });
+            return filtered.length === prev.length ? prev : filtered;
+        });
+    }, [ownedExpansions, playerAlignment]);
+
+    useEffect(() => {
+        return () => {
+            deployTimersRef.current.forEach((id) => window.clearTimeout(id));
+            deployTimersRef.current = [];
+        };
+    }, []);
 
     const toggleHero = (hero: Hero) => {
         if (isBlockedHero(hero) || isDeploying) return;
@@ -335,6 +372,12 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
     const previewLore = previewHero ? getHeroLoreEntry(previewHero.alias) : undefined;
     const hoveredSheet = hoveredHero ? getLocalizedPlayableHeroSheetForHero(hoveredHero, language) : undefined;
 
+    const finishDeployNow = () => {
+        deployTimersRef.current.forEach((id) => window.clearTimeout(id));
+        deployTimersRef.current = [];
+        onConfirm(deploySquadRef.current.length > 0 ? deploySquadRef.current : [...selectedHeroes]);
+    };
+
     const handleConfirm = async () => {
         if (isDeploying) return;
         if (selectedHeroes.length === 0) {
@@ -359,11 +402,17 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
         }
 
         playDeckSfx('launch');
-        setIsDeploying(true);
         const finalSquad = [...selectedHeroes];
-        window.setTimeout(() => {
+        deploySquadRef.current = finalSquad;
+        setDeployPhase(1);
+        setIsDeploying(true);
+
+        const t1 = window.setTimeout(() => setDeployPhase(2), 1350);
+        const t2 = window.setTimeout(() => setDeployPhase(3), 2650);
+        const t3 = window.setTimeout(() => {
             onConfirm(finalSquad);
-        }, 1650);
+        }, 3850);
+        deployTimersRef.current = [t1, t2, t3];
     };
 
     const expansionNameMap = useMemo(
@@ -414,18 +463,27 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                     animation: podLockIn 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
                 }
                 @keyframes launchPanelRise {
-                    0% { transform: translateY(36px) scale(0.94); opacity: 0; }
-                    100% { transform: translateY(0) scale(1); opacity: 1; }
+                    0% { transform: translateY(44px) scale(0.92); opacity: 0; filter: brightness(1.9); }
+                    60% { transform: translateY(-4px) scale(1.01); opacity: 1; filter: brightness(1.15); }
+                    100% { transform: translateY(0) scale(1); opacity: 1; filter: brightness(1); }
                 }
                 .launch-panel-rise {
-                    animation: launchPanelRise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+                    animation: launchPanelRise 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
                 }
                 @keyframes launchProgressSweep {
                     0% { width: 0%; }
                     100% { width: 100%; }
                 }
                 .launch-progress-fill {
-                    animation: launchProgressSweep 1550ms cubic-bezier(0.3, 0, 0.2, 1) forwards;
+                    animation: launchProgressSweep 3700ms cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+                }
+                @keyframes launchStampDrop {
+                    0% { transform: scale(2.1) rotate(-8deg); opacity: 0; }
+                    70% { transform: scale(0.95) rotate(-2deg); opacity: 1; }
+                    100% { transform: scale(1) rotate(-2deg); opacity: 1; }
+                }
+                .launch-stamp-drop {
+                    animation: launchStampDrop 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
                 }
             `}</style>
 
@@ -440,73 +498,105 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                 }}
             />
 
-            {/* CINEMATIC QUINJET SQUAD LAUNCH SEQUENCE (Avengers-style lineup) */}
+            {/* CINEMATIC 3.85s QUINJET SQUAD LAUNCH SEQUENCE (Avengers-style lineup) */}
             {isDeploying && createPortal(
                 <div
                     className="fixed inset-0 flex flex-col items-center justify-center p-6 overflow-hidden font-mono"
                     style={{ zIndex: 10000, backgroundColor: 'rgba(2, 6, 23, 0.98)' }}
                 >
                     <div
-                        className="pointer-events-none absolute inset-0 opacity-40"
+                        className="pointer-events-none absolute inset-0 opacity-45"
                         style={{
                             background: isZombie
-                                ? 'radial-gradient(circle at 50% 42%, rgba(132,204,22,0.35), transparent 65%)'
-                                : 'radial-gradient(circle at 50% 42%, rgba(34,211,238,0.35), transparent 65%)'
+                                ? 'radial-gradient(circle at 50% 42%, rgba(132,204,22,0.38), transparent 65%)'
+                                : 'radial-gradient(circle at 50% 42%, rgba(34,211,238,0.38), transparent 65%)'
                         }}
                     />
+
+                    {/* Skip button for repeat playthroughs */}
+                    <button
+                        type="button"
+                        onClick={finishDeployNow}
+                        className="absolute top-6 right-6 z-20 px-3.5 py-1.5 border border-slate-700 bg-slate-950/80 hover:border-cyan-400 hover:text-white text-[10px] font-black uppercase tracking-widest text-slate-400 rounded-sm transition-colors"
+                    >
+                        {isEs ? 'OMITIR ⏭' : 'SKIP ⏭'}
+                    </button>
 
                     <div className="relative z-10 text-center mb-6">
                         <div className={`text-[10px] font-black tracking-[0.42em] uppercase ${isZombie ? 'text-lime-400' : 'text-cyan-400'}`}>
                             {isZombie
                                 ? (isEs ? 'NEXO COLMENA // DESPLIEGUE DE HORDA' : 'HIVE NEXUS // HORDE DEPLOYMENT')
-                                : (isEs ? 'HELITRANSPORTE ARGUS // AUTORIZACIÓN OMEGA CONCEDIDA' : 'ARGUS HELICARRIER // OMEGA CLEARANCE GRANTED')}
+                                : (isEs ? 'HELITRANSPORTE ARGUS // PROYECTO LÁZARO' : 'ARGUS HELICARRIER // PROJECT LAZARUS')}
                         </div>
-                        <h2 className="mt-1.5 text-3xl md:text-5xl font-black uppercase tracking-[0.22em] text-white drop-shadow-[0_0_20px_rgba(34,211,238,0.45)]">
+                        <h2 className="mt-1.5 text-3xl md:text-5xl font-black uppercase tracking-[0.22em] text-white drop-shadow-[0_0_24px_rgba(34,211,238,0.5)]">
                             {isZombie
                                 ? (isEs ? 'EL HAMBRE SE DESATA' : 'THE HUNGER UNLEASHED')
                                 : (isEs ? 'ESCUADRÓN AESIR LISTO' : 'AESIR SQUAD ASSEMBLED')}
                         </h2>
+                        {deployPhase >= 2 && (
+                            <div className={`launch-stamp-drop inline-block mt-3 px-4 py-1 border-2 text-[10px] font-black uppercase tracking-[0.3em] rounded-sm ${isZombie ? 'border-lime-400 bg-lime-950/70 text-lime-200' : 'border-emerald-400 bg-emerald-950/70 text-emerald-200'}`}>
+                                ✓ {isZombie
+                                    ? (isEs ? 'PATÓGENO CONFIRMADO · HORDA ACTIVA' : 'PATHOGEN CONFIRMED · HORDE ACTIVE')
+                                    : (isEs ? 'AUTORIZACIÓN OMEGA CONFIRMADA' : 'OMEGA CLEARANCE CONFIRMED')}
+                            </div>
+                        )}
                     </div>
 
                     {/* Heroic Squad Lineup Formation */}
-                    <div className="relative z-10 flex items-stretch justify-center gap-3 w-full max-w-6xl h-[46vh] min-h-[260px] max-h-[380px]">
-                        {selectedHeroes.map((hero, idx) => (
-                            <div
-                                key={hero.id}
-                                style={{ animationDelay: `${idx * 90}ms` }}
-                                className={`launch-panel-rise relative flex-1 max-w-[190px] overflow-hidden border-2 rounded-sm bg-slate-950 shadow-[0_20px_50px_rgba(0,0,0,0.85)] ${isZombie ? 'border-lime-400/90' : 'border-cyan-400/90'}`}
-                            >
-                                <img
-                                    src={hero.imageUrl}
-                                    alt={hero.alias}
-                                    className="w-full h-full object-cover object-top scale-105"
-                                    referrerPolicy="no-referrer"
-                                />
-                                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
-                                <div className={`absolute top-2 left-2 px-1.5 py-0.5 text-[8px] font-black uppercase border rounded-sm ${CLASS_BADGE_STYLES[hero.class]}`}>
-                                    {hero.class}
-                                </div>
-                                <div className="absolute bottom-0 inset-x-0 p-2.5 text-center">
-                                    <div className="text-xs md:text-sm font-black uppercase tracking-wider text-white truncate drop-shadow">
-                                        {hero.alias}
+                    <div className="relative z-10 flex items-stretch justify-center gap-3.5 w-full max-w-6xl h-[48vh] min-h-[270px] max-h-[400px]">
+                        {selectedHeroes.map((hero, idx) => {
+                            const sheet = getLocalizedPlayableHeroSheetForHero(hero, language);
+                            return (
+                                <div
+                                    key={hero.id}
+                                    style={{ animationDelay: `${idx * 170}ms` }}
+                                    className={`launch-panel-rise relative flex-1 max-w-[195px] overflow-hidden border-2 rounded-sm bg-slate-950 shadow-[0_24px_60px_rgba(0,0,0,0.9)] ${isZombie ? 'border-lime-400/90 shadow-lime-900/40' : 'border-cyan-400/90 shadow-cyan-900/40'}`}
+                                >
+                                    <img
+                                        src={hero.imageUrl}
+                                        alt={hero.alias}
+                                        className="w-full h-full object-cover object-top scale-105"
+                                        referrerPolicy="no-referrer"
+                                    />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent" />
+                                    {deployPhase >= 2 && (
+                                        <div className={`pointer-events-none absolute inset-x-0 h-0.5 holo-scan-line ${isZombie ? 'bg-lime-400 shadow-[0_0_12px_#a3e635]' : 'bg-cyan-300 shadow-[0_0_12px_#22d3ee]'}`} />
+                                    )}
+                                    <div className={`absolute top-2 left-2 px-1.5 py-0.5 text-[8px] font-black uppercase border rounded-sm ${CLASS_BADGE_STYLES[hero.class]}`}>
+                                        {hero.class}
                                     </div>
-                                    <div className="text-[9px] text-slate-300 font-sans truncate">{hero.name}</div>
+                                    <div className="absolute top-2 right-2 px-1.5 py-0.5 text-[8px] font-black bg-slate-950/85 border border-slate-700 text-slate-300 rounded-sm">
+                                        0{idx + 1}
+                                    </div>
+                                    <div className="absolute bottom-0 inset-x-0 p-2.5 text-center space-y-1">
+                                        <div className="text-xs md:text-sm font-black uppercase tracking-wider text-white truncate drop-shadow">
+                                            {hero.alias}
+                                        </div>
+                                        <div className="text-[9px] text-slate-300 font-sans truncate">{hero.name}</div>
+                                        <div className="flex items-center justify-center gap-2 pt-1 border-t border-slate-800/80 text-[8px] font-black">
+                                            <span className="text-red-400">♥{sheet?.life || '3'}</span>
+                                            <span className="text-emerald-300">{sheet?.dice || '2'}d·{sheet?.toHit || '4+'}</span>
+                                            <span className="text-violet-300">🎯{sheet?.range || '0'}</span>
+                                        </div>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
 
-                    <div className="relative z-10 mt-8 w-full max-w-md space-y-2">
-                        <div className="flex justify-between text-[10px] font-black uppercase tracking-[0.22em]">
+                    <div className="relative z-10 mt-8 w-full max-w-lg space-y-2">
+                        <div className="flex justify-between text-[10px] font-black uppercase tracking-[0.2em]">
                             <span className={isZombie ? 'text-lime-300' : 'text-cyan-300'}>
-                                {isZombie
-                                    ? (isEs ? 'LIBERANDO BIO-PATÓGENO EN OHIO...' : 'RELEASING PATHOGEN IN OHIO...')
-                                    : (isEs ? 'INICIANDO DESPLIEGUE QUINJET → OHIO...' : 'LAUNCHING QUINJET → OHIO...')}
+                                {deployPhase === 1
+                                    ? (isEs ? '01 // VERIFICANDO BIOMETRÍA DEL ESCUADRÓN...' : '01 // VERIFYING SQUAD BIOMETRICS...')
+                                    : deployPhase === 2
+                                        ? (isEs ? '02 // CALIBRANDO QUINJET · DESTINO: OHIO...' : '02 // CALIBRATING QUINJET · TARGET: OHIO...')
+                                        : (isEs ? '03 // COMPUERTA ABIERTA · ¡DESPLIEGUE INMINENTE!' : '03 // BAY DOORS OPEN · LAUNCH IMMINENT!')}
                             </span>
                             <span className="text-white tabular-nums">{selectedHeroes.length}/6</span>
                         </div>
-                        <div className="h-2 w-full bg-slate-900 border border-slate-700 overflow-hidden rounded-sm">
-                            <div className={`h-full launch-progress-fill ${isZombie ? 'bg-gradient-to-r from-lime-600 to-lime-300' : 'bg-gradient-to-r from-cyan-600 to-cyan-300'}`} />
+                        <div className="h-2.5 w-full bg-slate-900 border border-slate-700 overflow-hidden rounded-sm">
+                            <div className={`h-full launch-progress-fill ${isZombie ? 'bg-gradient-to-r from-lime-600 via-lime-400 to-lime-200' : 'bg-gradient-to-r from-cyan-600 via-cyan-400 to-emerald-300'}`} />
                         </div>
                     </div>
                 </div>,
@@ -893,7 +983,8 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                             <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-4">
                                 {availableHeroes.map(hero => {
                                     const isSelected = selectedHeroes.some(h => h.id === hero.id);
-                                    const isBlocked = isBlockedHero(hero);
+                                    const lockStatus = getLockStatusForHero(hero);
+                                    const isBlocked = lockStatus.locked || hero.isSelectable === false;
                                     const isDisabled = isBlocked || (!isSelected && selectedHeroes.length >= 6);
                                     const hasCounterpart = getHeroTransformAvailability(hero, transformTargetAlignment, dbHeroes, ownedExpansions).allowed;
                                     const expName = hero.expansionId ? expansionNameMap.get(hero.expansionId) : null;
@@ -907,6 +998,7 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                                             expName={expName}
                                             isSelected={isSelected}
                                             isBlocked={isBlocked}
+                                            lockStatus={lockStatus}
                                             isDisabled={isDisabled}
                                             isZombie={isZombie}
                                             hasCounterpart={hasCounterpart}

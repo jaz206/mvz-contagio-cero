@@ -1032,6 +1032,7 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                     playerAlignment={playerAlignment || 'ALIVE'}
                     initialMode={recruitModalMode}
                     ownedExpansions={ownedExpansions}
+                    completedMissionIds={completedMissionIds}
                     lockSilverSurfer={lockSilverSurfer}
                 />
             )}

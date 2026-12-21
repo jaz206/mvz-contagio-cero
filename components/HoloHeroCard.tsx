@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { Hero, HeroClass } from '../types';
 import { PlayableHeroSheet } from '../services/playableHeroSheetService';
+import { CampaignHeroLockStatus } from '../services/storyLockService';
 
 interface HoloHeroCardProps {
     hero: Hero;
@@ -8,6 +9,7 @@ interface HoloHeroCardProps {
     expName?: string | null;
     isSelected: boolean;
     isBlocked: boolean;
+    lockStatus?: CampaignHeroLockStatus;
     isDisabled: boolean;
     isZombie: boolean;
     hasCounterpart: boolean;
@@ -52,6 +54,7 @@ export const HoloHeroCard: React.FC<HoloHeroCardProps> = ({
     expName,
     isSelected,
     isBlocked,
+    lockStatus,
     isDisabled,
     isZombie,
     hasCounterpart,
@@ -155,17 +158,27 @@ export const HoloHeroCard: React.FC<HoloHeroCardProps> = ({
 
                 {/* Top Badges */}
                 <div className="absolute top-2 left-2 right-2 flex items-start justify-between gap-1 z-[14] pointer-events-none">
-                    <span className={`px-1.5 py-0.5 text-[8px] font-black uppercase border rounded-sm backdrop-blur-sm shadow-sm ${clsStyle.badge}`}>
-                        {hero.class}
-                    </span>
-                    <div className="flex items-center gap-1 pointer-events-auto">
+                    <div className="flex flex-col items-start gap-1 min-w-0">
+                        <span className={`px-1.5 py-0.5 text-[8px] font-black uppercase border rounded-sm backdrop-blur-sm shadow-sm ${clsStyle.badge}`}>
+                            {hero.class}
+                        </span>
+                        {lockStatus?.coreBoxOverride && !isBlocked && (
+                            <span
+                                className="px-1.5 py-0.5 text-[7px] font-black uppercase border border-amber-400/75 bg-amber-950/90 text-amber-200 rounded-sm shadow-sm whitespace-nowrap"
+                                title={isEs ? `${lockStatus.badgeEs}: ${lockStatus.subtitleEs}` : `${lockStatus.badgeEn}: ${lockStatus.subtitleEn}`}
+                            >
+                                ⚠ {isEs ? 'LORE BASE' : 'CORE LORE'}
+                            </span>
+                        )}
+                    </div>
+                    <div className="flex items-center gap-1 pointer-events-auto shrink-0">
                         <button
                             type="button"
                             onClick={(e) => {
                                 e.stopPropagation();
                                 onPreview(hero);
                             }}
-                            className="flex h-6 px-1.5 items-center justify-center rounded-sm border border-cyan-400/75 bg-slate-950/90 text-[9px] font-black text-cyan-200 hover:bg-cyan-400 hover:text-slate-950 transition-colors shadow"
+                            className="flex h-6 px-1.5 items-center justify-center rounded-sm border border-cyan-400/75 bg-slate-950/90 text-[9px] font-black text-cyan-200 hover:bg-cyan-400 hover:text-slate-950 transition-colors shadow whitespace-nowrap shrink-0"
                             title={isEs ? 'Ver ficha completa y habilidades' : 'View full sheet & skills'}
                         >
                             ⓘ {isEs ? 'FICHA' : 'INFO'}
@@ -191,19 +204,23 @@ export const HoloHeroCard: React.FC<HoloHeroCardProps> = ({
                     </div>
                 </div>
 
-                {/* Locked Campaign Boss Laser-Grid Overlay */}
+                {/* Locked Campaign Boss / Lieutenant Laser-Grid Overlay */}
                 {isBlocked && (
                     <div
-                        className="absolute inset-0 flex flex-col items-center justify-center z-[11] pointer-events-none px-3 text-center"
+                        className="absolute inset-0 flex flex-col items-center justify-center pb-14 z-[11] pointer-events-none px-2.5 text-center"
                         style={{
                             backgroundImage: 'repeating-linear-gradient(-45deg, rgba(185,28,28,0.14) 0 4px, rgba(2,6,23,0.68) 4px 14px)'
                         }}
                     >
-                        <span className="border border-red-500/80 bg-slate-950/95 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.2em] text-red-300 shadow-[0_0_16px_rgba(239,68,68,0.35)]">
-                            🔒 {isEs ? 'JEFE / LORE' : 'BOSS / LORE'}
+                        <span className="border border-red-500/80 bg-slate-950/95 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.18em] text-red-300 shadow-[0_0_16px_rgba(239,68,68,0.35)]">
+                            🔒 {lockStatus?.badgeEs
+                                ? (isEs ? lockStatus.badgeEs : lockStatus.badgeEn)
+                                : (isEs ? 'JEFE / LORE' : 'BOSS / LORE')}
                         </span>
                         <span className="mt-2.5 bg-slate-950/85 px-2 py-0.5 text-[7px] font-bold uppercase tracking-widest text-red-200/90 rounded-sm">
-                            {isEs ? 'AMENAZA DE CAMPAÑA' : 'CAMPAIGN THREAT'}
+                            {lockStatus?.subtitleEs
+                                ? (isEs ? lockStatus.subtitleEs : lockStatus.subtitleEn)
+                                : (isEs ? 'AMENAZA DE CAMPAÑA' : 'CAMPAIGN THREAT')}
                         </span>
                     </div>
                 )}

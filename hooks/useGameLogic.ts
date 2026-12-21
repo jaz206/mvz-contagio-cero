@@ -1281,6 +1281,56 @@ export const useGameLogic = () => {
             );
         }
 
+        // Auto-rescue Doctor Strange into Squad Aesir upon completing MHD4 (El Dios de las Cenizas)
+        if (id === 'm_mhd4' && playerAlignment === 'ALIVE') {
+            const alreadyHasStrange = nextHeroesList.some((h) => normalizeHeroAliasKey(h.alias) === 'doctorstrange');
+            if (!alreadyHasStrange) {
+                const coreBox = GAME_EXPANSIONS.find((exp) => exp.id === 'core_box');
+                const strangeTemplate = coreBox?.heroes.find((h) => h.id === 'h_strange');
+                if (strangeTemplate) {
+                    const rescuedStrange: Hero = {
+                        ...strangeTemplate,
+                        id: `rescued_strange_${Date.now()}`,
+                        templateId: strangeTemplate.id,
+                        status: 'AVAILABLE',
+                        assignedMissionId: null,
+                        expansionId: 'core_box',
+                        imageUrl: preferGithubCharacterImage(strangeTemplate.alias, 'ALIVE', strangeTemplate.imageUrl)
+                    };
+                    nextHeroesList = [...nextHeroesList, rescuedStrange];
+                    setHeroes(nextHeroesList);
+                }
+            }
+            dispatchArgusToast({
+                type: 'success',
+                title: lang === 'es' ? '¡DOCTOR STRANGE RESCATADO!' : 'DOCTOR STRANGE RESCUED!',
+                message: lang === 'es'
+                    ? 'Stephen Strange se ha unido al Escuadrón AESIR tras romper el último sello de Doomsberg.'
+                    : 'Stephen Strange has joined Squad AESIR after shattering Doomsberg\'s final seal.'
+            });
+        }
+
+        // Notify progressive lieutenant unlocks in the Bunker
+        if (playerAlignment === 'ALIVE') {
+            const unlockMap: Record<string, { name: string; mission: string }> = {
+                m_mh3: { name: 'ELECTRO', mission: 'MH3' },
+                m_mh4: { name: 'MYSTERIO', mission: 'MH4' },
+                m_mhm2: { name: 'EMMA FROST', mission: 'MHM2' },
+                m_mhm3: { name: 'BEAST', mission: 'MHM3' },
+                m_mhm4: { name: 'SCARLET WITCH', mission: 'MHM4' }
+            };
+            const unlocked = unlockMap[id];
+            if (unlocked) {
+                dispatchArgusToast({
+                    type: 'info',
+                    title: lang === 'es' ? `ACTIVO DESBLOQUEADO: ${unlocked.name}` : `ASSET UNLOCKED: ${unlocked.name}`,
+                    message: lang === 'es'
+                        ? `Tras completar ${unlocked.mission}, ${unlocked.name} ya puede reclutarse o capturarse en el Búnker ARGUS.`
+                        : `After completing ${unlocked.mission}, ${unlocked.name} can now be recruited or captured in the ARGUS Bunker.`
+                });
+            }
+        }
+
         const nextCosmicArc = checkGlobalEvents(nextSet, id, reward);
         if (id === 'boss-galactus') {
             clearGalactusEventPlan(user?.uid);

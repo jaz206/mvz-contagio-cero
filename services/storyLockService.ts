@@ -1,5 +1,35 @@
 export const STORY_LOCKED_ALIAS_KEYS = ['KINGPIN', 'MAGNETO', 'DOCTOR DOOM', 'DOOM', 'HULK'];
 
+const EXTRA_LIVING_EXPANSION_IDS = [
+    'xmen_resistance',
+    'f4_siege',
+    'sinister_six',
+    'hydra_resurrection',
+    'guardians_galaxy',
+    'sentinel_strike',
+    'artist_special',
+    'stretch_goals'
+];
+
+export interface CampaignHeroLockStatus {
+    locked: boolean;
+    /** True when a Core Box narrative hero stays playable only because no extra expansions are active. */
+    coreBoxOverride?: boolean;
+    badgeEs: string;
+    badgeEn: string;
+    subtitleEs: string;
+    subtitleEn: string;
+    unlockMissionId?: string;
+}
+
+export interface CampaignLockContext {
+    playerAlignment?: 'ALIVE' | 'ZOMBIE' | null;
+    ownedExpansions?: Set<string>;
+    completedMissionIds?: Set<string>;
+    /** Allows capturing a locked lieutenant as a Zombie prisoner in the Bunker once appropriate. */
+    mode?: 'SETUP' | 'RECRUIT' | 'CAPTURE';
+}
+
 export const normalizeStoryAlias = (alias: string) => alias
     .toUpperCase()
     .replace(/\(Z\)/g, '')
@@ -14,3 +44,164 @@ export const isStoryLockedAlias = (alias: string) => {
     return STORY_LOCKED_ALIAS_KEYS.some((lockedAlias) => normalizeStoryAlias(lockedAlias) === comparableAlias);
 };
 
+/**
+ * Evaluates the 3-tier dynamic campaign lock status for any character:
+ * - Tier 1 (Permanent Bosses / Patient Zero): Kingpin, Magneto, Doctor Doom, Hulk (unlocked only via MH-GAMMA cure).
+ * - Tier 2 (Expansion Lieutenants & Cosmic Arc): Kraven, Electro (MH3), Mysterio (MH4), Emma Frost (MHM2), Beast (MHM3), Silver Surfer (MS1).
+ * - Tier 3 (Core Box Safeguard): Doctor Strange (MHD4) & Scarlet Witch (MHM4) lock only when extra living expansions are active
+ *   so players owning only Core Box (6 heroes) can still play 5-6 player campaigns.
+ */
+export const getCampaignHeroLockStatus = (
+    alias: string,
+    context: CampaignLockContext = {}
+): CampaignHeroLockStatus => {
+    const key = normalizeStoryAlias(alias);
+    const alignment = context.playerAlignment || 'ALIVE';
+    const owned = context.ownedExpansions;
+    const completed = context.completedMissionIds || new Set<string>();
+    const mode = context.mode || 'SETUP';
+
+    // Tier 1: Permanent Triad bosses & Patient Zero Hulk
+    if (key === 'KINGPIN' || key === 'MAGNETO' || key === 'DOCTORDOOM' || key === 'DOOM') {
+        return {
+            locked: true,
+            badgeEs: 'JEFE / LORE',
+            badgeEn: 'BOSS / LORE',
+            subtitleEs: 'AMENAZA DE LA TRÍADA',
+            subtitleEn: 'TRIAD CAMPAIGN BOSS'
+        };
+    }
+
+    if (key === 'HULK') {
+        return {
+            locked: true,
+            badgeEs: 'PACIENTE CERO',
+            badgeEn: 'PATIENT ZERO',
+            subtitleEs: 'DESBLOQUEO: MH-GAMMA (3 VIALES)',
+            subtitleEn: 'UNLOCK: MH-GAMMA (3 VIALS)',
+            unlockMissionId: 'm_hulk_gamma'
+        };
+    }
+
+    // In Zombie Mode, Hero Mode lieutenants/captives are not locked
+    if (alignment === 'ZOMBIE') {
+        return { locked: false, badgeEs: '', badgeEn: '', subtitleEs: '', subtitleEn: '' };
+    }
+
+    // Tier 2: Expansion Lieutenants & Cosmic Herald (only appear when player owns their expansion)
+    if (key === 'KRAVEN') {
+        return {
+            locked: true,
+            badgeEs: 'LUGARTENIENTE',
+            badgeEn: 'LIEUTENANT',
+            subtitleEs: 'NÉMESIS DE FISK (MH1–MH2)',
+            subtitleEn: 'FISK NEMESIS (MH1–MH2)'
+        };
+    }
+
+    if (key === 'ELECTRO' && !completed.has('m_mh3')) {
+        return {
+            locked: mode !== 'CAPTURE',
+            badgeEs: 'LUGARTENIENTE (MH3)',
+            badgeEn: 'LIEUTENANT (MH3)',
+            subtitleEs: 'DESBLOQUEO: COMPLETAR MH3',
+            subtitleEn: 'UNLOCK: COMPLETE MH3',
+            unlockMissionId: 'm_mh3'
+        };
+    }
+
+    if (key === 'MYSTERIO' && !completed.has('m_mh4')) {
+        return {
+            locked: mode !== 'CAPTURE',
+            badgeEs: 'LUGARTENIENTE (MH4)',
+            badgeEn: 'LIEUTENANT (MH4)',
+            subtitleEs: 'DESBLOQUEO: COMPLETAR MH4',
+            subtitleEn: 'UNLOCK: COMPLETE MH4',
+            unlockMissionId: 'm_mh4'
+        };
+    }
+
+    if (key === 'EMMAFROST' && !completed.has('m_mhm2')) {
+        return {
+            locked: mode !== 'CAPTURE',
+            badgeEs: 'APÓSTOL (MHM2)',
+            badgeEn: 'APOSTLE (MHM2)',
+            subtitleEs: 'DESBLOQUEO: LA CASA DEL VELO',
+            subtitleEn: 'UNLOCK: HOUSE OF THE VEIL',
+            unlockMissionId: 'm_mhm2'
+        };
+    }
+
+    if (key === 'BEAST' && !completed.has('m_mhm3')) {
+        return {
+            locked: mode !== 'CAPTURE',
+            badgeEs: 'APÓSTOL (MHM3)',
+            badgeEn: 'APOSTLE (MHM3)',
+            subtitleEs: 'DESBLOQUEO: COMPLETAR MHM3',
+            subtitleEn: 'UNLOCK: COMPLETE MHM3',
+            unlockMissionId: 'm_mhm3'
+        };
+    }
+
+    if (key === 'SILVERSURFER' && (!owned || owned.has('galactus')) && !completed.has('m_surfer')) {
+        return {
+            locked: true,
+            badgeEs: 'EVENTO CÓSMICO',
+            badgeEn: 'COSMIC EVENT',
+            subtitleEs: 'DESBLOQUEO: CAPTURAR EN MS1',
+            subtitleEn: 'UNLOCK: CAPTURE IN MS1',
+            unlockMissionId: 'm_surfer'
+        };
+    }
+
+    // Tier 3: Core Box Smart Conditional Safeguard (Strange & Scarlet Witch)
+    const hasExtraLivingExpansions = !owned
+        ? true
+        : EXTRA_LIVING_EXPANSION_IDS.some((expId) => owned.has(expId));
+
+    if (key === 'DOCTORSTRANGE' && !completed.has('m_mhd4')) {
+        if (!hasExtraLivingExpansions) {
+            return {
+                locked: false,
+                coreBoxOverride: true,
+                badgeEs: 'LORE (CAJA BASE)',
+                badgeEn: 'LORE (CORE BOX)',
+                subtitleEs: 'CAUTIVO DE DOOM EN CAMPAÑA',
+                subtitleEn: 'DOOM CAPTIVE IN CAMPAIGN',
+                unlockMissionId: 'm_mhd4'
+            };
+        }
+        return {
+            locked: true,
+            badgeEs: 'CAUTIVO DE DOOM',
+            badgeEn: 'DOOM CAPTIVE',
+            subtitleEs: 'RESCATE EN MHD4',
+            subtitleEn: 'RESCUE IN MHD4',
+            unlockMissionId: 'm_mhd4'
+        };
+    }
+
+    if (key === 'SCARLETWITCH' && !completed.has('m_mhm4')) {
+        if (!hasExtraLivingExpansions) {
+            return {
+                locked: false,
+                coreBoxOverride: true,
+                badgeEs: 'LORE (CAJA BASE)',
+                badgeEn: 'LORE (CORE BOX)',
+                subtitleEs: 'APÓSTOL DE MAGNETO EN CAMPAÑA',
+                subtitleEn: 'MAGNETO APOSTLE IN CAMPAIGN',
+                unlockMissionId: 'm_mhm4'
+            };
+        }
+        return {
+            locked: mode !== 'CAPTURE',
+            badgeEs: 'APÓSTOL (MHM4)',
+            badgeEn: 'APOSTLE (MHM4)',
+            subtitleEs: 'DESBLOQUEO: COMPLETAR MHM4',
+            subtitleEn: 'UNLOCK: COMPLETE MHM4',
+            unlockMissionId: 'm_mhm4'
+        };
+    }
+
+    return { locked: false, badgeEs: '', badgeEn: '', subtitleEs: '', subtitleEn: '' };
+};
