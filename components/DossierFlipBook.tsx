@@ -164,40 +164,42 @@ export const DossierFlipBook = forwardRef<DossierFlipBookHandle, DossierFlipBook
 
         // PAGE 0: CLOSED S.H.I.E.L.D. HARDCOVER (TOP SECRET)
         pagesHtml.push(`
-            <div class="argus-page argus-cover-front" data-density="hard">
-                <div class="argus-cover-spine"></div>
-                <div class="argus-cover-rivet argus-rivet-tl"></div>
-                <div class="argus-cover-rivet argus-rivet-tr"></div>
-                <div class="argus-cover-rivet argus-rivet-bl"></div>
-                <div class="argus-cover-rivet argus-rivet-br"></div>
+            <div class="argus-page" data-density="hard">
+                <div class="argus-cover-front">
+                    <div class="argus-cover-spine"></div>
+                    <div class="argus-cover-rivet argus-rivet-tl"></div>
+                    <div class="argus-cover-rivet argus-rivet-tr"></div>
+                    <div class="argus-cover-rivet argus-rivet-bl"></div>
+                    <div class="argus-cover-rivet argus-rivet-br"></div>
 
-                <div class="argus-cover-inner">
-                    <div class="argus-cover-topbar">
-                        <span>S.H.I.E.L.D. // ARGUS</span>
-                        <span>REF: 616-OMEGA-01</span>
-                    </div>
-
-                    <div class="argus-cover-center">
-                        <div class="argus-cover-crest-ring">
-                            <img src="${GITHUB_SHIELD_LOGO_URL}" alt="S.H.I.E.L.D." referrerpolicy="no-referrer" class="argus-cover-crest" />
+                    <div class="argus-cover-inner">
+                        <div class="argus-cover-topbar">
+                            <span>S.H.I.E.L.D. // ARGUS</span>
+                            <span>REF: 616-OMEGA-01</span>
                         </div>
-                        <div class="argus-cover-kicker">${isEs ? 'EXPEDIENTE CLASIFICADO DE CAMPAÑA' : 'CLASSIFIED CAMPAIGN DOSSIER'}</div>
-                        <h1 class="argus-cover-title">${isEs ? 'PROYECTO: LÁZARO' : 'PROJECT: LAZARUS'}</h1>
-                        <div class="argus-cover-subtitle">${isEs ? 'CONTAGIO CERO · ARCHIVOS DEL DÍA CERO' : 'ZERO CONTAGION · DAY ZERO ARCHIVES'}</div>
 
-                        <div class="argus-cover-stamp">
-                            <span>TOP SECRET</span>
-                            <small>${isEs ? 'NIVEL DE ACCESO: OMEGA' : 'CLEARANCE: OMEGA'}</small>
-                        </div>
-                    </div>
+                        <div class="argus-cover-center">
+                            <div class="argus-cover-crest-ring">
+                                <img src="${GITHUB_SHIELD_LOGO_URL}" alt="S.H.I.E.L.D." referrerpolicy="no-referrer" class="argus-cover-crest" />
+                            </div>
+                            <div class="argus-cover-kicker">${isEs ? 'EXPEDIENTE CLASIFICADO DE CAMPAÑA' : 'CLASSIFIED CAMPAIGN DOSSIER'}</div>
+                            <h1 class="argus-cover-title">${isEs ? 'PROYECTO: LÁZARO' : 'PROJECT: LAZARUS'}</h1>
+                            <div class="argus-cover-subtitle">${isEs ? 'CONTAGIO CERO · ARCHIVOS DEL DÍA CERO' : 'ZERO CONTAGION · DAY ZERO ARCHIVES'}</div>
 
-                    <div class="argus-cover-footer">
-                        <div class="argus-cover-meta">
-                            <span>${isEs ? `${slides.length} INFORMES DE INCIDENTE` : `${slides.length} INCIDENT REPORTS`}</span>
-                            <span>EARTH-616 // OHIO</span>
+                            <div class="argus-cover-stamp">
+                                <span>TOP SECRET</span>
+                                <small>${isEs ? 'NIVEL DE ACCESO: OMEGA' : 'CLEARANCE: OMEGA'}</small>
+                            </div>
                         </div>
-                        <div class="argus-cover-hint">
-                            ${isEs ? 'ARRASTRA LA ESQUINA O HAZ CLIC PARA ABRIR →' : 'DRAG CORNER OR CLICK TO OPEN →'}
+
+                        <div class="argus-cover-footer">
+                            <div class="argus-cover-meta">
+                                <span>${isEs ? `${slides.length} INFORMES DE INCIDENTE` : `${slides.length} INCIDENT REPORTS`}</span>
+                                <span>EARTH-616 // OHIO</span>
+                            </div>
+                            <div class="argus-cover-hint">
+                                ${isEs ? 'ARRASTRA LA ESQUINA O HAZ CLIC PARA ABRIR →' : 'DRAG CORNER OR CLICK TO OPEN →'}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -216,55 +218,59 @@ export const DossierFlipBook = forwardRef<DossierFlipBookHandle, DossierFlipBook
 
             // LEFT PAGE: EVIDENCE BOARD + POLAROID
             pagesHtml.push(`
-                <div class="argus-page argus-page-photo" data-density="soft">
-                    <div class="argus-spine-shadow-left"></div>
-                    <div class="argus-photo-header">
-                        <span>${escapeHtml(meta.day)}</span>
-                        <span>${isEs ? `CONTAGIO ${meta.infectionPct}%` : `INFECTION ${meta.infectionPct}%`}</span>
-                    </div>
-                    <div class="argus-photo-stage">
-                        <div class="argus-polaroid ${rotClass}">
-                            <div class="argus-tape argus-tape-tl"></div>
-                            <div class="argus-tape argus-tape-tr"></div>
-                            <div class="argus-polaroid-frame">
-                                <img src="${escapeHtml(slide.image)}" alt="Evidencia ${idx + 1}" referrerpolicy="no-referrer" />
-                            </div>
-                            <div class="argus-polaroid-caption">
-                                <span>FIG. ${idx + 1}A</span>
-                                <strong>${isEs ? `Evidencia #${1024 + idx}` : `Evidence #${1024 + idx}`}</strong>
+                <div class="argus-page" data-density="soft">
+                    <div class="argus-page-photo">
+                        <div class="argus-spine-shadow-left"></div>
+                        <div class="argus-photo-header">
+                            <span>${escapeHtml(meta.day)}</span>
+                            <span>${isEs ? `CONTAGIO ${meta.infectionPct}%` : `INFECTION ${meta.infectionPct}%`}</span>
+                        </div>
+                        <div class="argus-photo-stage">
+                            <div class="argus-polaroid ${rotClass}">
+                                <div class="argus-tape argus-tape-tl"></div>
+                                <div class="argus-tape argus-tape-tr"></div>
+                                <div class="argus-polaroid-frame">
+                                    <img src="${escapeHtml(slide.image)}" alt="Evidencia ${idx + 1}" referrerpolicy="no-referrer" />
+                                </div>
+                                <div class="argus-polaroid-caption">
+                                    <span>FIG. ${idx + 1}A</span>
+                                    <strong>${isEs ? `Evidencia #${1024 + idx}` : `Evidence #${1024 + idx}`}</strong>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    <div class="argus-photo-footer">
-                        <span>ARGUS // ARCHIVO FOTOGRÁFICO</span>
-                        <span>${idx + 1} / ${slides.length}</span>
+                        <div class="argus-photo-footer">
+                            <span>ARGUS // ARCHIVO FOTOGRÁFICO</span>
+                            <span>${idx + 1} / ${slides.length}</span>
+                        </div>
                     </div>
                 </div>
             `);
 
             // RIGHT PAGE: WEATHERED ARCHIVAL CLASSIFIED REPORT
             pagesHtml.push(`
-                <div class="argus-page argus-page-report" data-density="soft">
-                    <div class="argus-spine-shadow-right"></div>
-                    <div class="argus-report-lines"></div>
-                    <div class="argus-report-inner">
-                        <div class="argus-report-header">
-                            <div>
-                                <div class="argus-report-kicker">${isEs ? 'INFORME DE INCIDENTE // ARGUS' : 'INCIDENT REPORT // ARGUS'}</div>
-                                <div class="argus-report-title">${isEs ? `ARCHIVO #${1024 + idx}` : `FILE #${1024 + idx}`}</div>
-                                <div class="argus-report-status">${escapeHtml(meta.status)}</div>
+                <div class="argus-page" data-density="soft">
+                    <div class="argus-page-report">
+                        <div class="argus-spine-shadow-right"></div>
+                        <div class="argus-report-lines"></div>
+                        <div class="argus-report-inner">
+                            <div class="argus-report-header">
+                                <div>
+                                    <div class="argus-report-kicker">${isEs ? 'INFORME DE INCIDENTE // ARGUS' : 'INCIDENT REPORT // ARGUS'}</div>
+                                    <div class="argus-report-title">${isEs ? `ARCHIVO #${1024 + idx}` : `FILE #${1024 + idx}`}</div>
+                                    <div class="argus-report-status">${escapeHtml(meta.status)}</div>
+                                </div>
+                                <div class="argus-report-stamp-wrap">
+                                    <div class="argus-report-stamp-sub">CONTAGIO CERO</div>
+                                    <div class="argus-report-stamp">TOP SECRET</div>
+                                </div>
                             </div>
-                            <div class="argus-report-stamp-wrap">
-                                <div class="argus-report-stamp-sub">CONTAGIO CERO</div>
-                                <div class="argus-report-stamp">TOP SECRET</div>
+                            <div class="argus-report-body">
+                                ${paragraphsHtml}
                             </div>
-                        </div>
-                        <div class="argus-report-body">
-                            ${paragraphsHtml}
-                        </div>
-                        <div class="argus-report-footer">
-                            <span>${isEs ? 'ARCHIVOS S.H.I.E.L.D. // PROYECTO LÁZARO' : 'S.H.I.E.L.D. ARCHIVES // PROJECT LAZARUS'}</span>
-                            <strong>${isEs ? `PÁG. ${idx + 1} / ${slides.length}` : `PG. ${idx + 1} / ${slides.length}`}</strong>
+                            <div class="argus-report-footer">
+                                <span>${isEs ? 'ARCHIVOS S.H.I.E.L.D. // PROYECTO LÁZARO' : 'S.H.I.E.L.D. ARCHIVES // PROJECT LAZARUS'}</span>
+                                <strong>${isEs ? `PÁG. ${idx + 1} / ${slides.length}` : `PG. ${idx + 1} / ${slides.length}`}</strong>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -273,35 +279,37 @@ export const DossierFlipBook = forwardRef<DossierFlipBookHandle, DossierFlipBook
 
         // FINAL PAGE: BACK HARDCOVER WITH DIRECT FACTION CHOICE CTA
         pagesHtml.push(`
-            <div class="argus-page argus-cover-back" data-density="hard">
-                <div class="argus-cover-rivet argus-rivet-tl"></div>
-                <div class="argus-cover-rivet argus-rivet-tr"></div>
-                <div class="argus-cover-rivet argus-rivet-bl"></div>
-                <div class="argus-cover-rivet argus-rivet-br"></div>
-                <div class="argus-cover-inner">
-                    <div class="argus-cover-topbar">
-                        <span>S.H.I.E.L.D. // BÚNKER OHIO</span>
-                        <span>${isEs ? 'FIN DE TRANSMISIÓN' : 'END OF TRANSMISSION'}</span>
-                    </div>
-                    <div class="argus-cover-center">
-                        <div class="argus-cover-crest-ring argus-cover-crest-small">
-                            <img src="${GITHUB_SHIELD_LOGO_URL}" alt="S.H.I.E.L.D." referrerpolicy="no-referrer" class="argus-cover-crest" />
+            <div class="argus-page" data-density="hard">
+                <div class="argus-cover-back">
+                    <div class="argus-cover-rivet argus-rivet-tl"></div>
+                    <div class="argus-cover-rivet argus-rivet-tr"></div>
+                    <div class="argus-cover-rivet argus-rivet-bl"></div>
+                    <div class="argus-cover-rivet argus-rivet-br"></div>
+                    <div class="argus-cover-inner">
+                        <div class="argus-cover-topbar">
+                            <span>S.H.I.E.L.D. // BÚNKER OHIO</span>
+                            <span>${isEs ? 'FIN DE TRANSMISIÓN' : 'END OF TRANSMISSION'}</span>
                         </div>
-                        <div class="argus-cover-kicker">${isEs ? 'EXPEDIENTE COMPLETADO' : 'DOSSIER COMPLETE'}</div>
-                        <h2 class="argus-back-title">${isEs ? 'DECISIÓN OPERATIVA' : 'OPERATIONAL DECISION'}</h2>
-                        <p class="argus-back-desc">
-                            ${isEs
-                                ? 'La Tríada controla Norteamérica. El Suero Omega es nuestra última carta. Elige tu bando para iniciar la campaña.'
-                                : 'The Triad controls North America. The Omega Serum is our last card. Choose your side to start the campaign.'}
-                        </p>
-                        <button type="button" data-action="choose-faction" class="argus-back-cta">
-                            ${isEs ? 'ELEGIR TU BANDO →' : 'CHOOSE YOUR SIDE →'}
-                        </button>
-                    </div>
-                    <div class="argus-cover-footer">
-                        <div class="argus-cover-meta">
-                            <span>PROYECTO: LÁZARO</span>
-                            <span>CONTAGIO CERO</span>
+                        <div class="argus-cover-center">
+                            <div class="argus-cover-crest-ring argus-cover-crest-small">
+                                <img src="${GITHUB_SHIELD_LOGO_URL}" alt="S.H.I.E.L.D." referrerpolicy="no-referrer" class="argus-cover-crest" />
+                            </div>
+                            <div class="argus-cover-kicker">${isEs ? 'EXPEDIENTE COMPLETADO' : 'DOSSIER COMPLETE'}</div>
+                            <h2 class="argus-back-title">${isEs ? 'DECISIÓN OPERATIVA' : 'OPERATIONAL DECISION'}</h2>
+                            <p class="argus-back-desc">
+                                ${isEs
+                                    ? 'La Tríada controla Norteamérica. El Suero Omega es nuestra última carta. Elige tu bando para iniciar la campaña.'
+                                    : 'The Triad controls North America. The Omega Serum is our last card. Choose your side to start the campaign.'}
+                            </p>
+                            <button type="button" data-action="choose-faction" class="argus-back-cta">
+                                ${isEs ? 'ELEGIR TU BANDO →' : 'CHOOSE YOUR SIDE →'}
+                            </button>
+                        </div>
+                        <div class="argus-cover-footer">
+                            <div class="argus-cover-meta">
+                                <span>PROYECTO: LÁZARO</span>
+                                <span>CONTAGIO CERO</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -398,17 +406,17 @@ export const DossierFlipBook = forwardRef<DossierFlipBookHandle, DossierFlipBook
                     margin: 0 auto !important;
                 }
                 .argus-page {
-                    width: 100%;
-                    height: 100%;
                     overflow: hidden;
                     user-select: none;
                     -webkit-user-select: none;
                     box-sizing: border-box;
                 }
 
-                /* FRONT & BACK HARDCOVER */
+                /* FRONT & BACK HARDCOVER (Inner surface so StPageFlip owns .stf__item display/position) */
                 .argus-cover-front,
                 .argus-cover-back {
+                    width: 100%;
+                    height: 100%;
                     background:
                         radial-gradient(circle at 50% 35%, rgba(14, 116, 144, 0.22), transparent 62%),
                         repeating-linear-gradient(45deg, rgba(255,255,255,0.015) 0 2px, transparent 2px 6px),
@@ -417,6 +425,7 @@ export const DossierFlipBook = forwardRef<DossierFlipBookHandle, DossierFlipBook
                     box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.85);
                     position: relative;
                     color: #e2e8f0;
+                    box-sizing: border-box;
                     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
                 }
                 .argus-cover-spine {
@@ -605,16 +614,18 @@ export const DossierFlipBook = forwardRef<DossierFlipBookHandle, DossierFlipBook
                     transform: scale(1.03);
                 }
 
-                /* LEFT PAGE: EVIDENCE PHOTO */
+                /* LEFT PAGE: EVIDENCE PHOTO (Inner surface so StPageFlip controls .stf__item display:none cleanly) */
                 .argus-page-photo {
+                    width: 100%;
+                    height: 100%;
                     background: radial-gradient(circle at 45% 45%, #162238 0%, #0a1220 85%);
                     position: relative;
-                    display: flex !important;
+                    display: flex;
                     flex-direction: column;
                     justify-content: space-between;
-                    height: 100%;
                     padding: 18px 22px;
                     border-right: 1px solid #1e293b;
+                    box-sizing: border-box;
                     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
                 }
                 .argus-spine-shadow-left {
@@ -708,10 +719,13 @@ export const DossierFlipBook = forwardRef<DossierFlipBookHandle, DossierFlipBook
 
                 /* RIGHT PAGE: CLASSIFIED REPORT PAPER */
                 .argus-page-report {
+                    width: 100%;
+                    height: 100%;
                     background: #f3ede0;
                     position: relative;
                     color: #0f172a;
                     box-shadow: inset 0 0 48px rgba(120, 84, 42, 0.18);
+                    box-sizing: border-box;
                     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
                 }
                 .argus-spine-shadow-right {
