@@ -3,6 +3,8 @@ import { Hero, HeroTemplate } from '../types';
 import { translations, Language } from '../translations';
 import { isStoryLockedAlias } from '../services/storyLockService';
 import { preferGithubCharacterImage } from '../services/characterGithubImageService';
+import { GAME_EXPANSIONS } from '../data/gameContent';
+import { getHeroTransformAvailability } from '../services/heroVariantRuleService';
 
 interface RecruitModalProps {
     isOpen: boolean;
@@ -13,6 +15,10 @@ interface RecruitModalProps {
     language: Language;
     playerAlignment: 'ALIVE' | 'ZOMBIE' | null;
     initialMode?: 'RECRUIT' | 'CAPTURE';
+    /** Active user expansions used to filter/indicate curability in Recruit & Capture modes. */
+    ownedExpansions?: Set<string>;
+    /** Locks Silver Surfer until the Cosmic Arc activates when Galactus expansion is owned. */
+    lockSilverSurfer?: boolean;
 }
 
 const normalizeAlias = (alias: string) => {
@@ -25,10 +31,11 @@ const normalizeAlias = (alias: string) => {
 };
 
 export const RecruitModal: React.FC<RecruitModalProps> = ({
-    isOpen, onClose, onRecruit, templates, existingAliases, language, playerAlignment, initialMode = 'RECRUIT'
+    isOpen, onClose, onRecruit, templates, existingAliases, language, playerAlignment, initialMode = 'RECRUIT', ownedExpansions, lockSilverSurfer = false
 }) => {
     const [searchTerm, setSearchTerm] = useState('');
     const [mode, setMode] = useState<'RECRUIT' | 'CAPTURE'>(initialMode);
+    const [onlyOwnedExpansions, setOnlyOwnedExpansions] = useState(true);
     const t = translations[language].recruit;
     const isZombiePlayer = playerAlignment === 'ZOMBIE';
 
@@ -51,9 +58,15 @@ export const RecruitModal: React.FC<RecruitModalProps> = ({
                     : template.defaultAlignment !== playerAlignment;
             }
 
-            return matchesSearch && !isAlreadyOwned && matchesAlignment;
+            const matchesExpansion = !onlyOwnedExpansions
+                || !ownedExpansions
+                || !template.expansionId
+                || template.expansionId === 'custom_database'
+                || ownedExpansions.has(template.expansionId);
+
+            return matchesSearch && !isAlreadyOwned && matchesAlignment && matchesExpansion;
         });
-    }, [templates, searchTerm, playerAlignment, existingAliases, mode]);
+    }, [templates, searchTerm, playerAlignment, existingAliases, mode, onlyOwnedExpansions, ownedExpansions]);
 
     const handleActionClick = (template: HeroTemplate) => {
         const initialStatus = mode === 'CAPTURE' ? 'CAPTURED' : 'AVAILABLE';
@@ -110,8 +123,8 @@ export const RecruitModal: React.FC<RecruitModalProps> = ({
                     </div>
                 </div>
 
-                <div className="border-b border-cyan-900 bg-slate-950 p-4">
-                    <div className="relative">
+                <div className="border-b border-cyan-900 bg-slate-950 p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+                    <div className="relative flex-1">
                         <input
                             type="text"
                             value={searchTerm}
@@ -122,6 +135,17 @@ export const RecruitModal: React.FC<RecruitModalProps> = ({
                         />
                         <span className="absolute left-3 top-3 text-cyan-600">Q</span>
                     </div>
+                    {ownedExpansions && (
+                        <label className="inline-flex items-center gap-2 border border-slate-700 bg-slate-900/70 px-3 py-2.5 text-[10px] font-mono font-bold uppercase text-cyan-200 cursor-pointer shrink-0">
+                            <input
+                                type="checkbox"
+                                checked={onlyOwnedExpansions}
+                                onChange={(e) => setOnlyOwnedExpansions(e.target.checked)}
+                                className="accent-cyan-400"
+                            />
+                            <span>{language === 'es' ? 'Solo mis expansiones' : 'My expansions only'}</span>
+                        </label>
+                    )}
                 </div>
 
                 <div className="flex-1 overflow-y-auto bg-slate-950 p-4 scrollbar-thin scrollbar-thumb-cyan-900">
@@ -138,7 +162,29 @@ export const RecruitModal: React.FC<RecruitModalProps> = ({
                             const imgStyle = template.imageParams ? {
                                 transform: `scale(${template.imageParams.scale}) translate(${template.imageParams.x}%, ${template.imageParams.y}%)`
                             } : {};
-            const isBlocked = isStoryLockedAlias(template.alias) || template.isSelectable === false;
+            const isSilverSurferLocked = lockSilverSurfer && normalizeAlias(template.alias).includes('silver surfer');
+            const isBlocked = isStoryLockedAlias(template.alias) || template.isSelectable === false || isSilverSurferLocked;
+            const expansionLabel = GAME_EXPANSIONS.find((exp) => exp.id === template.expansionId)?.name;
+            const cureCheck = mode === 'CAPTURE' && ownedExpansions
+                ? getHeroTransformAvailability(
+                    {
+                        id: template.id,
+                        templateId: template.id,
+                        alias: template.alias,
+                        name: template.defaultName,
+                        class: template.defaultClass,
+                        stats: template.defaultStats,
+                        bio: template.bio || '',
+                        status: 'CAPTURED',
+                        assignedMissionId: null,
+                        relatedHeroId: template.relatedHeroId,
+                        expansionId: template.expansionId
+                    },
+                    isZombiePlayer ? 'ZOMBIE' : 'ALIVE',
+                    templates,
+                    ownedExpansions
+                )
+                : null;
 
                             return (
                                 <div
@@ -168,15 +214,31 @@ export const RecruitModal: React.FC<RecruitModalProps> = ({
                                             {template.alias}
                                         </div>
                                         <div className="truncate font-mono text-[9px] text-gray-500">{template.defaultName}</div>
-                                        <div className="mt-1 inline-block w-fit border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[8px] font-bold uppercase text-gray-400">
-                                            {template.defaultClass}
+                                        <div className="mt-1 flex flex-wrap items-center gap-1">
+                                            <span className="inline-block w-fit border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[8px] font-bold uppercase text-gray-400">
+                                                {template.defaultClass}
+                                            </span>
+                                            {expansionLabel && (
+                                                <span className="inline-block max-w-[120px] truncate border border-slate-700/70 bg-slate-950 px-1.5 py-0.5 text-[7px] font-mono uppercase text-slate-400">
+                                                    {expansionLabel}
+                                                </span>
+                                            )}
+                                            {cureCheck && (
+                                                <span className={`inline-block border px-1.5 py-0.5 text-[7px] font-mono font-black uppercase ${cureCheck.allowed ? 'border-emerald-600/70 bg-emerald-950/60 text-emerald-300' : 'border-amber-600/70 bg-amber-950/60 text-amber-300'}`}>
+                                                    {cureCheck.allowed
+                                                        ? (language === 'es' ? 'CURABLE ✓' : 'CURABLE ✓')
+                                                        : (language === 'es' ? 'FALTA CAJA VIVA' : 'NEEDS LIVING BOX')}
+                                                </span>
+                                            )}
                                         </div>
                                     </div>
 
                                     {isBlocked ? (
                                         <div className="absolute inset-0 flex items-center justify-center bg-black/55 pointer-events-none">
                                             <span className="border border-slate-500 bg-slate-950/90 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-slate-300">
-                                                {language === 'es' ? 'BLOQUEADO' : 'LOCKED'}
+                                                {isSilverSurferLocked
+                                                    ? (language === 'es' ? 'BLOQUEADO · ARCO CÓSMICO' : 'LOCKED · COSMIC ARC')
+                                                    : (language === 'es' ? 'BLOQUEADO' : 'LOCKED')}
                                             </span>
                                         </div>
                                     ) : (

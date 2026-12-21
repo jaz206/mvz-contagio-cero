@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { dispatchArgusAlert } from '../context/ArgusNotificationContext';
 import { translations, Language } from '../translations';
 import { Mission, Objective, WorldStage, MissionType, MissionStatus, MissionRole } from '../types';
 import { createMissionInDB, updateMissionInDB } from '../services/missionService';
@@ -232,7 +233,12 @@ export const MissionEditor: React.FC<MissionEditorProps> = ({ isOpen, onClose, o
             onClose();
         } catch (error) {
             console.error(error);
-            alert("Failed to save mission: " + (error as any).message);
+            await dispatchArgusAlert({
+                variant: 'CRIMSON',
+                code: 'ERROR DE GUARDADO',
+                title: language === 'es' ? 'Error al guardar misión' : 'Failed to save mission',
+                message: (error as Error)?.message || 'Error desconocido al guardar en Firestore.'
+            });
         } finally {
             setSaving(false);
         }

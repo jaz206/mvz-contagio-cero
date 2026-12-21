@@ -290,3 +290,131 @@ body {
 .animate-scanline-noise {
   animation: scanline-noise 8s linear infinite;
 }
+
+/* --- COSMIC EVENTS: SILVER SURFER & GALACTUS --- */
+@keyframes galactus-shake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  12% { transform: translate3d(-6px, 3px, 0); }
+  24% { transform: translate3d(6px, -4px, 0); }
+  36% { transform: translate3d(-5px, -2px, 0); }
+  48% { transform: translate3d(5px, 3px, 0); }
+  62% { transform: translate3d(-3px, 2px, 0); }
+  78% { transform: translate3d(3px, -1px, 0); }
+}
+
+.animate-galactus-shake {
+  animation: galactus-shake 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes cosmic-spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes cosmic-spin-reverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+.animate-cosmic-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cosmic-spin-slow 18s linear infinite;
+}
+
+.animate-cosmic-spin-reverse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cosmic-spin-reverse 11s linear infinite;
+}
+
+@keyframes siphon-flow {
+  to { stroke-dashoffset: -48; }
+}
+
+.siphon-beam {
+  stroke-dasharray: 10 6;
+  animation: siphon-flow 1.4s linear infinite;
+}
+
+@keyframes cosmic-lightning {
+  0%, 92%, 100% { opacity: 0; }
+  93% { opacity: 0.32; }
+  94.5% { opacity: 0.05; }
+  96% { opacity: 0.45; }
+  98% { opacity: 0; }
+}
+
+.animate-cosmic-lightning {
+  animation: cosmic-lightning 7s ease-in-out infinite;
+}
+
+@keyframes cosmic-ember-rise {
+  0% {
+    transform: translateY(15vh) scale(0.6);
+    opacity: 0;
+  }
+  20% { opacity: 0.85; }
+  80% { opacity: 0.5; }
+  100% {
+    transform: translateY(-95vh) scale(1.2);
+    opacity: 0;
+  }
+}
+
+.cosmic-ember {
+  position: absolute;
+  bottom: -10px;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: cosmic-ember-rise 8s linear infinite;
+}
+
+@keyframes silver-streak {
+  0% { transform: translateX(-120%) skewX(-20deg); opacity: 0; }
+  30% { opacity: 0.9; }
+  70% { opacity: 0.9; }
+  100% { transform: translateX(220%) skewX(-20deg); opacity: 0; }
+}
+
+.animate-silver-streak {
+  animation: silver-streak 3.2s ease-in-out infinite;
+}
+
+@keyframes galactus-shockwave {
+  0% { transform: scale(0.35); opacity: 0.9; stroke-width: 3px; }
+  100% { transform: scale(3.6); opacity: 0; stroke-width: 0.4px; }
+}
+
+.galactus-shockwave {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: galactus-shockwave 3.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes surfer-summon-pillar {
+  0% { opacity: 0; transform: scaleX(0.25); }
+  25% { opacity: 0.9; transform: scaleX(1.1); }
+  65% { opacity: 0.45; transform: scaleX(0.75); }
+  100% { opacity: 0; transform: scaleX(0.15); }
+}
+
+.surfer-summon-pillar {
+  animation: surfer-summon-pillar 4.2s ease-out infinite;
+  transform-origin: center top;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-galactus-shake,
+  .animate-cosmic-spin,
+  .animate-cosmic-spin-reverse,
+  .siphon-beam,
+  .animate-cosmic-lightning,
+  .cosmic-ember,
+  .animate-silver-streak,
+  .galactus-shockwave,
+  .surfer-summon-pillar {
+    animation: none;
+  }
+}

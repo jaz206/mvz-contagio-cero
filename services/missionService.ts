@@ -248,7 +248,12 @@ export const syncInitialMissionRepository = async (): Promise<Mission[]> => {
         }
 
         if (hasPendingSeed) {
-            await batch.commit();
+            try {
+                await batch.commit();
+            } catch (seedError) {
+                // Non-staff players cannot write seed docs; continue loading existing Firestore repository cleanly
+                console.warn('Seed write skipped (read-only user):', seedError);
+            }
         }
 
         const repository = await loadRawMissionRepository();
@@ -384,10 +389,8 @@ export const uploadLocalMissionsToDB = async (missions: Mission[]): Promise<void
         });
 
         await batch.commit();
-        alert(`Se han copiado ${count} misiones al repositorio.`);
     } catch (error) {
         console.error('Error subiendo misiones:', error);
-        alert('Error al subir misiones.');
         throw error;
     }
 };

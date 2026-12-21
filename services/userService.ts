@@ -1,6 +1,6 @@
 import { deleteField, doc, getDoc, setDoc, Timestamp } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
-import { Hero } from '../types';
+import { CosmicArcState, Hero } from '../types';
 
 const USERS_COLLECTION = 'users';
 
@@ -51,6 +51,7 @@ interface UserProfileData {
         totalVialsFound?: number;
         permanentlyZombifiedAliases?: string[];
     };
+    cosmicArc?: CosmicArcState | null;
     lastUpdated: any;
 }
 
@@ -87,6 +88,7 @@ export const getUserProfile = async (uid: string, campaignMode: 'ALIVE' | 'ZOMBI
                     completedMissionIds: missions,
                     prisonerIds,
                     resources,
+                    cosmicArc: campaignData.cosmicArc || null,
                     lastUpdated: data.lastUpdated
                 };
             }
@@ -129,7 +131,8 @@ export const saveUserProfile = async (
         totalVialsFound?: number;
         permanentlyZombifiedAliases?: string[];
     },
-    meta?: UserCampaignMeta
+    meta?: UserCampaignMeta,
+    cosmicArc?: CosmicArcState | null
 ): Promise<void> => {
     if (!isDbReady() || !db) return;
     try {
@@ -145,7 +148,8 @@ export const saveUserProfile = async (
                 missions: completedMissionIds,
                 prisonerIds,
                 resources: resources || { omegaCylinders: 0 },
-                omegaCylinders: resources?.omegaCylinders ?? 0
+                omegaCylinders: resources?.omegaCylinders ?? 0,
+                ...(cosmicArc ? { cosmicArc } : {})
             },
             ...(meta ? { campaignMeta: meta } : {}),
         });

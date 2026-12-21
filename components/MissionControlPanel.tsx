@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { dispatchArgusAlert, dispatchArgusConfirm, dispatchArgusToast } from '../context/ArgusNotificationContext';
 import { Language } from '../translations';
 import { Mission, MissionStatus, MissionType } from '../types';
 import { MissionEditor } from './MissionEditor';
@@ -183,7 +184,11 @@ export const MissionControlPanel: React.FC<MissionControlPanelProps> = ({
             onRepositoryUpdated?.(loaded);
         } catch (error) {
             console.error(error);
-            alert(language === 'es' ? 'No se pudieron cargar las misiones.' : 'Could not load missions.');
+            dispatchArgusToast({
+                type: 'error',
+                title: language === 'es' ? 'ERROR DE CARGA' : 'LOAD ERROR',
+                message: language === 'es' ? 'No se pudieron cargar las misiones.' : 'Could not load missions.'
+            });
         } finally {
             setLoading(false);
         }
@@ -236,7 +241,11 @@ export const MissionControlPanel: React.FC<MissionControlPanelProps> = ({
                     delete next[draggedMissionId];
                     return next;
                 });
-                alert(language === 'es' ? 'No se pudo guardar la nueva posicion.' : 'Could not save the new position.');
+                dispatchArgusToast({
+                    type: 'error',
+                    title: language === 'es' ? 'ERROR DE GUARDADO' : 'SAVE ERROR',
+                    message: language === 'es' ? 'No se pudo guardar la nueva posición.' : 'Could not save the new position.'
+                });
             }
         };
 
@@ -335,7 +344,11 @@ export const MissionControlPanel: React.FC<MissionControlPanelProps> = ({
             replaceMission({ ...currentMission, ...patch });
         } catch (error) {
             console.error(error);
-            alert(language === 'es' ? 'No se pudo guardar el cambio.' : 'Could not save the change.');
+            dispatchArgusToast({
+                type: 'error',
+                title: language === 'es' ? 'ERROR DE GUARDADO' : 'SAVE ERROR',
+                message: language === 'es' ? 'No se pudo guardar el cambio.' : 'Could not save the change.'
+            });
         } finally {
             setSavingInspector(false);
         }
@@ -374,7 +387,11 @@ export const MissionControlPanel: React.FC<MissionControlPanelProps> = ({
         if (!canEdit) return;
 
         if (selectedMissions.length === 0) {
-            alert(language === 'es' ? 'Primero marca al menos una mision.' : 'Select at least one mission first.');
+            dispatchArgusToast({
+                type: 'warning',
+                title: language === 'es' ? 'SIN SELECCIÓN' : 'NO SELECTION',
+                message: language === 'es' ? 'Primero marca al menos una misión.' : 'Select at least one mission first.'
+            });
             return;
         }
 
@@ -385,7 +402,11 @@ export const MissionControlPanel: React.FC<MissionControlPanelProps> = ({
         if (bulkType !== 'UNCHANGED') patch.type = bulkType;
 
         if (Object.keys(patch).length === 0) {
-            alert(language === 'es' ? 'Elige al menos un cambio antes de aplicar.' : 'Choose at least one change before applying.');
+            dispatchArgusToast({
+                type: 'warning',
+                title: language === 'es' ? 'SIN CAMBIOS' : 'NO CHANGES',
+                message: language === 'es' ? 'Elige al menos un cambio antes de aplicar.' : 'Choose at least one change before applying.'
+            });
             return;
         }
 
@@ -404,10 +425,18 @@ export const MissionControlPanel: React.FC<MissionControlPanelProps> = ({
             setBulkAlignment('UNCHANGED');
             setBulkStatus('UNCHANGED');
             setBulkType('UNCHANGED');
-            alert(language === 'es' ? 'Cambios aplicados a las misiones marcadas.' : 'Changes applied to selected missions.');
+            dispatchArgusToast({
+                type: 'success',
+                title: language === 'es' ? 'CAMBIOS APLICADOS' : 'CHANGES APPLIED',
+                message: language === 'es' ? 'Cambios aplicados a las misiones marcadas.' : 'Changes applied to selected missions.'
+            });
         } catch (error) {
             console.error(error);
-            alert(language === 'es' ? 'No se pudieron aplicar los cambios en bloque.' : 'Could not apply bulk changes.');
+            dispatchArgusToast({
+                type: 'error',
+                title: language === 'es' ? 'ERROR EN BLOQUE' : 'BULK ERROR',
+                message: language === 'es' ? 'No se pudieron aplicar los cambios en bloque.' : 'Could not apply bulk changes.'
+            });
         } finally {
             setBulkSaving(false);
         }
@@ -415,18 +444,34 @@ export const MissionControlPanel: React.FC<MissionControlPanelProps> = ({
 
     const handleDeleteMission = async (mission: Mission) => {
         if (!canDelete) {
-            alert(language === 'es' ? 'Tu cuenta no puede borrar misiones.' : 'Your account cannot delete missions.');
+            await dispatchArgusAlert({
+                variant: 'CRIMSON',
+                code: 'ACCESO DENEGADO',
+                title: language === 'es' ? 'Permiso insuficiente' : 'Insufficient permission',
+                message: language === 'es' ? 'Tu cuenta no puede borrar misiones.' : 'Your account cannot delete missions.'
+            });
             return;
         }
 
         if (mission.id === 'm_intro_0' && !isFullAdmin) {
-            alert(language === 'es' ? 'La MH0 solo la puede borrar el admin.' : 'Only admin can delete MH0.');
+            await dispatchArgusAlert({
+                variant: 'AMBER',
+                code: 'MISIÓN PROTEGIDA',
+                title: 'MH0: Cadenas Rotas',
+                message: language === 'es' ? 'La MH0 solo la puede borrar el admin.' : 'Only admin can delete MH0.'
+            });
             return;
         }
 
-        const confirmed = window.confirm(language === 'es'
-            ? `Vas a borrar ${mission.title}. Esta accion no se puede deshacer.`
-            : `You are about to delete ${mission.title}. This cannot be undone.`);
+        const confirmed = await dispatchArgusConfirm({
+            variant: 'CRIMSON',
+            code: 'BORRADO DE MISIÓN',
+            title: mission.title,
+            message: language === 'es'
+                ? `Vas a borrar ${mission.title}. Esta acción no se puede deshacer.`
+                : `You are about to delete ${mission.title}. This cannot be undone.`,
+            confirmText: language === 'es' ? 'ELIMINAR' : 'DELETE'
+        });
 
         if (!confirmed) return;
 
@@ -473,9 +518,13 @@ export const MissionControlPanel: React.FC<MissionControlPanelProps> = ({
         }
 
         if (!canLinkMissions(selectedMission, mission)) {
-            alert(language === 'es'
-                ? 'Esas misiones no se pueden conectar por el bando que tienen.'
-                : 'Those missions cannot be linked because of their alignment.');
+            dispatchArgusToast({
+                type: 'warning',
+                title: language === 'es' ? 'CONEXIÓN INVÁLIDA' : 'INVALID LINK',
+                message: language === 'es'
+                    ? 'Esas misiones no se pueden conectar por el bando que tienen.'
+                    : 'Those missions cannot be linked because of their alignment.'
+            });
             return;
         }
 
@@ -540,11 +589,15 @@ export const MissionControlPanel: React.FC<MissionControlPanelProps> = ({
                                 <button
                                     disabled={syncingHeroCode}
                                     onClick={async () => {
-                                        const confirmed = window.confirm(
-                                            language === 'es'
-                                                ? 'Esto limpiará las misiones antiguas de Modo Héroe en Firestore y cargará únicamente las 17 misiones canónicas (MH0 + Fisk + Magneto + Doom) y sus conexiones desde el código. El Modo Zombi y Galactus se conservan intactos. ¿Continuar?'
-                                                : 'This will clean legacy Hero Mode missions in Firestore and load only the 17 canonical Hero Mode missions and connections from code (preserving Zombie Mode and Galactus). Continue?'
-                                        );
+                                        const confirmed = await dispatchArgusConfirm({
+                                            variant: 'AMBER',
+                                            code: 'SINCRONIZACIÓN CAMPAÑA HÉROE',
+                                            title: language === 'es' ? 'Sincronizar Campaña Héroe' : 'Sync Hero Campaign',
+                                            message: language === 'es'
+                                                ? 'Esto limpiará las misiones antiguas de Modo Héroe en Firestore y cargará únicamente las misiones canónicas (MH0 + Fisk + Magneto + Doom + MH-GAMMA) y sus conexiones desde el código. El Modo Zombi y Galactus se conservan intactos.'
+                                                : 'This will clean legacy Hero Mode missions in Firestore and load only the canonical Hero Mode missions and connections from code (preserving Zombie Mode and Galactus).',
+                                            confirmText: language === 'es' ? 'SINCRONIZAR' : 'SYNC'
+                                        });
                                         if (!confirmed) return;
 
                                         setSyncingHeroCode(true);
@@ -555,18 +608,23 @@ export const MissionControlPanel: React.FC<MissionControlPanelProps> = ({
                                             setSelectedMissionIds([]);
                                             setSelectedMissionId(synced[0]?.id || null);
                                             onRepositoryUpdated?.(synced);
-                                            alert(
-                                                language === 'es'
-                                                    ? 'Modo Héroe sincronizado: 17 misiones canónicas y sus conexiones cargadas en Firestore.'
-                                                    : 'Hero Mode synced: 17 canonical missions and connections loaded into Firestore.'
-                                            );
+                                            dispatchArgusToast({
+                                                type: 'success',
+                                                title: language === 'es' ? 'CAMPAÑA SINCRONIZADA' : 'CAMPAIGN SYNCED',
+                                                message: language === 'es'
+                                                    ? 'Modo Héroe y control de zonas actualizados en Firestore.'
+                                                    : 'Hero Mode and zone control updated in Firestore.'
+                                            });
                                         } catch (error) {
                                             console.error(error);
-                                            alert(
-                                                language === 'es'
+                                            await dispatchArgusAlert({
+                                                variant: 'CRIMSON',
+                                                code: 'ERROR DE SINCRONIZACIÓN',
+                                                title: language === 'es' ? 'Error al sincronizar' : 'Sync failed',
+                                                message: language === 'es'
                                                     ? 'No se pudo sincronizar el Modo Héroe desde el código.'
                                                     : 'Could not sync Hero Mode from code.'
-                                            );
+                                            });
                                         } finally {
                                             setSyncingHeroCode(false);
                                         }

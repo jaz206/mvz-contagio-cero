@@ -1,3 +1,4 @@
+import { dispatchArgusAlert, dispatchArgusToast } from '../context/ArgusNotificationContext';
 import React, { useEffect, useState } from 'react';
 import { Language } from '../translations';
 import { HeroClass, HeroPlayableSheet, HeroPlayableSheetsByLanguage, HeroStats, HeroTemplate, ImageParams } from '../types';
@@ -293,17 +294,17 @@ export const CharacterEditor: React.FC<CharacterEditorProps> = ({ isOpen, onClos
         try {
             if (initialData?.id) {
                 await updateHeroTemplate(initialData.id, templateData);
-                alert('PERSONAJE ACTUALIZADO');
+                dispatchArgusToast({ type: 'success', title: 'PERSONAJE ACTUALIZADO', message: 'Ficha guardada en Firestore.' });
             } else {
                 await createHeroTemplateInDB(templateData as Omit<HeroTemplate, 'id'>);
-                alert('PERSONAJE CREADO');
+                dispatchArgusToast({ type: 'success', title: 'PERSONAJE CREADO', message: 'Nueva ficha registrada en Firestore.' });
             }
 
             if (onSave) onSave();
             onClose();
         } catch (error) {
             console.error(error);
-            alert('ERROR AL GUARDAR');
+            void dispatchArgusAlert({ variant: 'CRIMSON', code: 'ERROR FIRESTORE', title: 'Error al guardar', message: 'No se pudo guardar la ficha del personaje.' });
         } finally {
             setSaving(false);
         }
@@ -580,7 +581,7 @@ export const CharacterEditor: React.FC<CharacterEditorProps> = ({ isOpen, onClos
                                     onClick={() => setActiveSheetLanguage('es')}
                                     className={`border px-3 py-1 text-[9px] font-black uppercase tracking-widest ${activeSheetLanguage === 'es' ? `${accentClass} ${borderClass} bg-black` : 'border-slate-800 text-gray-500 hover:text-white'}`}
                                 >
-                                    Español
+                                    EspaÃ±ol
                                 </button>
                                 <button
                                     type="button"

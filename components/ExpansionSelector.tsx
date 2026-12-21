@@ -7,6 +7,7 @@ import { isStoryLockedAlias } from '../services/storyLockService';
 import { hasAnyHeroWithTransformRule } from '../services/heroVariantRuleService';
 import { Language } from '../translations';
 import { Hero, HeroTemplate } from '../types';
+import { dispatchArgusAlert } from '../context/ArgusNotificationContext';
 
 const hasDetailedNarrative = (value: any): boolean => {
     if (!value) return false;
@@ -172,18 +173,26 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
         setSelectedHeroes(prev => [...prev, hero]);
     };
 
-    const handleConfirm = () => {
+    const handleConfirm = async () => {
         if (selectedHeroes.length === 0) {
-            alert(language === 'es' ? 'Debes elegir al menos un agente.' : 'You must choose at least one agent.');
+            await dispatchArgusAlert({
+                variant: 'AMBER',
+                code: 'DESPLIEGUE INCOMPLETO',
+                title: language === 'es' ? 'Selecciona tu escuadrón' : 'Select your squad',
+                message: language === 'es' ? 'Debes elegir al menos un agente antes de iniciar la campaña.' : 'You must choose at least one agent before starting.'
+            });
             return;
         }
 
         if (!hasTransformRuleAvailable) {
-            alert(
-                language === 'es'
-                    ? 'REGLA DE CURA/INFECCION NO HABILITADA. Con las expansiones activas no hay versiones compatibles para activar el complemento del bunker. La partida continuara con normalidad, pero esta funcion quedara desactivada.'
-                    : 'CURE/INFECTION RULE DISABLED. With the active expansions there are no compatible versions to activate the bunker complement. The game will continue normally, but this function will remain disabled.'
-            );
+            await dispatchArgusAlert({
+                variant: 'AMBER',
+                code: 'PROTOCOLO LÁZARO // AVISO',
+                title: language === 'es' ? 'Regla de cura/infección limitada' : 'Cure/infection rule limited',
+                message: language === 'es'
+                    ? 'Con las expansiones activas no hay versiones compatibles para activar el complemento del búnker en este escuadrón. La partida continuará con normalidad.'
+                    : 'With the active expansions there are no compatible versions for the bunker cure complement. The campaign will proceed normally.'
+            });
         }
 
         onConfirm([...selectedHeroes]);

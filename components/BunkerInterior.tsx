@@ -1,12 +1,16 @@
 ﻿import React, { useState, useMemo, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { getHeroLoreEntry } from "../data/heroLore";
+import { GAME_EXPANSIONS } from "../data/gameContent";
 import { translations, Language } from "../translations";
 import { Hero, Mission, HeroClass, HeroTemplate, I18nString, ZoneControlConfig, ZoneControlKey } from "../types";
-import { hasAnyHeroWithTransformRule } from "../services/heroVariantRuleService";
+import { getHeroTransformAvailability, hasAnyHeroWithTransformRule } from "../services/heroVariantRuleService";
 import { preferGithubCharacterImage } from "../services/characterGithubImageService";
 import { getLocalizedPlayableHeroSheetForHero, getLocalizedPlayableHeroSheetsForHero } from "../services/playableHeroSheetService";
 import { getDefaultZoneControlConfig } from "../services/zoneControlService";
+import { dispatchArgusAlert } from "../context/ArgusNotificationContext";
+import { GeneticCureModal, GeneticCurePayload } from "./GeneticCureModal";
+import { HeroFallModal, HeroFallPayload } from "./HeroFallModal";
 
 // ... utilities ...
 const resolveI18n = (text: I18nString | undefined, lang: Language): string => {
@@ -42,6 +46,10 @@ interface BunkerInteriorProps {
     onMarkHeroFallen?: (heroId: string) => void;
     onSearchAllies?: () => void;
     ownedExpansions: Set<string>;
+    /** Opens the Expansion Config modal directly when a prisoner requires an inactive expansion to cure. */
+    onOpenExpansions?: () => void;
+    /** Locks Silver Surfer in RecruitModal until unlocked by the Cosmic Arc. */
+    lockSilverSurfer?: boolean;
 }
 
 // --- UTILIDADES ---
@@ -210,9 +218,11 @@ const BiometricMonitor = ({ alignment, compact = false }: { alignment: 'ALIVE' |
 };
 
 export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
-    heroes, missions, allMissions = [], completedMissions = [], completedMissionIds = new Set(), zoneControlConfig, onAssign, onUnassign, onAddHero, onToggleObjective, onBack, language, playerAlignment, onTransformHero, onTickerUpdate, omegaCylinders = 0, totalVialsFound = omegaCylinders, permanentlyZombifiedAliases = [], onMarkHeroFallen, onSearchAllies, ownedExpansions
+    heroes, missions, allMissions = [], completedMissions = [], completedMissionIds = new Set(), zoneControlConfig, onAssign, onUnassign, onAddHero, onToggleObjective, onBack, language, playerAlignment, onTransformHero, onTickerUpdate, omegaCylinders = 0, totalVialsFound = omegaCylinders, permanentlyZombifiedAliases = [], onMarkHeroFallen, onSearchAllies, ownedExpansions, onOpenExpansions, lockSilverSurfer = false
 }) => {
     const [selectedHeroId, setSelectedHeroId] = useState<string | null>(null);
+    const [activeCureRitual, setActiveCureRitual] = useState<GeneticCurePayload | null>(null);
+    const [activeFallModal, setActiveFallModal] = useState<HeroFallPayload | null>(null);
     const [heroDossierTab, setHeroDossierTab] = useState<'EXPEDIENTE' | 'HISTORIA' | 'PODERES'>('EXPEDIENTE');
     const [selectedHeroSheetIndex, setSelectedHeroSheetIndex] = useState(0);
     const [showRecruitModal, setShowRecruitModal] = useState(false);
@@ -495,77 +505,86 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
     const handleReportHeroFallen = (hero: Hero) => {
         if (!onMarkHeroFallen) return;
         const alreadyCured = (hero.cureCount || 0) >= 1;
-        openConfirm({
-            isOpen: true,
-            title: alreadyCured
-                ? (isSpanishLanguage(language) ? 'BAJA IRREVERSIBLE (2.ª CAÍDA)' : 'PERMANENT LOSS (2ND FALL)')
-                : (isSpanishLanguage(language) ? 'REPORTAR CAÍDA A 0 SALUD' : 'REPORT FALLEN TO 0 HEALTH'),
-            message: alreadyCured
-                ? (isSpanishLanguage(language)
-                    ? `${hero.alias} ya fue curado una vez con Suero Omega. Si cae de nuevo, el bio-patógeno se vuelve irreversible y queda ZOMBI PARA SIEMPRE.`
-                    : `${hero.alias} was already cured once with Omega Serum. Falling again makes the bio-pathogen irreversible: ZOMBIFIED FOREVER.`)
-                : (isSpanishLanguage(language)
-                    ? `${hero.alias} pasará al mazo enemigo de Héroes Zombis. Podréis recapturarlo y curarlo 1 sola vez en la Nevera Omega.`
-                    : `${hero.alias} moves to the enemy Zombie Hero deck. You may recapture and cure them once in the Omega Vault.`),
-            confirmText: alreadyCured
-                ? (isSpanishLanguage(language) ? 'CONFIRMAR ZOMBI PERMANENTE' : 'CONFIRM PERMANENT ZOMBIE')
-                : (isSpanishLanguage(language) ? 'CONFIRMAR INFECCIÓN' : 'CONFIRM INFECTION'),
-            type: 'WARNING',
-            onConfirm: () => {
-                setSelectedHeroId(null);
-                onMarkHeroFallen(hero.id);
-            }
+        setActiveFallModal({
+            hero,
+            isSecondFall: alreadyCured,
+            portraitUrl: preferGithubCharacterImage(hero.alias, playerAlignment === 'ZOMBIE' ? 'ZOMBIE' : 'ALIVE', hero.imageUrl)
         });
     };
 
-    const handlePrisonAction = (hero: Hero) => {
+    const handlePrisonAction = async (hero: Hero) => {
         if (!onTransformHero) return;
 
         const targetAlignment = playerAlignment === 'ZOMBIE' ? 'ZOMBIE' : 'ALIVE';
         if (targetAlignment === 'ALIVE' && (isHeroPermanentlyZombified(hero) || (hero.cureCount || 0) >= 1)) {
-            openConfirm({
-                isOpen: true,
-                title: isSpanishLanguage(language) ? 'SUJETO IRRECUPERABLE' : 'UNRECOVERABLE SUBJECT',
+            await dispatchArgusAlert({
+                variant: 'CRIMSON',
+                code: 'PROTOCOLO LÁZARO // 2.ª CAÍDA',
+                title: isSpanishLanguage(language) ? 'Sujeto irrecuperable' : 'Unrecoverable subject',
                 message: isSpanishLanguage(language)
                     ? `${hero.alias} ya fue curado 1 vez y volvió a caer. El Suero Omega no funciona una segunda vez: queda Zombi para siempre.`
-                    : `${hero.alias} was already cured once and fell again. Omega Serum only works once: permanently zombified.`,
-                confirmText: isSpanishLanguage(language) ? 'ENTENDIDO' : 'UNDERSTOOD',
-                type: 'WARNING',
-                onConfirm: () => { }
+                    : `${hero.alias} was already cured once and fell again. Omega Serum only works once: permanently zombified.`
             });
             return;
         }
         if (targetAlignment === 'ALIVE' && omegaCylinders <= 0) {
-            openConfirm({
-                isOpen: true,
-                title: isSpanishLanguage(language) ? 'RECURSOS INSUFICIENTES' : 'INSUFFICIENT RESOURCES',
+            await dispatchArgusAlert({
+                variant: 'AMBER',
+                code: 'NEVERA OMEGA // SIN STOCK',
+                title: isSpanishLanguage(language) ? 'No quedan Viales de Cura' : 'No Cure Vials available',
                 message: isSpanishLanguage(language)
-                    ? `NO HAY VIALES DE CURA DISPONIBLES PARA PURIFICAR A ${hero.alias}.`
-                    : `NO CURE VIALS AVAILABLE TO PURIFY ${hero.alias}.`,
-                confirmText: isSpanishLanguage(language) ? 'ENTENDIDO' : 'UNDERSTOOD',
-                type: 'WARNING',
-                onConfirm: () => { }
+                    ? `Necesitas al menos 1 Vial Omega disponible en la Nevera para purificar a ${hero.alias}. Completa misiones con icono VIAL para conseguir más.`
+                    : `You need at least 1 Omega Vial available in the Fridge to purify ${hero.alias}.`
             });
             return;
         }
 
-        openConfirm({
-            isOpen: true,
-            title: targetAlignment === 'ALIVE'
-                ? (isSpanishLanguage(language) ? 'PROTOCOLO DE CURA' : 'CURE PROTOCOL')
-                : (isSpanishLanguage(language) ? 'PROTOCOLO DE CONTENCION' : 'CONTAINMENT PROTOCOL'),
-            message: targetAlignment === 'ALIVE'
-                ? (isSpanishLanguage(language)
-                    ? `INYECTAR VIAL DE CURA A ${hero.alias}. EL SUJETO PASARA AL PANEL IZQUIERDO COMO HÉROE ACTIVO.`
-                    : `INJECT A CURE VIAL INTO ${hero.alias}. THE SUBJECT WILL MOVE TO THE LEFT PANEL AS AN ACTIVE HERO.`)
-                : (isSpanishLanguage(language)
-                    ? `REINTEGRAR A ${hero.alias} A LA HORDA.`
-                    : `REINTEGRATE ${hero.alias} INTO THE HORDE.`),
-            confirmText: targetAlignment === 'ALIVE'
-                ? (isSpanishLanguage(language) ? 'INYECTAR VIAL' : 'INJECT VIAL')
-                : (isSpanishLanguage(language) ? 'INFECTAR' : 'INFECT'),
-            type: targetAlignment === 'ALIVE' ? 'CURE' : 'INFECT',
-            onConfirm: () => onTransformHero(hero.id, targetAlignment)
+        // Pre-validate expansion availability BEFORE running the genetic ritual so players get an ARGUS dialog (never native alert)
+        const templatesPool = dbTemplates.length > 0 ? dbTemplates : await getHeroTemplates();
+        const availability = getHeroTransformAvailability(hero, targetAlignment, templatesPool, ownedExpansions);
+        if (!availability.allowed || !availability.targetTemplate) {
+            const requiredExpansionName = GAME_EXPANSIONS.find((exp) => exp.id === availability.targetTemplate?.expansionId)?.name
+                || availability.targetTemplate?.expansionId;
+            await dispatchArgusAlert({
+                variant: availability.reason === 'MISSING_EXPANSION' ? 'AMBER' : 'CRIMSON',
+                code: availability.reason === 'MISSING_EXPANSION' ? 'PROTOCOLO LÁZARO // EXPANSIÓN REQUERIDA' : 'PROTOCOLO LÁZARO // SIN CONTRAPARTE',
+                title: isSpanishLanguage(language)
+                    ? `No puedes ${targetAlignment === 'ALIVE' ? 'curar' : 'infectar'} a ${hero.alias}`
+                    : `Cannot ${targetAlignment === 'ALIVE' ? 'cure' : 'infect'} ${hero.alias}`,
+                message: availability.reason === 'MISSING_EXPANSION'
+                    ? (isSpanishLanguage(language)
+                        ? `La carta ${targetAlignment === 'ALIVE' ? 'viva' : 'zombi'} de ${hero.alias} pertenece a una expansión desactivada en tu perfil.`
+                        : `The ${targetAlignment === 'ALIVE' ? 'living' : 'zombie'} card for ${hero.alias} belongs to a disabled expansion.`)
+                    : (isSpanishLanguage(language)
+                        ? `No existe versión ${targetAlignment === 'ALIVE' ? 'viva' : 'zombi'} compatible para ${hero.alias} en el repositorio.`
+                        : `No compatible ${targetAlignment === 'ALIVE' ? 'living' : 'zombie'} variant exists for ${hero.alias}.`),
+                detailLines: requiredExpansionName
+                    ? [
+                        isSpanishLanguage(language) ? `Expansión requerida: ${requiredExpansionName}` : `Required expansion: ${requiredExpansionName}`,
+                        isSpanishLanguage(language) ? 'Actívala en el selector de expansiones para poder iniciar la secuencia genética.' : 'Enable it in the expansion selector to start the genetic cure.'
+                    ]
+                    : undefined,
+                confirmText: isSpanishLanguage(language) ? 'CERRAR' : 'CLOSE',
+                secondaryActionLabel: availability.reason === 'MISSING_EXPANSION' && onOpenExpansions
+                    ? (isSpanishLanguage(language) ? 'ABRIR EXPANSIONES' : 'OPEN EXPANSIONS')
+                    : undefined,
+                onSecondaryAction: onOpenExpansions
+            });
+            return;
+        }
+
+        // Launch the 4-phase Genetic Cure / Infection Ritual!
+        const beforeAlignment = targetAlignment === 'ALIVE' ? 'ZOMBIE' : 'ALIVE';
+        const beforeImg = preferGithubCharacterImage(hero.alias, beforeAlignment, hero.imageUrl);
+        const afterImg = preferGithubCharacterImage(availability.targetTemplate.alias || hero.alias, targetAlignment, availability.targetTemplate.imageUrl);
+        setActiveCureRitual({
+            heroId: hero.id,
+            heroAlias: hero.alias,
+            heroName: availability.targetTemplate.defaultName || hero.name,
+            mode: targetAlignment === 'ALIVE' ? 'CURE' : 'INFECT',
+            beforeImageUrl: beforeImg,
+            afterImageUrl: afterImg,
+            vialIndex: Math.max(1, totalVialsFound - omegaCylinders + 1)
         });
     };
 
@@ -591,28 +610,28 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                         </span>
                     </div>
                 </div>
-                <div className="hidden md:flex items-center gap-5 text-[10px] font-bold tracking-widest tabular-nums">
+                <div className="hidden md:flex items-center gap-3 text-[10px] font-bold tracking-widest tabular-nums shrink-0">
                     <div className="flex items-center gap-2 px-2.5 py-1 border border-slate-800 bg-slate-950/70">
-                        <span className="text-slate-400">AESIR</span>
+                        <span className="text-slate-400">{playerAlignment === 'ZOMBIE' ? 'HORDA' : 'AESIR'}</span>
                         <span className="text-emerald-300 font-black">{availableHeroes.length + deployedHeroes.length}</span>
                     </div>
                     <div className="flex items-center gap-2 px-2.5 py-1 border border-slate-800 bg-slate-950/70">
-                        <span className="text-slate-400">PRISIONEROS</span>
+                        <span className="text-slate-400">{playerAlignment === 'ZOMBIE' ? 'PRESAS' : 'PRISIONEROS'}</span>
                         <span className="text-fuchsia-300 font-black">{capturedHeroes.length}</span>
                     </div>
                     <div className="flex items-center gap-2 px-2.5 py-1 border border-cyan-900/70 bg-cyan-950/30">
-                        <span className="text-cyan-400">VIALES</span>
+                        <span className="text-cyan-400">{playerAlignment === 'ZOMBIE' ? 'CEPAS' : 'VIALES'}</span>
                         <span className="text-white font-black">{omegaCylinders}</span>
                         <span className="text-slate-500">({totalVialsFound}/15)</span>
                     </div>
                 </div>
             </div>
 
-            {/* MAIN GRID */}
-            <div className="flex-1 grid grid-cols-12 gap-0 overflow-hidden min-h-0">
+            {/* MAIN GRID (Responsive: stacks cleanly below lg so right edge never clips) */}
+            <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0 overflow-y-auto lg:overflow-hidden min-h-0 min-w-0">
 
                 {/* LEFT COLUMN: ROSTER */}
-                <div className="col-span-3 border-r border-cyan-900/60 bg-slate-900/25 flex flex-col min-w-0 h-full overflow-hidden relative">
+                <div className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-cyan-900/60 bg-slate-900/25 flex flex-col min-w-0 lg:h-full lg:overflow-hidden relative">
                     <div className="shrink-0 border-b border-cyan-900/60 bg-slate-900/80 px-4 py-3.5">
                         <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
@@ -672,7 +691,7 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                 </div>
 
                 {/* CENTER COLUMN: INTEL & CAMPAIGN LOG */}
-                <div className="col-span-6 flex flex-col bg-slate-950 relative h-full overflow-hidden min-h-0">
+                <div className="lg:col-span-6 flex flex-col bg-slate-950 relative lg:h-full lg:overflow-hidden min-h-0 min-w-0">
                     {/* THREAT MONITOR */}
                     <div className="border-b border-cyan-900/60 px-5 py-3.5 shrink-0 bg-slate-900/35">
                         <div className="flex items-center justify-between gap-3 mb-2.5">
@@ -821,7 +840,7 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                 </div>
 
                 {/* RIGHT COLUMN: PRISON & OMEGA FRIDGE */}
-                <div className="col-span-3 border-l border-cyan-900/60 bg-slate-900/25 flex flex-col h-full min-h-0 min-w-0 overflow-hidden">
+                <div className="lg:col-span-3 border-t lg:border-t-0 lg:border-l border-cyan-900/60 bg-slate-900/25 flex flex-col lg:h-full min-h-0 min-w-0 lg:overflow-hidden">
                     <div className="p-4 border-b border-cyan-900/60 flex-1 min-h-0 flex flex-col bg-slate-950/35">
                         <div className="flex items-center justify-between gap-2 shrink-0">
                             <div className="min-w-0">
@@ -844,12 +863,21 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                             {capturedHeroes.length > 0 ? (
                                 capturedHeroes.map((hero) => {
                                     const isAlivePlayer = playerAlignment === 'ALIVE';
+                                    const targetAlignment = isAlivePlayer ? 'ALIVE' : 'ZOMBIE';
                                     const unrecoverable = isAlivePlayer && (isHeroPermanentlyZombified(hero) || (hero.cureCount || 0) >= 1);
+                                    const availability = dbTemplates.length > 0
+                                        ? getHeroTransformAvailability(hero, targetAlignment, dbTemplates, ownedExpansions)
+                                        : null;
+                                    const missingExpName = availability && !availability.allowed && availability.reason === 'MISSING_EXPANSION'
+                                        ? (GAME_EXPANSIONS.find((exp) => exp.id === availability.targetTemplate?.expansionId)?.name || 'Expansión')
+                                        : null;
                                     const actionLabel = unrecoverable
                                         ? (isSpanishLanguage(language) ? 'IRRECUPERABLE (2.ª CAÍDA)' : 'UNRECOVERABLE (2ND FALL)')
-                                        : isAlivePlayer
-                                            ? (isSpanishLanguage(language) ? 'INYECTAR VIAL DE CURA' : 'INJECT CURE VIAL')
-                                            : (isSpanishLanguage(language) ? 'INFECTAR SUJETO' : 'INFECT SUBJECT');
+                                        : missingExpName
+                                            ? (isSpanishLanguage(language) ? `REQUIERE: ${missingExpName}` : `NEEDS: ${missingExpName}`)
+                                            : isAlivePlayer
+                                                ? (isSpanishLanguage(language) ? 'INYECTAR VIAL DE CURA' : 'INJECT CURE VIAL')
+                                                : (isSpanishLanguage(language) ? 'INFECTAR SUJETO' : 'INFECT SUBJECT');
                                     return (
                                         <RosterHeroCard
                                             key={hero.id}
@@ -857,10 +885,10 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                                             language={language}
                                             playerAlignment={playerAlignment === 'ZOMBIE' ? 'ZOMBIE' : 'ALIVE'}
                                             onClick={() => setSelectedHeroId(hero.id)}
-                                            actionIcon={unrecoverable ? '☠' : (isAlivePlayer ? '💉' : '☣')}
+                                            actionIcon={unrecoverable ? '☠' : (missingExpName ? '🔒' : (isAlivePlayer ? '💉' : '☣'))}
                                             actionLabel={actionLabel}
-                                            actionMuted={unrecoverable || (isAlivePlayer && omegaCylinders <= 0)}
-                                            onAction={() => handlePrisonAction(hero)}
+                                            actionMuted={unrecoverable || Boolean(missingExpName) || (isAlivePlayer && omegaCylinders <= 0)}
+                                            onAction={() => { void handlePrisonAction(hero); }}
                                         />
                                     );
                                 })
@@ -881,31 +909,34 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
 
                     <div className="p-4 bg-slate-900/60 shrink-0">
                         <div className="flex items-center justify-between gap-2">
-                            <h3 className="text-[10px] font-black text-cyan-400 uppercase tracking-[0.22em]">
-                                NEVERA OMEGA
+                            <h3 className="text-[10px] font-black text-cyan-400 uppercase tracking-[0.22em] truncate">
+                                {playerAlignment === 'ZOMBIE' ? 'RESERVA DE BIOMASA' : 'NEVERA OMEGA'}
                             </h3>
-                            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 shrink-0">
                                 {totalVialsFound}/15 {isSpanishLanguage(language) ? 'HALLADOS' : 'FOUND'}
                             </span>
                         </div>
 
                         <div className="mt-3 rounded-sm border border-cyan-900/50 bg-slate-950/75 p-3">
-                            <div className="grid gap-1" style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))' }}>
+                            {/* 5x3 Cryogenic Tray Grid (never compresses on 1280px displays) */}
+                            <div className="grid grid-cols-5 gap-1.5">
                                 {[...Array(15)].map((_, i) => {
                                     const isAvailable = i < omegaCylinders;
                                     const isSpent = !isAvailable && i < totalVialsFound;
                                     return (
                                         <div
                                             key={i}
-                                            title={isAvailable ? 'Disponible en Nevera' : isSpent ? 'Gastado en campaña' : 'Aún sin encontrar'}
-                                            className={`h-8 rounded-[2px] border transition-all ${
+                                            title={isAvailable ? `Vial #${i + 1}: Disponible en Nevera` : isSpent ? `Vial #${i + 1}: Gastado en campaña` : `Vial #${i + 1}: Aún sin encontrar`}
+                                            className={`h-6 rounded-[2px] border flex items-center justify-center text-[8px] font-black tabular-nums transition-all ${
                                                 isAvailable
-                                                    ? 'border-cyan-300 bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.75)]'
+                                                    ? 'border-cyan-300 bg-cyan-400/90 text-slate-950 shadow-[0_0_8px_rgba(34,211,238,0.65)]'
                                                     : isSpent
-                                                        ? 'border-violet-600/80 bg-violet-950/80'
-                                                        : 'border-slate-700/80 bg-slate-900/60'
+                                                        ? 'border-violet-600/80 bg-violet-950/80 text-violet-300'
+                                                        : 'border-slate-800 bg-slate-900/60 text-slate-600'
                                             }`}
-                                        />
+                                        >
+                                            {(i + 1).toString().padStart(2, '0')}
+                                        </div>
                                     );
                                 })}
                             </div>
@@ -962,8 +993,32 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                     language={language}
                     playerAlignment={playerAlignment || 'ALIVE'}
                     initialMode={recruitModalMode}
+                    ownedExpansions={ownedExpansions}
+                    lockSilverSurfer={lockSilverSurfer}
                 />
             )}
+
+            <GeneticCureModal
+                payload={activeCureRitual}
+                language={language}
+                onComplete={(completedPayload) => {
+                    setActiveCureRitual(null);
+                    if (onTransformHero) {
+                        onTransformHero(completedPayload.heroId, completedPayload.mode === 'CURE' ? 'ALIVE' : 'ZOMBIE');
+                    }
+                }}
+            />
+
+            <HeroFallModal
+                payload={activeFallModal}
+                language={language}
+                onCancel={() => setActiveFallModal(null)}
+                onConfirm={(heroId) => {
+                    setActiveFallModal(null);
+                    setSelectedHeroId(null);
+                    if (onMarkHeroFallen) onMarkHeroFallen(heroId);
+                }}
+            />
 
             {/* --- VISOR DE FICHA DE JUEGO (NUEVO) --- */}
             {viewingSheet && (
@@ -1196,7 +1251,8 @@ const RosterHeroCard = ({ hero, language, playerAlignment, onClick, actionIcon, 
         CAPTURED: 'border-fuchsia-600/80'
     };
     const colorClass = statusColors[hero.status] || 'border-slate-600';
-    const displayImageUrl = preferGithubCharacterImage(hero.alias, hero.status === 'CAPTURED' ? 'ZOMBIE' : playerAlignment, hero.imageUrl);
+    const capturedAlignment: 'ALIVE' | 'ZOMBIE' = playerAlignment === 'ZOMBIE' ? 'ALIVE' : 'ZOMBIE';
+    const displayImageUrl = preferGithubCharacterImage(hero.alias, hero.status === 'CAPTURED' ? capturedAlignment : playerAlignment, hero.imageUrl);
     const imgStyle = hero.imageParams ? {
         transform: `scale(${hero.imageParams.scale}) translate(${hero.imageParams.x}%, ${hero.imageParams.y}%)`
     } : {};

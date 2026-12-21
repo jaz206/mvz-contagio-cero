@@ -7,9 +7,11 @@ interface RulesQuickRefModalProps {
     language: Language;
     totalVialsFound: number;
     omegaCylinders: number;
+    /** When true, exposes the conditional COSMIC tab for Silver Surfer & Galactus tabletop rules. */
+    hasGalactusExpansion?: boolean;
 }
 
-type RulesTab = 'CORE' | 'FISK' | 'MAGNETO' | 'DOOM';
+type RulesTab = 'CORE' | 'FISK' | 'MAGNETO' | 'DOOM' | 'COSMIC';
 
 /**
  * Interactive tabletop quick-reference modal for Contagio Cero house rules
@@ -21,7 +23,8 @@ export const RulesQuickRefModal: React.FC<RulesQuickRefModalProps> = ({
     onClose,
     language,
     totalVialsFound,
-    omegaCylinders
+    omegaCylinders,
+    hasGalactusExpansion = false
 }) => {
     const [activeTab, setActiveTab] = useState<RulesTab>('CORE');
 
@@ -40,7 +43,10 @@ export const RulesQuickRefModal: React.FC<RulesQuickRefModalProps> = ({
         { id: 'CORE', label: language === 'es' ? 'REGLAS BASE' : 'CORE RULES', accent: 'border-cyan-400 text-cyan-300 bg-cyan-950/50' },
         { id: 'FISK', label: 'FISK (NE)', accent: 'border-purple-400 text-purple-300 bg-purple-950/50' },
         { id: 'MAGNETO', label: 'MAGNETO (O)', accent: 'border-red-400 text-red-300 bg-red-950/50' },
-        { id: 'DOOM', label: 'DOOM (SE)', accent: 'border-sky-400 text-sky-300 bg-sky-950/50' }
+        { id: 'DOOM', label: 'DOOM (SE)', accent: 'border-sky-400 text-sky-300 bg-sky-950/50' },
+        ...(hasGalactusExpansion
+            ? [{ id: 'COSMIC' as RulesTab, label: language === 'es' ? 'CÓSMICO' : 'COSMIC', accent: 'border-fuchsia-400 text-fuchsia-300 bg-fuchsia-950/50' }]
+            : [])
     ];
 
     return (
@@ -201,6 +207,23 @@ export const RulesQuickRefModal: React.FC<RulesQuickRefModalProps> = ({
                                     <li><strong className="text-white">Fase II (MHD2 · Res 4):</strong> Suma <em>Protocolo de Adaptación</em> — Brutos explotan con 5–6 (1 Herida en Zona) y las cartas de ¡Activación Extra! descartadas se barajan de nuevo cada Fase Final.</li>
                                     <li><strong className="text-white">Fase III (MHD3 · Res 5):</strong> Suma <em>Drenaje Arcano</em> — Héroes a Alcance 0–1 pierden 1 Poder al inicio de su activación y el grupo de zombis adyacente más cercano avanza hacia Doom.</li>
                                     <li><strong className="text-emerald-300">Fase IV (MHD4 · 3 Heridas · Res 5 → 4 con Strange):</strong> Reúne I+II+III y con 1 Herida desbloquea <em>La Voluntad del Soberano</em> (2 Acciones, 2 Heridas, sella 1 puerta/ronda). Rescatar a <strong>Doctor Strange</strong> en 7V (3 Poder) ANULA Drenaje Arcano y baja la Res. de Doom a 4.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === 'COSMIC' && (
+                        <div className="space-y-4">
+                            <div className="p-4 bg-fuchsia-950/25 border border-fuchsia-700/55 rounded-sm">
+                                <h3 className="text-xs font-mono font-black uppercase tracking-[0.2em] text-fuchsia-300 mb-2">
+                                    ARCO CÓSMICO — SILVER SURFER Y EL DEVORADOR DE MUNDOS
+                                </h3>
+                                <ul className="space-y-2 text-xs text-slate-300 leading-relaxed">
+                                    <li><strong className="text-amber-300">1. Anomalía Orbital (Sombra 16%):</strong> Aviso de espacio profundo. Aún no cambia el mazo de mesa.</li>
+                                    <li><strong className="text-lime-300">2. Heraldo en Caza (3 misiones · Sombra 30%→48%):</strong> Tras ser mordido por Hulk en Kansas, <strong>AÑADE A SILVER SURFER ZOMBI</strong> al Mazo de Aparición de todas tus misiones. Puedes interceptarlo en <strong>MS1: La Caída del Heraldo</strong> (no acelera a Galactus).</li>
+                                    <li><strong className="text-cyan-300">3. Repeler o Capturar al Heraldo:</strong> Abatirlo otorga <strong>+1 misión de margen</strong> antes de Galactus y +1 Poder en Ronda 1 contra él. Capturarlo con <strong>Agarre (Res 4 = 8 fichas)</strong> elimina a Silver Surfer como enemigo en El Juicio Final y lo desbloquea en la Cárcel del Búnker (1 Vial para curarlo).</li>
+                                    <li><strong className="text-fuchsia-300">4. Heraldo en Órbita (2–3 misiones · Sombra 72%→86%):</strong> Al cumplirse las 3 misiones o tras MS1, Surfer asciende al espacio a llamar a su amo. <strong>RETIRA A SILVER SURFER DEL MAZO DE APARICIÓN</strong> inmediatamente.</li>
+                                    <li><strong className="text-white">5. El Juicio Final — Galactus (Eclipse 100%):</strong> Todas las operaciones convergen en Kansas (puedes usar 1 sola vez <em>Posponer 1 misión</em>). Vencer a Galactus otorga <strong>+1 Poder inicial durante 3 misiones</strong> (Modo Héroe) o <strong>Hambre 0 + 1 Rasgo</strong> (Modo Zombi), sin alterar el límite de 15 Viales.</li>
                                 </ul>
                             </div>
                         </div>

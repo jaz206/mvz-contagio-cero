@@ -21,7 +21,8 @@ export const CANONICAL_HERO_MISSION_IDS: ReadonlySet<string> = new Set([
     'm_mhd1',
     'm_mhd2',
     'm_mhd3',
-    'm_mhd4'
+    'm_mhd4',
+    'm_hulk_gamma'
 ]);
 
 /**
@@ -665,7 +666,45 @@ export const getInitialMissions = (t: any): Mission[] => [
         status: 'PUBLISHED',
         guaranteedCureVial: true,
         mapPosition: { x: 1080, y: 840 },
-        outcomeText: 'El golpe final parte la máscara de hierro por la mitad. Con la caída de Victor Von Doom, las consolas de Doomsberg colapsan y una señal limpia recorre todo el continente: el Protocolo Purga de S.H.I.E.L.D. se ha apagado para siempre.\n\nAseguráis el 4.º Vial del arco (15/15 Viales de la Nevera Omega). Los tres tronos de la Tríada han caído.\n\nEPÍLOGO — SEMILLA DE TEMPORADA 2 (BATTLEWORLD): Doctor Strange se queda mirando el cielo nocturno donde acaba de cerrarse la herida verde: «Hemos salvado lo que quedaba de este mundo… pero la brecha estuvo abierta siete segundos. Lo suficiente para que algo al otro lado nos viera. Doom solo estaba llamando a la puerta de Battleworld».'
+        outcomeText: 'El golpe final parte la máscara de hierro por la mitad. Con la caída de Victor Von Doom, las consolas de Doomsberg colapsan y una señal limpia recorre todo el continente: el Protocolo Purga de S.H.I.E.L.D. se ha apagado para siempre.\n\nAseguráis el 4.º Vial del arco (11/15 Viales de la campaña principal; los 4 restantes aguardan en Bases S.H.I.E.L.D. opcionales). Los tres tronos de la Tríada han caído.\n\nEPÍLOGO — SEMILLA DE TEMPORADA 2 (BATTLEWORLD): Doctor Strange se queda mirando el cielo nocturno donde acaba de cerrarse la herida verde: «Hemos salvado lo que quedaba de este mundo… pero la brecha estuvo abierta siete segundos. Lo suficiente para que algo al otro lado nos viera. Doom solo estaba llamando a la puerta de Battleworld».'
+    },
+
+    // =========================================================================
+    // MISIÓN ESPECIAL DE CONTENCIÓN GAMMA — HULK (BORRADOR PARA REVISIÓN DETALLADA)
+    // =========================================================================
+    {
+        id: 'm_hulk_gamma',
+        title: 'MH-GAMMA: EL PACIENTE CERO (CONTENCIÓN DE HULK)',
+        description: [
+            'En el corazón de las Tierras Baldías resuenan los impactos sísmicos del origen de todo: Bruce Banner. Hulk Zombi no gobierna ningún imperio; es una catástrofe andante cuya sangre gamma quema cualquier dosis simple del Suero Omega.',
+            'Natasha ha localizado dos balizas de auxilio de Superhéroes Vivos atrapados en el cráter de contención mientras el coloso merodea la zona. Si reunís 3 Viales del Suero Omega en la Nevera, podéis intentar la operación más peligrosa de toda la campaña: rescatar a los 2 supervivientes y administrar las 3 dosis simultáneas a Hulk.'
+        ],
+        objectives: [
+            { title: '1. Rescatar a los 2 Superhéroes Vivos atrapados', desc: 'Despejar los 2 puntos de refugio opuestos del tablero para liberar a 2 Superhéroes Vivos (pueden ayudar en combate o evacuar; los que sobrevivan se unen al Escuadrón AESIR).' },
+            { title: '2. Administrar 3 Dosis del Suero Omega a Hulk (Coste: 3 Viales)', desc: 'Hulk (Paciente Cero · Res 5 · Inmune a muerte normal) debe ser inmovilizado o aturdido 3 veces para inyectarle 3 Dosis a Alcance 0 (1/3 → 2/3 → 3/3).' },
+            { title: '3. Evacuar con el Paciente Cero sedado', desc: 'Tras la 3.ª Dosis, evacuar a todos los Héroes vivos por EXIT. Recompensa máxima: hasta +3 Héroes extra (2 rescatados + Hulk Vivo, o Bruce Banner como apoyo si jugáis solo con Caja Base) y Tierras Baldías liberadas.' }
+        ],
+        setupInstructions: [
+            '[BORRADOR — PENDIENTE DE REVISIÓN DETALLADA DE LOSETAS Y BALANCE EN SIMULADOR]',
+            'Requisito previo en Campaña: Tener 3 Viales del Suero Omega disponibles en la Nevera Omega (se consumen al completar con éxito la curación de Hulk; no se pierden si fracasáis).',
+            'Despliegue preliminar: Tablero amplio 2×3 con Hulk Zombi en la Zona Central, 2 refugios opuestos con 2 Héroes Vivos atrapados y 3 Spawns Rojos (+1 Verde en 5–6 jug.).'
+        ],
+        specialRules: [
+            'Paciente Cero (Hulk · Res 5 · 3 Dosis): No muere por daño convencional. Cada vez que recibe un golpe de daño suficiente o alcanza 10 fichas de Agarre, queda aturdido hasta final de fase para inyectarle 1 Dosis (1 Acción a Alcance 0).',
+            'Onda Expansiva Gamma (tras Dosis 1/3 y 2/3): Al recibir una dosis, Hulk ruge y salta 2 Zonas hacia el Héroe más cercano, infligiendo 1 Herida a todos los Héroes en la Zona de impacto.',
+            'Rescate en Fuego Cruzado: Los 2 Héroes Vivos solo se incorporan al Búnker si sobreviven y evacuan por EXIT.',
+            'Compatibilidad Caja Base: Si no poseéis la miniatura/carta de Hulk Vivo, Bruce Banner se une al Búnker como Científico Jefe (1 repetición gratuita de carta de Aparición por misión).'
+        ],
+        location: { state: 'Kansas', coordinates: [-98.5, 39.2] },
+        threatLevel: 'EXTREMA (3 VIALES)',
+        type: 'BOSS_HULK',
+        alignment: 'ALIVE',
+        prereqs: ['m_intro_0'],
+        requirements: [],
+        missionRole: 'OPTIONAL',
+        status: 'PUBLISHED',
+        mapPosition: { x: 560, y: 660 },
+        outcomeText: 'La tercera aguja neumática descarga el último Vial Omega en el cuello del coloso. Durante diez segundos eternos la radiación gamma amenaza con fundir el suero... hasta que el rugido se apaga en un suspiro humano.\n\nBruce Banner cae de rodillas sobre el asfalto agrietado mientras los dos Héroes rescatados aseguran el perímetro de extracción. Las Tierras Baldías quedan en silencio por primera vez desde el Día Cero. El coste ha sido enorme (-3 Viales), pero acabáis de recuperar al Paciente Cero y hasta 3 refuerzos para el Escuadrón AESIR.'
     },
 
     // =========================================================================
@@ -690,32 +729,69 @@ export const getInitialMissions = (t: any): Mission[] => [
         id: 'm_surfer',
         type: 'GALACTUS',
         triggerStage: 'SURFER',
-        title: t.events.surfer.alive.title,
-        description: [t.events.surfer.alive.desc],
-        objectives: [{ title: 'Interceptar', desc: 'Detener al Heraldo.' }],
+        title: 'MS1: LA CAÍDA DEL HERALDO',
+        description: [
+            'Un cometa de plata líquida perforó la estratosfera sobre Kansas y fue derribado en pleno vuelo por Hulk Zombi. Los sensores de ARGUS confirman el peor escenario: Norrin Radd ha sido infectado por el Hambre… pero su mente cósmica aún busca emitir la baliza de llamada hacia Galactus.',
+            'Esta operación de intercepción opcional NO acelera el reloj de Galactus. Si conseguís repelerlo o capturarlo antes de que abandone la atmósfera, ganaréis 1 misión adicional de margen antes de la llegada del Devorador.'
+        ],
+        objectives: [
+            { title: '1. Interceptar al Heraldo Infectado', desc: 'Derrotar en combate a Silver Surfer Zombi (Resistencia 4) para repelerlo y retrasar la llegada de Galactus +1 misión adicional.' },
+            { title: '2. (Opcional Épico) Capturar a Silver Surfer', desc: 'Aplicar Protocolo de Agarre (Res 4 = 8 fichas en la misma Fase): si lo capturáis y evacuáis, NO aparecerá como Heraldo enemigo en El Juicio Final y podréis purificarlo en el Búnker con 1 Vial Omega.' },
+            { title: '3. Retirar su carta del Mazo', desc: 'Al completar esta misión, Silver Surfer abandona la atmósfera: retira su carta del Mazo de Aparición en todas las misiones siguientes.' }
+        ],
+        setupInstructions: [
+            'Expansión requerida: Galactus the Devourer (miniaturas y cartas de Silver Surfer).',
+            'Tablero: Monta el escenario de intercepción oficial de Silver Surfer (o 4 losetas 2×2 abiertas en Kansas con 2 Spawns Rojos y Punto A central).',
+            'Despliegue: Coloca a Silver Surfer Zombi en el centro del tablero (Punto A) y al escuadrón en el extremo Sur (START / EXIT).'
+        ],
+        specialRules: [
+            'No acelera a Galactus: Completar MS1 no suma al contador de misiones de campaña; al contrario, otorga +1 misión de margen extra antes de El Juicio Final.',
+            'Heraldo Infectado (Res 4): Al activarse, Silver Surfer ignora terreno difícil y se desplaza 2 Zonas hacia el Héroe con más Poder.',
+            'Captura Cósmica (Opcional): Si lográis 8 fichas de Agarre sobre Silver Surfer y lo trasladáis al Quinjet, queda disponible como prisionero en la Cárcel del Búnker (1 Vial para curarlo) y Galactus lucha SIN Heraldo.'
+        ],
         location: { state: 'Kansas', coordinates: [-98.0, 38.0] },
         threatLevel: 'OMEGA',
         alignment: 'BOTH',
         prereqs: [],
-        requirements: [],
-        missionRole: 'PRIMARY',
+        requirements: ['galactus'],
+        missionRole: 'OPTIONAL',
         status: 'PUBLISHED',
-        mapPosition: { x: 560, y: 1020 }
+        mapPosition: { x: 560, y: 1020 },
+        outcomeText: 'El destello plateado desgarra las nubes sobre las llanuras de Kansas. Con un aullido mezcla de angustia y hambre, la señal cósmica se dispara hacia el espacio profundo. Silver Surfer ya no acecha vuestras calles —retirad su carta del Mazo de Aparición—, pero el cielo al norte empieza a teñirse de púrpura: el Devorador ha escuchado la llamada.'
     },
     {
         id: 'boss-galactus',
         type: 'GALACTUS',
         triggerStage: 'GALACTUS',
         title: t.missions.galactus.title,
-        description: t.missions.galactus.description,
-        objectives: t.missions.galactus.objectives,
+        description: [
+            'La sombra colosal de Galactus ha eclipsado el sol sobre Norteamérica. Sus sifones de plasma desgarran la corteza terrestre en el corazón de Kansas mientras el cielo arde en violeta.',
+            'No es una batalla más contra la Tríada: es la supervivencia del planeta. Todos los héroes disponibles convergen en el epicentro para detener al Devorador de Mundos antes de que el conteo planetario llegue a cero.'
+        ],
+        objectives: [
+            { title: '1. Resistir el Sifón Cósmico', desc: 'Superar las fases oficiales del tablero de Galactus coordinando ataques sobre sus zonas vulnerables.' },
+            { title: '2. Derrotar o Repeler a Galactus', desc: 'Reducir a Galactus según las reglas de la expansión Galactus the Devourer para despejar la órbita terrestre.' },
+            { title: '3. Recompensa de Campaña (Sin alterar el tope de 15 Viales)', desc: 'Modo Héroe: todos los Héroes empiezan con +1 Poder inicial durante las próximas 3 misiones. Modo Zombi: Hambre 0 y +1 Rasgo durante 3 misiones.' }
+        ],
+        setupInstructions: [
+            'Expansión requerida: Galactus the Devourer (figura colosal, tablero y cartas de Galactus).',
+            'Retira a Silver Surfer del Mazo de Aparición ordinario (solo entra en escena si escapó libre durante la fase de caza; si fue capturado en MS1 o en combate, NO actúa como Heraldo enemigo).',
+            'Si repelisteis a Silver Surfer previamente, cada Héroe comienza esta batalla con +1 Poder adicional en Ronda 1.'
+        ],
+        specialRules: [
+            'Protocolo de Retirada de Heraldo: Silver Surfer ya no pertenece al mazo de Aparición normal.',
+            'Bono de Intercepción: Si Silver Surfer fue CAPTURADO, Galactus combate sin su Heraldo. Si fue REPELIDO, los Héroes ganan +1 Poder en Ronda 1.',
+            'Válvula de Seguridad: Si el grupo necesitaba rematar una misión de la Tríada antes de esta batalla, puede usarse una única vez el botón "Posponer 1 misión" en el mapa táctico.',
+            'Presupuesto de Viales: Esta misión otorga poder cósmico residual (+1 Poder × 3 misiones) y mantiene intacto el límite canónico de 15 Viales de la campaña.'
+        ],
         location: { state: 'Kansas', coordinates: [-98.0, 38.0] },
         threatLevel: 'OMEGA++',
         alignment: 'BOTH',
         prereqs: [],
-        requirements: [],
+        requirements: ['galactus'],
         missionRole: 'PRIMARY',
         status: 'PUBLISHED',
-        mapPosition: { x: 820, y: 1020 }
+        mapPosition: { x: 820, y: 1020 },
+        outcomeText: 'El coloso retrocede entre relámpagos violetas hasta disolverse más allá de la estratosfera. Los sifones se apagan, la tierra deja de temblar y la luz vuelve a tocar las llanuras de Kansas. El planeta ha ganado un respiro... y el eco del Poder Cósmico impulsa a vuestro escuadrón durante las próximas 3 operaciones.'
     }
 ];

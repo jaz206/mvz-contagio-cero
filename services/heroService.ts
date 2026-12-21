@@ -57,8 +57,70 @@ const normalizePlayableSheets = (value: any): HeroPlayableSheetsByLanguage | und
     return result;
 };
 
+const buildLocalHeroTemplatesFallback = (): HeroTemplate[] => {
+    const fallback: HeroTemplate[] = [];
+    const seen = new Set<string>();
+
+    GAME_EXPANSIONS.forEach((exp) => {
+        exp.heroes.forEach((hero) => {
+            if (seen.has(hero.id)) return;
+            seen.add(hero.id);
+            const loreEntry = getHeroLoreEntry(hero.alias);
+            fallback.push({
+                id: hero.id,
+                defaultName: hero.name,
+                alias: hero.alias,
+                defaultClass: hero.class,
+                defaultStats: hero.stats,
+                imageUrl: preferGithubCharacterImage(hero.alias, 'ALIVE', hero.imageUrl || ''),
+                characterSheetUrl: hero.characterSheetUrl || '',
+                bio: loreEntry?.bio || hero.bio || '',
+                origin: loreEntry?.origin || hero.origin || '',
+                currentStory: loreEntry?.currentStory || hero.currentStory || '',
+                objectives: hero.objectives || [],
+                defaultAlignment: 'ALIVE',
+                expansionId: exp.id,
+                relatedHeroId: hero.relatedHeroId,
+                imageParams: hero.imageParams,
+                playableSheets: hero.playableSheets || buildPlayableHeroSheetCollectionForHero({ alias: hero.alias, name: hero.name }),
+                isSelectable: hero.isSelectable !== false
+            });
+        });
+
+        exp.zombieHeroes.forEach((hero) => {
+            if (seen.has(hero.id)) return;
+            seen.add(hero.id);
+            fallback.push({
+                id: hero.id,
+                defaultName: hero.name,
+                alias: hero.alias,
+                defaultClass: hero.class,
+                defaultStats: hero.stats,
+                imageUrl: preferGithubCharacterImage(hero.alias, 'ZOMBIE', hero.imageUrl || ''),
+                characterSheetUrl: hero.characterSheetUrl || '',
+                bio: hero.bio || '',
+                origin: hero.origin || '',
+                currentStory: hero.currentStory || '',
+                objectives: hero.objectives || [],
+                defaultAlignment: 'ZOMBIE',
+                expansionId: exp.id,
+                relatedHeroId: hero.relatedHeroId,
+                imageParams: hero.imageParams,
+                playableSheets: hero.playableSheets || buildPlayableHeroSheetCollectionForHero({ alias: hero.alias, name: hero.name }),
+                isSelectable: hero.isSelectable !== false
+            });
+        });
+    });
+
+    return fallback;
+};
+
+/**
+ * Fetches all hero templates from Firestore, falling back cleanly to local GAME_EXPANSIONS data
+ * when running in Local/Offline mode or when Firestore is unavailable.
+ */
 export const getHeroTemplates = async (): Promise<HeroTemplate[]> => {
-    if (!db) return [];
+    if (!db) return buildLocalHeroTemplatesFallback();
     try {
         const querySnapshot = await getDocs(collection(db, COLLECTION_NAME));
         const templates: HeroTemplate[] = [];
@@ -116,10 +178,10 @@ export const getHeroTemplates = async (): Promise<HeroTemplate[]> => {
                 isSelectable: isSelectable !== undefined ? Boolean(isSelectable) : true
             });
         });
-        return templates;
+        return templates.length > 0 ? templates : buildLocalHeroTemplatesFallback();
     } catch (error: any) {
         console.error("Error fetching hero templates:", error);
-        return [];
+        return buildLocalHeroTemplatesFallback();
     }
 };
 
@@ -171,12 +233,29 @@ export const deleteHeroInDB = async (id: string): Promise<void> => {
     }
 };
 
+const stripUndefinedDeep = <T,>(value: T): T => {
+    if (Array.isArray(value)) {
+        return value.map((item) => stripUndefinedDeep(item)) as T;
+    }
+    if (value && typeof value === 'object') {
+        return Object.entries(value as Record<string, unknown>).reduce((acc, [key, entry]) => {
+            if (entry !== undefined) {
+                acc[key] = stripUndefinedDeep(entry);
+            }
+            return acc;
+        }, {} as Record<string, unknown>) as T;
+    }
+    return value;
+};
+
+/**
+ * Synchronizes hero templates to Firestore using safe 400-op batch chunks and stripping undefined fields.
+ */
 export const syncHeroRepositoryToDB = async (): Promise<number> => {
     if (!db) throw new Error("DB no disponible");
     try {
         const snapshot = await getDocs(collection(db, COLLECTION_NAME));
         const existingDocs = new Map(snapshot.docs.map((item) => [item.id, item.data()]));
-        const writeBatchOp = writeBatch(db);
         let count = 0;
 
         const allSourceHeroes = GAME_EXPANSIONS.flatMap((exp) => ([
@@ -184,51 +263,58 @@ export const syncHeroRepositoryToDB = async (): Promise<number> => {
             ...exp.zombieHeroes.map((hero) => ({ ...hero, expansionId: exp.id, defaultAlignment: 'ZOMBIE' as const }))
         ]));
 
-        const allKnownIds = new Set([...existingDocs.keys(), ...allSourceHeroes.map((hero) => hero.id)]);
+        const allKnownIds = Array.from(new Set([...existingDocs.keys(), ...allSourceHeroes.map((hero) => hero.id)]));
+        const BATCH_LIMIT = 400;
 
-        for (const heroId of allKnownIds) {
-            const existing = existingDocs.get(heroId) || {};
-            const localSource = allSourceHeroes.find((hero) => hero.id === heroId);
-            const existingAlias = findField(existing, ['alias', 'codename', 'nombre_en_clave', 'heroname']);
-            const existingName = findField(existing, ['defaultName', 'nombre_Real', 'nombreReal', 'realName', 'name', 'nombre']);
-            const resolvedAlias = existingAlias || localSource?.alias || existingName || '';
-            const resolvedName = existingName || localSource?.name || 'Unknown Agent';
-            const resolvedAlignment = findField(existing, ['defaultAlignment', 'alignment', 'bando', 'tipo']) || localSource?.defaultAlignment || 'ALIVE';
-            const resolvedClass = findField(existing, ['defaultClass', 'clase', 'class', 'rol']) || localSource?.class || 'BRAWLER';
-            const resolvedStats = findField(existing, ['defaultStats', 'stats', 'estadisticas']) || localSource?.stats || { strength: 5, agility: 5, intellect: 5 };
-            const resolvedImageUrl = findField(existing, ['imageUrl', 'foto', 'image', 'img', 'url', 'picture']) || localSource?.imageUrl || '';
-            const resolvedCharacterSheetUrl = findField(existing, ['characterSheetUrl', 'ficha', 'gameCard', 'sheet', 'carta']) || '';
-            const loreEntry = getHeroLoreEntry(resolvedAlias);
-            const existingPlayables = normalizePlayableSheets(findField(existing, ['playableSheets', 'heroSheets', 'sheets', 'fichas']));
-            const playableSheets = existingPlayables || buildPlayableHeroSheetCollectionForHero({ alias: resolvedAlias, name: resolvedName });
-            const isSelectable = findField(existing, ['isSelectable', 'selectable', 'jugable', 'playable']);
+        for (let offset = 0; offset < allKnownIds.length; offset += BATCH_LIMIT) {
+            const chunkIds = allKnownIds.slice(offset, offset + BATCH_LIMIT);
+            const writeBatchOp = writeBatch(db);
 
-            const templateData: HeroTemplate = {
-                id: heroId,
-                defaultName: resolvedName,
-                alias: resolvedAlias,
-                defaultClass: resolvedClass as HeroClass,
-                bio: hasDetailedCopy(findField(existing, ['bio', 'biografia', 'biography', 'historia', 'history'])) ? findField(existing, ['bio', 'biografia', 'biography', 'historia', 'history']) : (loreEntry?.bio || localSource?.bio || ''),
-                imageUrl: preferGithubCharacterImage(resolvedAlias, resolvedAlignment, resolvedImageUrl),
-                defaultStats: resolvedStats,
-                defaultAlignment: resolvedAlignment,
-                origin: hasDetailedCopy(findField(existing, ['origin', 'origen', 'source'])) ? findField(existing, ['origin', 'origen', 'source']) : (loreEntry?.origin || ''),
-                currentStory: hasDetailedCopy(findField(existing, ['currentStory', 'historia_actual', 'historiaActual', 'current_story'])) ? findField(existing, ['currentStory', 'historia_actual', 'historiaActual', 'current_story']) : (loreEntry?.currentStory || ''),
-                objectives: Array.isArray(findField(existing, ['objectives', 'objetivos', 'goals', 'misiones'])) ? findField(existing, ['objectives', 'objetivos', 'goals', 'misiones']) : [],
-                expansionId: findField(existing, ['expansionId', 'expansion', 'caja']) || localSource?.expansionId || 'custom_database',
-                relatedHeroId: findField(existing, ['relatedHeroId', 'relatedId', 'counterpart', 'version_contraria']) || undefined,
-                imageParams: findField(existing, ['imageParams', 'ajusteImagen', 'crop']) || undefined,
-                characterSheetUrl: resolvedCharacterSheetUrl || '',
-                playableSheets,
-                isSelectable: isSelectable !== undefined ? Boolean(isSelectable) : true
-            };
+            for (const heroId of chunkIds) {
+                const existing = existingDocs.get(heroId) || {};
+                const localSource = allSourceHeroes.find((hero) => hero.id === heroId);
+                const existingAlias = findField(existing, ['alias', 'codename', 'nombre_en_clave', 'heroname']);
+                const existingName = findField(existing, ['defaultName', 'nombre_Real', 'nombreReal', 'realName', 'name', 'nombre']);
+                const resolvedAlias = existingAlias || localSource?.alias || existingName || '';
+                const resolvedName = existingName || localSource?.name || 'Unknown Agent';
+                const resolvedAlignment = findField(existing, ['defaultAlignment', 'alignment', 'bando', 'tipo']) || localSource?.defaultAlignment || 'ALIVE';
+                const resolvedClass = findField(existing, ['defaultClass', 'clase', 'class', 'rol']) || localSource?.class || 'BRAWLER';
+                const resolvedStats = findField(existing, ['defaultStats', 'stats', 'estadisticas']) || localSource?.stats || { strength: 5, agility: 5, intellect: 5 };
+                const resolvedImageUrl = findField(existing, ['imageUrl', 'foto', 'image', 'img', 'url', 'picture']) || localSource?.imageUrl || '';
+                const resolvedCharacterSheetUrl = findField(existing, ['characterSheetUrl', 'ficha', 'gameCard', 'sheet', 'carta']) || '';
+                const loreEntry = getHeroLoreEntry(resolvedAlias);
+                const existingPlayables = normalizePlayableSheets(findField(existing, ['playableSheets', 'heroSheets', 'sheets', 'fichas']));
+                const playableSheets = existingPlayables || buildPlayableHeroSheetCollectionForHero({ alias: resolvedAlias, name: resolvedName });
+                const isSelectable = findField(existing, ['isSelectable', 'selectable', 'jugable', 'playable']);
 
-            const docRef = doc(db, COLLECTION_NAME, heroId);
-            writeBatchOp.set(docRef, templateData, { merge: true });
-            count++;
+                const templateData = stripUndefinedDeep<HeroTemplate>({
+                    id: heroId,
+                    defaultName: resolvedName,
+                    alias: resolvedAlias,
+                    defaultClass: resolvedClass as HeroClass,
+                    bio: hasDetailedCopy(findField(existing, ['bio', 'biografia', 'biography', 'historia', 'history'])) ? findField(existing, ['bio', 'biografia', 'biography', 'historia', 'history']) : (loreEntry?.bio || localSource?.bio || ''),
+                    imageUrl: preferGithubCharacterImage(resolvedAlias, resolvedAlignment, resolvedImageUrl),
+                    defaultStats: resolvedStats,
+                    defaultAlignment: resolvedAlignment,
+                    origin: hasDetailedCopy(findField(existing, ['origin', 'origen', 'source'])) ? findField(existing, ['origin', 'origen', 'source']) : (loreEntry?.origin || ''),
+                    currentStory: hasDetailedCopy(findField(existing, ['currentStory', 'historia_actual', 'historiaActual', 'current_story'])) ? findField(existing, ['currentStory', 'historia_actual', 'historiaActual', 'current_story']) : (loreEntry?.currentStory || ''),
+                    objectives: Array.isArray(findField(existing, ['objectives', 'objetivos', 'goals', 'misiones'])) ? findField(existing, ['objectives', 'objetivos', 'goals', 'misiones']) : [],
+                    expansionId: findField(existing, ['expansionId', 'expansion', 'caja']) || localSource?.expansionId || 'custom_database',
+                    relatedHeroId: findField(existing, ['relatedHeroId', 'relatedId', 'counterpart', 'version_contraria']) || undefined,
+                    imageParams: findField(existing, ['imageParams', 'ajusteImagen', 'crop']) || undefined,
+                    characterSheetUrl: resolvedCharacterSheetUrl || '',
+                    playableSheets,
+                    isSelectable: isSelectable !== undefined ? Boolean(isSelectable) : true
+                });
+
+                const docRef = doc(db, COLLECTION_NAME, heroId);
+                writeBatchOp.set(docRef, templateData, { merge: true });
+                count++;
+            }
+
+            await writeBatchOp.commit();
         }
 
-        await writeBatchOp.commit();
         return count;
     } catch (error) {
         console.error("Error syncing heroes:", error);
@@ -236,14 +322,7 @@ export const syncHeroRepositoryToDB = async (): Promise<number> => {
     }
 };
 
-export const seedExpansionsToDB = async (): Promise<void> => {
+export const seedExpansionsToDB = async (): Promise<number> => {
     if (!db) throw new Error("DB no disponible");
-    try {
-        const count = await syncHeroRepositoryToDB();
-        alert(`BBDD REINICIADA: ${count} personajes creados correctamente.`);
-    } catch (error) {
-        console.error("Error seeding expansions:", error);
-        alert("ERROR al sincronizar expansiones.");
-        throw error;
-    }
+    return syncHeroRepositoryToDB();
 };

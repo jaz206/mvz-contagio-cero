@@ -148,7 +148,7 @@ export const translations = {
             anomaly: {
                 alive: {
                     title: "ANOMALÍA CÓSMICA DETECTADA",
-                    desc: "LECTURAS DE ENERGÍA DESCONOCIDA EN EL ESPACIO PROFUNDO. REED RICHARDS CONFIRMA: UN PLANETA DEL SISTEMA VEGA HA DEJADO DE EXISTIR INSTANTÁNEAMENTE.",
+                    desc: "LOS SATÉLITES DE ARGUS REGISTRAN UNA PERTURBACIÓN GRAVITATORIA IMPOSIBLE EN EL ESPACIO PROFUNDO. NATASHA ROMANOFF CONFIRMA DESDE EL BÚNKER: UN PLANETA DEL SISTEMA VEGA HA SIDO REDUCIDO A POLVO INSTANTÁNEAMENTE... Y EL RASTRO APUNTA A LA TIERRA.",
                     ack: "CONTINUAR MONITORIZACIÓN"
                 },
                 zombie: {
@@ -160,28 +160,56 @@ export const translations = {
             surfer: {
                 alive: {
                     title: "LA CAÍDA DEL HERALDO",
-                    desc: "OBJETO PLATEADO ENTRÓ EN LA ATMÓSFERA. INTERCEPTADO POR HULK EN KANSAS. VÍDEO CONFIRMA INFECCIÓN. SILVER SURFER HA CAÍDO ANTE EL HAMBRE. REPITO: TENEMOS A UN HERALDO ZOMBIE EN JUEGO.",
+                    desc: "OBJETO PLATEADO ENTRÓ EN LA ATMÓSFERA Y FUE INTERCEPTADO POR HULK EN KANSAS. EL VÍDEO CONFIRMA LA INFECCIÓN: SILVER SURFER HA CAÍDO ANTE EL HAMBRE. A PARTIR DE AHORA, AÑADE A SILVER SURFER ZOMBI AL MAZO DE APARICIÓN EN TUS PRÓXIMAS MISIONES.",
                     ack: "ACTIVAR PROTOCOLO OMEGA",
                     image: "https://i.pinimg.com/1200x/ed/22/4b/ed224b12777f7372e1a4b6ca74912cf9.jpg"
                 },
                 zombie: {
                     title: "COMIDA A DOMICILIO",
-                    desc: "UN SER DE PLATA HA ENTRADO EN LA ATMÓSFERA. TIENE SABOR A PODER CÓSMICO. HULK YA LE HA DADO EL PRIMER MORDISCO. EL HERALDO ES NUESTRO.",
+                    desc: "UN SER DE PLATA HA ENTRADO EN LA ATMÓSFERA. TIENE SABOR A PODER CÓSMICO. HULK YA LE HA DADO EL PRIMER MORDISCO. AÑADE A SILVER SURFER AL MAZO DE ENEMIGOS DE TUS PRÓXIMAS MISIONES.",
                     ack: "CONSUMIR PODER",
+                    image: "https://i.pinimg.com/1200x/ed/22/4b/ed224b12777f7372e1a4b6ca74912cf9.jpg"
+                }
+            },
+            surfer_departed: {
+                alive: {
+                    title: "EL HERALDO HA INVOCADO A SU AMO",
+                    desc: "LA FIRMA DE SILVER SURFER HA DESAPARECIDO DE LA ATMÓSFERA TERRESTRE EN DIRECCIÓN AL ESPACIO PROFUNDO. YA NO VAGA POR NUESTRAS CALLES: HA IDO A GUIAR A GALACTUS HASTA KANSAS. RETIRA A SILVER SURFER DEL MAZO DE APARICIÓN INMEDIATAMENTE.",
+                    ack: "ENTENDIDO // RETIRAR DEL MAZO",
+                    image: "https://i.pinimg.com/1200x/ed/22/4b/ed224b12777f7372e1a4b6ca74912cf9.jpg"
+                },
+                zombie: {
+                    title: "EL HERALDO HA ESCAPADO AL CIELO",
+                    desc: "EL SER DE PLATA HA DESPEGADO HACIA LA ÓRBITA PARA LLAMAR A SU AMO GIGANTE. RETIRA A SILVER SURFER DEL MAZO DE ENEMIGOS: MUY PRONTO EL BANQUETE PRINCIPAL BAJARÁ DE LAS ESTRELLAS.",
+                    ack: "RETIRAR DEL MAZO // PREPARAR BANQUETE",
                     image: "https://i.pinimg.com/1200x/ed/22/4b/ed224b12777f7372e1a4b6ca74912cf9.jpg"
                 }
             },
             galactus: {
                 alive: {
                     title: "LLEGADA DE GALACTUS",
-                    desc: "EL DEVORADOR DE MUNDOS ESTÁ EN ÓRBITA. EL CIELO SE HA VUELTO PÚRPURA. NO VIENE A SALVARNOS. VIENE A COMER. LA ÚLTIMA BATALLA POR LA TIERRA HA COMENZADO.",
+                    desc: "EL DEVORADOR DE MUNDOS HA ECLIPSADO EL SOL SOBRE KANSAS. EL CIELO ARDE EN PÚRPURA Y SUS SIFONES YA DRENAN LA CORTEZA TERRESTRE. NO VIENE A SALVARNOS: VIENE A CONSUMIR EL PLANETA. TODAS LAS OPERACIONES QUEDAN SUPEDITADAS AL JUICIO FINAL.",
                     ack: "PREPARARSE PARA EL JUICIO FINAL",
                     image: "https://i.pinimg.com/736x/03/c7/6c/03c76c56fccbdc6bc57aff5c1b506089.jpg"
                 },
                 zombie: {
                     title: "EL PLATO PRINCIPAL",
-                    desc: "GALACTUS HA LLEGADO. ES GIGANTE. ESTÁ LLENO DE ENERGÍA. SI NOS COMEMOS A ESTE DIOS ESPACIAL, NUNCA MÁS TENDREMOS HAMBRE. ¡A LA MESA!",
+                    desc: "GALACTUS HA LLEGADO. ES GIGANTE. ESTÁ LLENO DE ENERGÍA CÓSMICA. SI NOS COMEMOS A ESTE DIOS ESPACIAL, NUNCA MÁS TENDREMOS HAMBRE. ¡A LA MESA!",
                     ack: "DEVORAR AL DEVORADOR",
+                    image: "https://i.pinimg.com/736x/03/c7/6c/03c76c56fccbdc6bc57aff5c1b506089.jpg"
+                }
+            },
+            galactus_defeated: {
+                alive: {
+                    title: "EL DEVORADOR HA SIDO REPELIDO",
+                    desc: "LA SILUETA COLOSAL SE DESVANECE EN EL VACÍO Y EL CIELO RECUPERA SU COLOR SOBRE KANSAS. LA RADIACIÓN RESIDUAL DEL PODER CÓSMICO IMPULSA A VUESTRO ESCUADRÓN: TODOS LOS HÉROES COMIENZAN CON +1 DE PODER INICIAL DURANTE LAS PRÓXIMAS 3 MISIONES.",
+                    ack: "CONTINUAR CAMPAÑA",
+                    image: "https://i.pinimg.com/736x/03/c7/6c/03c76c56fccbdc6bc57aff5c1b506089.jpg"
+                },
+                zombie: {
+                    title: "PODER CÓSMICO ASIMILADO",
+                    desc: "EL DIOS ESPACIAL HA CAÍDO ANTE EL HAMBRE. SU ENERGÍA CORRE POR VUESTRAS VENAS NECRÓTICAS: COMENZÁIS CON HAMBRE 0 Y 1 RASGO ADICIONAL DURANTE LAS PRÓXIMAS 3 MISIONES.",
+                    ack: "DOMINAR LA TIERRA",
                     image: "https://i.pinimg.com/736x/03/c7/6c/03c76c56fccbdc6bc57aff5c1b506089.jpg"
                 }
             }
@@ -457,7 +485,7 @@ export const translations = {
             anomaly: {
                 alive: {
                     title: "COSMIC ANOMALY DETECTED",
-                    desc: "UNKNOWN ENERGY READINGS IN DEEP SPACE. REED RICHARDS CONFIRMS: A PLANET IN THE VEGA SYSTEM CEASED TO EXIST INSTANTANEOUSLY.",
+                    desc: "ARGUS SATELLITES DETECT AN IMPOSSIBLE GRAVITATIONAL SPIKE IN DEEP SPACE. NATASHA ROMANOFF CONFIRMS FROM THE BUNKER: A PLANET IN THE VEGA SYSTEM VANISHED INSTANTANEOUSLY — AND THE TRAIL LEADS STRAIGHT TO EARTH.",
                     ack: "CONTINUE MONITORING"
                 },
                 zombie: {
@@ -469,28 +497,56 @@ export const translations = {
             surfer: {
                 alive: {
                     title: "FALL OF THE HERALD",
-                    desc: "SILVER OBJECT ENTERED ATMOSPHERE. INTERCEPTED BY HULK IN KANSAS. FOOTAGE CONFIRMS INFECTION. SILVER SURFER HAS FALLEN TO THE HUNGER.",
+                    desc: "SILVER OBJECT ENTERED ATMOSPHERE AND WAS INTERCEPTED BY HULK IN KANSAS. FOOTAGE CONFIRMS INFECTION: SILVER SURFER HAS FALLEN TO THE HUNGER. ADD ZOMBIE SILVER SURFER TO YOUR SPAWN DECK FOR UPCOMING MISSIONS.",
                     ack: "ACTIVATE OMEGA PROTOCOL",
                     image: "https://i.pinimg.com/1200x/ed/22/4b/ed224b12777f7372e1a4b6ca74912cf9.jpg"
                 },
                 zombie: {
                     title: "FAST FOOD DELIVERY",
-                    desc: "A SILVER BEING HAS ENTERED THE ATMOSPHERE. TASTES LIKE COSMIC POWER. HULK HAS ALREADY TAKEN A BITE. THE HERALD IS OURS.",
+                    desc: "A SILVER BEING HAS ENTERED THE ATMOSPHERE. TASTES LIKE COSMIC POWER. HULK HAS ALREADY TAKEN A BITE. ADD SILVER SURFER TO THE ENEMY DECK FOR UPCOMING MISSIONS.",
                     ack: "CONSUME POWER",
+                    image: "https://i.pinimg.com/1200x/ed/22/4b/ed224b12777f7372e1a4b6ca74912cf9.jpg"
+                }
+            },
+            surfer_departed: {
+                alive: {
+                    title: "THE HERALD HAS SUMMONED HIS MASTER",
+                    desc: "SILVER SURFER'S SIGNATURE HAS VANISHED FROM EARTH'S ATMOSPHERE, ASCENDING INTO DEEP SPACE. HE NO LONGER STALKS OUR STREETS — HE HAS GONE TO GUIDE GALACTUS TO KANSAS. REMOVE SILVER SURFER FROM THE SPAWN DECK IMMEDIATELY.",
+                    ack: "UNDERSTOOD // REMOVE FROM DECK",
+                    image: "https://i.pinimg.com/1200x/ed/22/4b/ed224b12777f7372e1a4b6ca74912cf9.jpg"
+                },
+                zombie: {
+                    title: "THE HERALD FLED TO ORBIT",
+                    desc: "THE SILVER ONE HAS LAUNCHED INTO DEEP SPACE TO CALL HIS GIANT MASTER. REMOVE SILVER SURFER FROM THE ENEMY DECK — THE MAIN COURSE DESCENDS SOON.",
+                    ack: "REMOVE FROM DECK // PREPARE FEAST",
                     image: "https://i.pinimg.com/1200x/ed/22/4b/ed224b12777f7372e1a4b6ca74912cf9.jpg"
                 }
             },
             galactus: {
                 alive: {
                     title: "ARRIVAL OF GALACTUS",
-                    desc: "THE DEVOURER OF WORLDS IS IN ORBIT. THE SKY HAS TURNED PURPLE. HE IS NOT HERE TO SAVE US. HE IS HERE TO EAT. THE FINAL BATTLE FOR EARTH HAS BEGUN.",
+                    desc: "THE DEVOURER OF WORLDS HAS ECLIPSED THE SUN OVER KANSAS. THE SKY BURNS VIOLET AS HIS SIPHONS DRAIN EARTH'S CRUST. HE IS NOT HERE TO SAVE US — HE IS HERE TO FEED. ALL OPERATIONS CONVERGE ON JUDGMENT DAY.",
                     ack: "PREPARE FOR JUDGMENT",
                     image: "https://i.pinimg.com/736x/03/c7/6c/03c76c56fccbdc6bc57aff5c1b506089.jpg"
                 },
                 zombie: {
                     title: "THE MAIN COURSE",
-                    desc: "GALACTUS IS HERE. HE IS GIANT. HE IS FULL OF ENERGY. IF WE EAT THIS SPACE GOD, WE WILL NEVER HUNGER AGAIN. DINNER IS SERVED!",
+                    desc: "GALACTUS IS HERE. HE IS GIANT. HE IS FULL OF COSMIC ENERGY. IF WE EAT THIS SPACE GOD, WE WILL NEVER HUNGER AGAIN. DINNER IS SERVED!",
                     ack: "DEVOUR THE DEVOURER",
+                    image: "https://i.pinimg.com/736x/03/c7/6c/03c76c56fccbdc6bc57aff5c1b506089.jpg"
+                }
+            },
+            galactus_defeated: {
+                alive: {
+                    title: "THE DEVOURER HAS BEEN REPELLED",
+                    desc: "THE COLOSSAL SILHOUETTE RECEDES INTO THE VOID AND THE SKY CLEARS OVER KANSAS. RESIDUAL POWER COSMIC EMPOWERS YOUR SQUAD: ALL HEROES START WITH +1 POWER FOR THE NEXT 3 MISSIONS.",
+                    ack: "CONTINUE CAMPAIGN",
+                    image: "https://i.pinimg.com/736x/03/c7/6c/03c76c56fccbdc6bc57aff5c1b506089.jpg"
+                },
+                zombie: {
+                    title: "POWER COSMIC ASSIMILATED",
+                    desc: "THE SPACE GOD HAS FALLEN TO THE HUNGER. HIS ENERGY SURGES THROUGH YOUR NECROTIC VEINS: START AT HUNGER 0 WITH 1 EXTRA TRAIT FOR THE NEXT 3 MISSIONS.",
+                    ack: "CONQUER EARTH",
                     image: "https://i.pinimg.com/736x/03/c7/6c/03c76c56fccbdc6bc57aff5c1b506089.jpg"
                 }
             }

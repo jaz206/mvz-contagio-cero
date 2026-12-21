@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { dispatchArgusAlert, dispatchArgusConfirm, dispatchArgusToast } from '../context/ArgusNotificationContext';
 import { HeroTemplate, IntroConfig, IntroSlide, LoginAccessMode, Mission, StaffAccount, StaffPermissions, StoryConfig, StorySlide, ZoneControlConfig, ZoneControlKey } from '../types';
 import {
     createEditorAccount,
@@ -423,12 +424,19 @@ export const AdminStaffPanel: React.FC<AdminStaffPanelProps> = ({
     };
 
     const handleDeleteHero = async (heroId: string) => {
-        const confirmed = window.confirm('Vas a borrar este personaje. Esta accion no se puede deshacer.');
+        const confirmed = await dispatchArgusConfirm({
+            variant: 'CRIMSON',
+            code: 'BORRADO DE PERSONAJE',
+            title: '¿Borrar personaje?',
+            message: 'Vas a borrar este personaje de la base de datos. Esta acción no se puede deshacer.',
+            confirmText: 'ELIMINAR'
+        });
         if (!confirmed) return;
 
         try {
             await deleteHeroInDB(heroId);
             await loadHeroes();
+            dispatchArgusToast({ type: 'success', title: 'PERSONAJE ELIMINADO', message: 'Catálogo actualizado.' });
         } catch (err) {
             console.error(err);
             setError('No se pudo borrar el personaje.');
@@ -437,7 +445,12 @@ export const AdminStaffPanel: React.FC<AdminStaffPanelProps> = ({
 
     const handleToggleHeroPlayable = async (hero: HeroTemplate) => {
         if (isStoryLockedAlias(hero.alias)) {
-            alert('Este personaje queda bloqueado por la historia y no se puede cambiar desde aqui.');
+            await dispatchArgusAlert({
+                variant: 'AMBER',
+                code: 'BLOQUEO DE HISTORIA',
+                title: 'Personaje bloqueado',
+                message: 'Este personaje queda bloqueado por la historia y no se puede cambiar desde aquí.'
+            });
             return;
         }
 
@@ -451,7 +464,13 @@ export const AdminStaffPanel: React.FC<AdminStaffPanelProps> = ({
     };
 
     const handleSyncHeroes = async () => {
-        const confirmed = window.confirm('Voy a guardar toda la ficha de cada heroe en Firebase. ¿Continuar?');
+        const confirmed = await dispatchArgusConfirm({
+            variant: 'CYAN',
+            code: 'SINCRONIZACIÓN FIREBASE',
+            title: '¿Sincronizar fichas de héroes?',
+            message: 'Se guardarán todas las fichas de héroes en Firebase.',
+            confirmText: 'SINCRONIZAR'
+        });
         if (!confirmed) return;
 
         setSyncingHeroes(true);
@@ -460,7 +479,11 @@ export const AdminStaffPanel: React.FC<AdminStaffPanelProps> = ({
         try {
             const total = await syncHeroRepositoryToDB();
             await loadHeroes();
-            alert(`Heroes actualizados en Firebase: ${total}`);
+            dispatchArgusToast({
+                type: 'success',
+                title: 'HÉROES SINCRONIZADOS',
+                message: `Héroes actualizados en Firebase: ${total}`
+            });
         } catch (err) {
             console.error(err);
             setError('No se pudieron guardar los heroes en Firebase.');

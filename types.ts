@@ -1,6 +1,40 @@
 export type HeroClass = 'SCOUT' | 'BRAWLER' | 'TACTICIAN' | 'BLASTER';
 export type HeroStatus = 'AVAILABLE' | 'DEPLOYED' | 'INJURED' | 'CAPTURED';
-export type WorldStage = 'NORMAL' | 'ANOMALY' | 'SURFER' | 'GALACTUS';
+export type WorldStage =
+  | 'NORMAL'
+  | 'ANOMALY'
+  | 'SURFER_HUNTING'
+  | 'SURFER_DEPARTED'
+  | 'GALACTUS'
+  | 'GALACTUS_DEFEATED';
+
+export type MissionTriggerStage = 'NORMAL' | 'ANOMALY' | 'SURFER' | 'GALACTUS';
+export type SurferOutcome = 'NONE' | 'REPELLED' | 'CAPTURED' | 'ESCAPED';
+
+export interface CosmicEventPlan {
+  anomalyAt: number;
+  surferAt: number;
+  galactusAt: number;
+}
+
+export interface CosmicArcState {
+  stage: WorldStage;
+  plan: CosmicEventPlan | null;
+  /** Number of regular missions completed while Silver Surfer was hunting in the Spawn Deck (0..3). */
+  surferHuntingTurns: number;
+  /** Number of regular missions completed after Silver Surfer departed to summon Galactus (0..3). */
+  surferDepartedTurns: number;
+  /** Required regular missions during SURFER_DEPARTED before Galactus arrives (2 default, 3 if Surfer repelled/captured). */
+  surferDepartedThreshold: number;
+  /** Outcome of the team's encounters with Silver Surfer. */
+  surferOutcome: SurferOutcome;
+  /** True once the one-time "Posponer 1 misión" safety valve during GALACTUS has been consumed. */
+  galactusPostponedUsed: boolean;
+  /** Remaining regular missions allowed while GALACTUS is postponed (0 or 1). */
+  galactusPostponeRemaining: number;
+  /** Number of missions remaining for the post-Galactus victory buff (+1 Power / Hunger 0). */
+  galactusVictoryBuffMissions: number;
+}
 export type StaffRole = 'admin' | 'editor' | 'tester';
 export type LoginAccessMode = 'PUBLIC' | 'DEVELOPMENT';
 
@@ -22,6 +56,10 @@ export type I18nString = string | { es: string; en: string };
 export interface MissionCompletionReward {
   foundCureVial?: boolean;
   keepModalOpen?: boolean;
+  /** True if players repelled or defeated Silver Surfer during a regular mission while SURFER_HUNTING was active. */
+  surferRepelled?: boolean;
+  /** True if players captured Silver Surfer using Agarre (Res 4 = 8 tokens). */
+  surferCaptured?: boolean;
 }
 
 export interface HeroPlayableSheet {
@@ -139,7 +177,7 @@ export interface Mission {
   location: Location;
   threatLevel: string;
   type?: MissionType;
-  triggerStage?: WorldStage;
+  triggerStage?: MissionTriggerStage;
   prereq?: string;
   prereqs?: string[];
   pdfUrl?: string;

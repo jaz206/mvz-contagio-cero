@@ -33,8 +33,10 @@ export const getDefaultZoneControlConfig = (missions: Mission[]): ZoneControlCon
 
     missions.forEach((mission) => {
         if (!mission?.id || mission.type === 'GALACTUS' || mission.type === 'INTRODUCTORY' || mission.isIntroMission) return;
+        // Prevent Zombie-only missions (e.g. m_zombie_feast in New York) from contaminating Hero Mode territory completion
+        if (mission.alignment === 'ZOMBIE') return;
         const role = mission.missionRole || 'PRIMARY';
-        if (role === 'OPTIONAL') return;
+        if (role === 'OPTIONAL' && mission.type !== 'BOSS_HULK') return;
 
         const stateName = mission.location?.state || '';
         (Object.keys(ZONE_STATE_SETS) as ZoneControlKey[]).forEach((zone) => {

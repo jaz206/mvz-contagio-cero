@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Mission, MissionCompletionReward } from '../types';
+import { CosmicArcState, Mission, MissionCompletionReward } from '../types';
 import { translations, Language } from '../translations';
 import { DraggablePdfWindow } from './DraggablePdfWindow';
+import { computeGalactusEmergence, SURFER_HUNTING_MAX_TURNS } from '../utils/cosmicStateMachine';
 
 interface MissionModalProps {
     mission: Mission;
@@ -17,6 +18,12 @@ interface MissionModalProps {
     disableClose?: boolean;
     /** False when the campaign cap of 15 total Cure Vials has been reached. */
     canFindMoreVials?: boolean;
+    /** Available Cure Vials currently stored in the Omega Fridge (used for 3-Vial Hulk containment mission). */
+    omegaCylinders?: number;
+    /** Active Cosmic Arc state used to show mandatory tabletop Spawn Deck banners. */
+    cosmicArc?: CosmicArcState;
+    /** Active player alignment for tabletop modifier wording. */
+    playerAlignment?: 'ALIVE' | 'ZOMBIE' | null;
 }
 
 type ModalTab = 'BRIEFING' | 'SETUP' | 'OUTCOME';
@@ -48,7 +55,10 @@ export const MissionModal: React.FC<MissionModalProps> = ({
     isCompleted,
     isEditorMode,
     disableClose = false,
-    canFindMoreVials = true
+    canFindMoreVials = true,
+    omegaCylinders = 0,
+    cosmicArc,
+    playerAlignment
 }) => {
     const [reporting, setReporting] = useState(false);
     const [reportSuccess, setReportSuccess] = useState(false);
@@ -58,6 +68,8 @@ export const MissionModal: React.FC<MissionModalProps> = ({
     const [typedDescription, setTypedDescription] = useState<string[]>([]);
     const [isTyping, setIsTyping] = useState(false);
     const [foundCureVial, setFoundCureVial] = useState(false);
+    const [surferRepelledInMatch, setSurferRepelledInMatch] = useState(false);
+    const [surferCapturedInMatch, setSurferCapturedInMatch] = useState(false);
     const completionCommittedRef = useRef(false);
     const t = translations[language].missionModal;
     const typingTimeoutsRef = useRef<NodeJS.Timeout[]>([]);
@@ -108,6 +120,8 @@ export const MissionModal: React.FC<MissionModalProps> = ({
         setShowMap(false);
         setShowPdf(false);
         setFoundCureVial(false);
+        setSurferRepelledInMatch(false);
+        setSurferCapturedInMatch(false);
         setActiveTab('BRIEFING');
 
         if (isOpen && mission.description && !isCompleted && !reportSuccess) {
@@ -163,9 +177,11 @@ export const MissionModal: React.FC<MissionModalProps> = ({
     const commitCompletion = async (shouldClose = true, vialFoundOverride?: boolean) => {
         if (completionCommittedRef.current) return;
         completionCommittedRef.current = true;
-        const reward = {
+        const reward: MissionCompletionReward = {
             foundCureVial: typeof vialFoundOverride === 'boolean' ? vialFoundOverride : foundCureVial,
-            keepModalOpen: !shouldClose
+            keepModalOpen: !shouldClose,
+            surferRepelled: surferRepelledInMatch || surferCapturedInMatch || undefined,
+            surferCaptured: surferCapturedInMatch || undefined
         };
         await onComplete(mission.id, reward);
         if (shouldClose) {
@@ -217,6 +233,14 @@ export const MissionModal: React.FC<MissionModalProps> = ({
 
     const showOutcome = reportSuccess && mission.outcomeText;
     const foundVialNotice = reportSuccess && foundCureVial;
+    const isSurferHunting = cosmicArc?.stage === 'SURFER_HUNTING' && !isCompleted;
+    const isSurferDeparted = cosmicArc?.stage === 'SURFER_DEPARTED' && !isCompleted;
+    const isGalactusBoss = mission.id === 'boss-galactus';
+    const isSurferIntercept = mission.id === 'm_surfer';
+    const hasGalactusBuff = cosmicArc?.stage === 'GALACTUS_DEFEATED' && (cosmicArc.galactusVictoryBuffMissions || 0) > 0 && !isCompleted;
+    const surferTurnsRemaining = cosmicArc ? Math.max(1, SURFER_HUNTING_MAX_TURNS - cosmicArc.surferHuntingTurns) : 3;
+    const galactusMissionsRemaining = cosmicArc ? Math.max(1, cosmicArc.surferDepartedThreshold - cosmicArc.surferDepartedTurns) : 2;
+    const galactusShadowPct = cosmicArc ? Math.round(computeGalactusEmergence(cosmicArc) * 100) : 0;
     const accentBorder = isCompleted || reportSuccess
         ? 'border-emerald-500/50 shadow-emerald-900/20'
         : isBossMission
@@ -346,6 +370,132 @@ export const MissionModal: React.FC<MissionModalProps> = ({
 
                 {/* Scrollable Body */}
                 <div className="p-6 md:p-7 overflow-y-auto font-sans text-cyan-50/90 scrollbar-thin scrollbar-thumb-cyan-900 scrollbar-track-slate-950/50">
+                    {/* Hulk Special Containment Mission 3-Vial Cost Banner */}
+                    {!showOutcome && mission.id === 'm_hulk_gamma' && !isCompleted && (
+                        <div className={`mb-5 p-4 border-2 rounded-sm font-mono ${omegaCylinders >= 3 ? 'border-lime-400/80 bg-lime-950/35 text-lime-100' : 'border-amber-500/80 bg-amber-950/35 text-amber-100'}`}>
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                <span className="text-[10px] font-black uppercase tracking-[0.22em]">
+                                    {language === 'es' ? 'CONTENCIÓN GAMMA // COSTE: 3 VIALES OMEGA' : 'GAMMA CONTAINMENT // COST: 3 OMEGA VIALS'}
+                                </span>
+                                <span className={`px-2 py-0.5 text-[9px] font-black uppercase border rounded-sm ${omegaCylinders >= 3 ? 'border-lime-400 bg-lime-900/50 text-lime-200' : 'border-amber-400 bg-amber-900/50 text-amber-200'}`}>
+                                    {language === 'es' ? `NEVERA OMEGA: ${omegaCylinders}/3` : `OMEGA FRIDGE: ${omegaCylinders}/3`}
+                                </span>
+                            </div>
+                            <p className="text-xs leading-relaxed">
+                                {omegaCylinders >= 3
+                                    ? (language === 'es'
+                                        ? 'Tenéis los 3 Viales necesarios. Al reportar victoria se consumirán 3 Viales de la Nevera Omega y podréis añadir a Hulk + hasta 2 Héroes Vivos rescatados en el Búnker.'
+                                        : 'You have the 3 required Vials. Reporting victory consumes 3 Vials from the Omega Fridge and unlocks Hulk + up to 2 rescued Living Heroes.')
+                                    : (language === 'es'
+                                        ? `Necesitáis acumular 3 Viales disponibles en la Nevera Omega antes de intentar curar a Hulk (actualmente: ${omegaCylinders}). [Borrador de misión pendiente de ajuste fino de tablero].`
+                                        : `You need 3 available Vials in the Omega Fridge before attempting to cure Hulk (current: ${omegaCylinders}).`)}
+                            </p>
+                        </div>
+                    )}
+
+                    {/* Cosmic Tabletop Spawn Deck Modifier Banner */}
+                    {!showOutcome && isSurferHunting && (
+                        <div className="mb-5 p-4 border-2 border-lime-400/75 bg-gradient-to-r from-slate-950 via-lime-950/40 to-cyan-950/40 rounded-sm shadow-[0_0_24px_rgba(132,204,22,0.18)]">
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                <span className="text-[10px] font-mono font-black uppercase tracking-[0.22em] text-lime-300 flex items-center gap-2">
+                                    <span className="w-2 h-2 rounded-full bg-lime-400 animate-pulse" />
+                                    {language === 'es' ? 'MODIFICADOR DE MESA // HERALDO EN CAZA' : 'TABLETOP MODIFIER // HERALD HUNTING'}
+                                </span>
+                                <span className="px-2 py-0.5 text-[9px] font-mono font-black uppercase border border-cyan-400/50 bg-cyan-950/60 text-cyan-200 rounded-sm">
+                                    {language === 'es'
+                                        ? `${surferTurnsRemaining}/${SURFER_HUNTING_MAX_TURNS} MISIONES RESTANTES`
+                                        : `${surferTurnsRemaining}/${SURFER_HUNTING_MAX_TURNS} MISSIONS LEFT`}
+                                </span>
+                            </div>
+                            <p className="text-xs text-slate-100 leading-relaxed font-medium">
+                                {isSurferIntercept
+                                    ? (language === 'es'
+                                        ? 'Misión de intercepción directa: coloca a Silver Surfer Zombi en el centro del tablero (NO acelera el contador de Galactus; si lo repeléis o capturáis ganáis +1 misión de margen).'
+                                        : 'Direct interception: place Zombie Silver Surfer at the center (does NOT accelerate Galactus; repelling or capturing grants +1 grace mission).')
+                                    : (language === 'es'
+                                        ? `AÑADE A SILVER SURFER ${playerAlignment === 'ZOMBIE' ? '(ENEMIGO)' : 'ZOMBI'} al Mazo de Aparición de esta partida. Si lo repeléis o capturáis hoy, abandonará la atmósfera al acabar la misión.`
+                                        : `ADD ${playerAlignment === 'ZOMBIE' ? 'SILVER SURFER' : 'ZOMBIE SILVER SURFER'} to this mission's Spawn Deck. If repelled or captured today, he departs the atmosphere afterward.`)}
+                            </p>
+                            <div className="mt-3 pt-2.5 border-t border-lime-800/60 flex flex-wrap gap-4 text-[11px] font-mono">
+                                <label className="inline-flex items-center gap-2 cursor-pointer text-cyan-200 hover:text-white">
+                                    <input
+                                        type="checkbox"
+                                        checked={surferRepelledInMatch || surferCapturedInMatch}
+                                        disabled={surferCapturedInMatch}
+                                        onChange={(e) => setSurferRepelledInMatch(e.target.checked)}
+                                        className="accent-cyan-400"
+                                    />
+                                    <span>{language === 'es' ? 'Repelimos/abatimos a Silver Surfer (+1 margen)' : 'Repelled/defeated Silver Surfer (+1 grace)'}</span>
+                                </label>
+                                <label className="inline-flex items-center gap-2 cursor-pointer text-lime-300 hover:text-white">
+                                    <input
+                                        type="checkbox"
+                                        checked={surferCapturedInMatch}
+                                        onChange={(e) => {
+                                            setSurferCapturedInMatch(e.target.checked);
+                                            if (e.target.checked) setSurferRepelledInMatch(true);
+                                        }}
+                                        className="accent-lime-400"
+                                    />
+                                    <span>{language === 'es' ? 'Capturado con Agarre (Res 4 = 8) · Sin Heraldo en Galactus' : 'Captured via Grab (Res 4 = 8) · No Herald vs Galactus'}</span>
+                                </label>
+                            </div>
+                        </div>
+                    )}
+
+                    {!showOutcome && isSurferDeparted && (
+                        <div className="mb-5 p-4 border-2 border-fuchsia-500/80 bg-gradient-to-r from-purple-950/60 via-slate-950 to-fuchsia-950/50 rounded-sm shadow-[0_0_24px_rgba(192,38,211,0.22)]">
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                <span className="text-[10px] font-mono font-black uppercase tracking-[0.22em] text-fuchsia-300 flex items-center gap-2">
+                                    <span className="w-2 h-2 rounded-full bg-fuchsia-400 animate-pulse" />
+                                    {language === 'es' ? 'ACCIÓN EN MESA // HERALDO AUSENTE' : 'TABLETOP ACTION // HERALD DEPARTED'}
+                                </span>
+                                <span className="px-2 py-0.5 text-[9px] font-mono font-black uppercase border border-fuchsia-400/60 bg-fuchsia-950/70 text-fuchsia-200 rounded-sm">
+                                    {language === 'es'
+                                        ? `SOMBRA GALACTUS ${galactusShadowPct}% · IMPACTO EN ${galactusMissionsRemaining} MIS.`
+                                        : `GALACTUS SHADOW ${galactusShadowPct}% · ARRIVAL IN ${galactusMissionsRemaining} MIS.`}
+                                </span>
+                            </div>
+                            <p className="text-xs text-purple-100 leading-relaxed font-medium">
+                                {language === 'es'
+                                    ? 'RETIRA A SILVER SURFER DEL MAZO DE APARICIÓN. Ya ha salido de la atmósfera terrestre para guiar a Galactus hasta Kansas.'
+                                    : 'REMOVE SILVER SURFER FROM THE SPAWN DECK. He has already left Earth to summon Galactus to Kansas.'}
+                            </p>
+                        </div>
+                    )}
+
+                    {!showOutcome && isGalactusBoss && cosmicArc && (
+                        <div className="mb-5 p-3.5 border border-fuchsia-500/60 bg-purple-950/40 rounded-sm text-xs font-mono text-fuchsia-100">
+                            <div className="text-[10px] font-black uppercase tracking-[0.2em] text-fuchsia-300 mb-1">
+                                {language === 'es' ? 'ESTADO DEL HERALDO EN EL JUICIO FINAL' : 'HERALD STATUS IN JUDGMENT DAY'}
+                            </div>
+                            {cosmicArc.surferOutcome === 'CAPTURED'
+                                ? (language === 'es'
+                                    ? '✓ SILVER SURFER CAPTURADO: Retíralo como enemigo — Galactus combate SIN su Heraldo.'
+                                    : '✓ SILVER SURFER CAPTURED: Remove him as enemy — Galactus fights WITHOUT his Herald.')
+                                : cosmicArc.surferOutcome === 'REPELLED'
+                                    ? (language === 'es'
+                                        ? '✓ SILVER SURFER REPELIDO: Todos los Héroes comienzan Ronda 1 con +1 Poder adicional.'
+                                        : '✓ SILVER SURFER REPELLED: All Heroes start Round 1 with +1 bonus Power.')
+                                    : (language === 'es'
+                                        ? '⚠ SILVER SURFER ESCAPÓ LIBRE: Despliégalo junto a Galactus según el escenario oficial (no en el mazo normal).'
+                                        : '⚠ SILVER SURFER ESCAPED: Deploy him alongside Galactus per official scenario rules.')}
+                        </div>
+                    )}
+
+                    {!showOutcome && hasGalactusBuff && cosmicArc && (
+                        <div className="mb-5 px-3.5 py-2.5 border border-emerald-500/60 bg-emerald-950/35 rounded-sm text-[11px] font-mono text-emerald-200 flex items-center justify-between gap-2">
+                            <span>
+                                {playerAlignment === 'ZOMBIE'
+                                    ? (language === 'es' ? '⚡ PODER CÓSMICO ASIMILADO: Hambre 0 y +1 Rasgo en esta misión.' : '⚡ POWER COSMIC ASSIMILATED: Hunger 0 & +1 Trait this mission.')
+                                    : (language === 'es' ? '⚡ ECO DEL PODER CÓSMICO: Todos los Héroes empiezan con +1 Poder inicial.' : '⚡ ECHO OF POWER COSMIC: All Heroes start with +1 Power.')}
+                            </span>
+                            <span className="shrink-0 font-black text-emerald-300">
+                                {cosmicArc.galactusVictoryBuffMissions}/3
+                            </span>
+                        </div>
+                    )}
+
                     {showOutcome ? (
                         <div className="animate-fade-in space-y-4">
                             <h4 className="text-[10px] font-mono font-black tracking-[0.4em] uppercase text-emerald-400 flex items-center gap-2">

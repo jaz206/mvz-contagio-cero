@@ -17,10 +17,15 @@ import { ExpansionConfigModal } from './components/ExpansionConfigModal';
 import { AdminStaffPanel } from './components/AdminStaffPanel';
 import { MissionControlPanel } from './components/MissionControlPanel';
 import { RulesQuickRefModal } from './components/RulesQuickRefModal';
+import { TabletopUtilityDrawer } from './components/TabletopUtilityDrawer';
+import { LiberationCeremonyModal, LiberationCeremonyPayload } from './components/LiberationCeremonyModal';
+import { ArgusNotificationProvider, dispatchArgusConfirm } from './context/ArgusNotificationContext';
 import { NotFound } from './components/NotFound';
-import { Mission } from './types';
+import { Mission, ZoneControlKey } from './types';
 import { GAME_EXPANSIONS } from './data/gameContent';
 import { GITHUB_ZOMBIE_LOGO_URL, GITHUB_SHIELD_LOGO_URL } from './services/characterGithubImageService';
+import { isCosmicAudioEnabled, setCosmicAudioEnabled } from './services/cosmicAudioService';
+import { computeGalactusEmergence } from './utils/cosmicStateMachine';
 
 const LOGO_SHIELD = GITHUB_SHIELD_LOGO_URL;
 const LOGO_ZOMBIE = GITHUB_ZOMBIE_LOGO_URL;
@@ -88,7 +93,28 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
     const navigate = useNavigate();
     const [showUserMenu, setShowUserMenu] = React.useState(false);
     const [showRulesModal, setShowRulesModal] = React.useState(false);
-    const { lang, playerAlignment, completedMissionIds, isSaving, tickerMessage, worldStage, staffPermissions, isFullAdmin } = state;
+    const [showTabletopDrawer, setShowTabletopDrawer] = React.useState(false);
+    const [liberationPayload, setLiberationPayload] = React.useState<LiberationCeremonyPayload | null>(null);
+    const [cosmicAudioOn, setCosmicAudioOn] = React.useState(() => isCosmicAudioEnabled());
+    const prevZonesRef = React.useRef(state.controlledZones);
+    const { lang, playerAlignment, completedMissionIds, isSaving, saveStatus, tickerMessage, worldStage, cosmicArc, staffPermissions, isFullAdmin } = state;
+
+    React.useEffect(() => {
+        const prev = prevZonesRef.current;
+        const newlyLiberated = (['kingpin', 'magneto', 'doom', 'hulk'] as ZoneControlKey[]).find(
+            (zone) => state.controlledZones[zone] && !prev[zone]
+        );
+        prevZonesRef.current = state.controlledZones;
+        if (newlyLiberated && completedMissionIds.size > 0) {
+            const allTriad = state.controlledZones.kingpin && state.controlledZones.magneto && state.controlledZones.doom;
+            setLiberationPayload({ zone: newlyLiberated, allTriadLiberated: allTriad });
+        }
+    }, [state.controlledZones, completedMissionIds.size]);
+
+    const completedMissionObjects = React.useMemo(
+        () => state.allMissions.filter((m) => completedMissionIds.has(m.id)),
+        [state.allMissions, completedMissionIds]
+    );
     const currentUserLabel = state.staffAccount?.displayName
         || state.staffAccount?.email
         || state.user?.displayName
@@ -186,6 +212,9 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                     language={lang}
                     isCompleted={completedMissionIds.has(state.selectedMission.id)}
                     canFindMoreVials={state.totalVialsFound < 15}
+                    omegaCylinders={state.omegaCylinders}
+                    cosmicArc={cosmicArc}
+                    playerAlignment={playerAlignment}
                     isEditorMode={state.isEditorMode && !publishedPreviewMode}
                     onEdit={canEditMissions ? (mission) => {
                         actions.setMissionToEdit(mission);
@@ -211,13 +240,33 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                 language={lang}
                 totalVialsFound={state.totalVialsFound}
                 omegaCylinders={state.omegaCylinders}
+                hasGalactusExpansion={state.ownedExpansions.has('galactus')}
             />
 
-            <header className="flex-none h-16 border-b border-cyan-900/50 bg-slate-900/40 backdrop-blur-md flex items-center justify-between px-6 z-30 relative overflow-visible">
+            <TabletopUtilityDrawer
+                isOpen={showTabletopDrawer}
+                onClose={() => setShowTabletopDrawer(false)}
+                language={lang}
+                heroes={state.heroes}
+                completedMissions={completedMissionObjects}
+                omegaCylinders={state.omegaCylinders}
+                totalVialsFound={state.totalVialsFound}
+                controlledZones={state.controlledZones}
+                cosmicArc={cosmicArc}
+            />
+
+            <LiberationCeremonyModal
+                payload={liberationPayload}
+                language={lang}
+                playerAlignment={playerAlignment}
+                onClose={() => setLiberationPayload(null)}
+            />
+
+            <header className="flex-none h-16 w-full max-w-full min-w-0 border-b border-cyan-900/50 bg-slate-900/40 backdrop-blur-md flex items-center justify-between gap-2 px-3 lg:px-5 z-30 relative overflow-visible">
                 <div className="absolute top-0 left-0 w-full h-[1px] bg-cyan-500/20 animate-scanline" />
 
-                <div className="flex items-center gap-4">
-                    <div className={`w-10 h-10 border-2 ${playerAlignment === 'ZOMBIE' ? 'border-lime-600' : 'border-cyan-500'} rounded-full flex items-center justify-center overflow-hidden bg-slate-950 shadow-[0_0_15px_rgba(6,182,212,0.4)] relative`}>
+                <div className="flex items-center gap-3 min-w-0 shrink">
+                    <div className={`w-9 h-9 shrink-0 border-2 ${playerAlignment === 'ZOMBIE' ? 'border-lime-600' : 'border-cyan-500'} rounded-full flex items-center justify-center overflow-hidden bg-slate-950 shadow-[0_0_15px_rgba(6,182,212,0.4)] relative`}>
                         <img
                             src={playerAlignment === 'ZOMBIE' ? LOGO_ZOMBIE : LOGO_SHIELD}
                             alt="Logo"
@@ -226,73 +275,133 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                         />
                         <div className="absolute inset-0 bg-scan opacity-20 pointer-events-none" />
                     </div>
-                    <div className="flex flex-col">
-                        <h1 className="text-xl font-black tracking-[0.25em] text-white leading-none drop-shadow-md">{t.header.project}</h1>
-                        <div className="flex items-center gap-2">
-                            <div className="text-[9px] text-red-500 font-black tracking-widest animate-pulse flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 bg-red-600 rounded-full" /> {t.header.failure}
+                    <div className="flex flex-col min-w-0">
+                        <h1 className="text-base lg:text-lg xl:text-xl font-black tracking-[0.18em] xl:tracking-[0.22em] text-white leading-none drop-shadow-md truncate">{t.header.project}</h1>
+                        <div className="flex items-center gap-2 mt-0.5">
+                            <div className="text-[9px] text-red-500 font-black tracking-widest animate-pulse flex items-center gap-1 truncate">
+                                <span className="w-1.5 h-1.5 bg-red-600 rounded-full shrink-0" /> {t.header.failure}
                             </div>
-                            <span className="text-[8px] text-cyan-700 font-mono">SIGNAL_STRENGTH: 88%</span>
+                            <span className="hidden 2xl:inline text-[8px] text-cyan-700 font-mono">SIGNAL_STRENGTH: 88%</span>
                         </div>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 lg:gap-2.5 shrink-0">
+                    <button
+                        type="button"
+                        onClick={() => setShowTabletopDrawer(true)}
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 border border-amber-500/60 bg-amber-950/35 hover:bg-amber-900/45 text-amber-200 rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-wider"
+                        title={lang === 'es' ? 'Abrir utilidades de mesa (Dado 1d6, Agarre, Ronda y Exportar Crónica)' : 'Open tabletop utilities'}
+                    >
+                        <span>🎲</span>
+                        <span className="hidden sm:inline">{lang === 'es' ? 'MESA' : 'TABLE'}</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setCosmicAudioOn(setCosmicAudioEnabled(!cosmicAudioOn))}
+                        className={`flex items-center gap-1 px-2 py-1.5 border rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-wider ${cosmicAudioOn ? 'border-fuchsia-500/70 bg-fuchsia-950/40 text-fuchsia-200 hover:bg-fuchsia-900/50' : 'border-slate-700 bg-slate-900/50 text-slate-400 hover:text-cyan-200 hover:border-cyan-700'}`}
+                        title={lang === 'es' ? 'Activar/silenciar efectos de sonido cósmicos (Web Audio)' : 'Toggle cosmic Web Audio sound effects'}
+                    >
+                        <span>{cosmicAudioOn ? '🔊' : '🔇'}</span>
+                        <span className="hidden 2xl:inline">SFX</span>
+                    </button>
                     <button
                         type="button"
                         onClick={() => setShowRulesModal(true)}
-                        className="flex items-center gap-2 px-3 py-1.5 border border-cyan-500/60 bg-cyan-950/40 hover:bg-cyan-900/50 text-cyan-200 rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-widest shadow-[0_0_12px_rgba(6,182,212,0.18)]"
+                        className="flex items-center gap-1.5 px-2.5 py-1.5 border border-cyan-500/60 bg-cyan-950/40 hover:bg-cyan-900/50 text-cyan-200 rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-widest shadow-[0_0_12px_rgba(6,182,212,0.18)]"
                         title={lang === 'es' ? 'Abrir referencia rápida de reglas Contagio Cero' : 'Open Contagio Cero quick rules'}
                     >
-                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
                         <span>{lang === 'es' ? 'REGLAS' : 'RULES'}</span>
                     </button>
-                    <button onClick={actions.toggleDimension} className={`hidden md:flex items-center gap-2.5 px-3 py-1 border rounded-sm transition-all duration-300 ${playerAlignment === 'ZOMBIE' ? 'border-lime-600 bg-lime-900/20 text-lime-400 hover:bg-lime-900/40' : 'border-cyan-500/70 bg-cyan-900/20 text-cyan-300 hover:bg-cyan-900/40'}`}>
+                    <button onClick={actions.toggleDimension} className={`hidden lg:flex items-center gap-2 px-2.5 py-1 border rounded-sm transition-all duration-300 ${playerAlignment === 'ZOMBIE' ? 'border-lime-600 bg-lime-900/20 text-lime-400 hover:bg-lime-900/40' : 'border-cyan-500/70 bg-cyan-900/20 text-cyan-300 hover:bg-cyan-900/40'}`}>
                         <span className={`text-[10px] font-mono font-black px-1.5 py-0.5 border ${playerAlignment === 'ZOMBIE' ? 'border-lime-500/60 bg-lime-950/60 text-lime-300' : 'border-cyan-400/60 bg-cyan-950/60 text-cyan-200'}`}>
                             {playerAlignment === 'ZOMBIE' ? 'ZOMBI' : 'HÉROE'}
                         </span>
-                        <div className="flex flex-col items-start leading-none">
-                            <span className="text-[8px] font-mono font-bold tracking-widest opacity-70">DIMENSION</span>
-                            <span className="text-[10px] font-mono font-bold">{playerAlignment === 'ZOMBIE' ? 'EARTH-Z' : 'EARTH-616'}</span>
+                        <div className="hidden xl:flex flex-col items-start leading-none">
+                            <span className="text-[7px] font-mono font-bold tracking-widest opacity-70">DIMENSIÓN</span>
+                            <span className="text-[9px] font-mono font-bold">{playerAlignment === 'ZOMBIE' ? 'EARTH-Z' : 'EARTH-616'}</span>
                         </div>
                     </button>
-                    <div className="text-right hidden lg:block">
+                    <div className="text-right hidden 2xl:block">
                         <div className="text-[10px] text-cyan-600 font-bold">{t.header.biohazard}</div>
                         <div className="text-xs text-cyan-300 tracking-widest">{t.header.clearance}</div>
                     </div>
-                    <div className="flex items-center gap-3 border-l border-cyan-900 pl-6">
-                        <div className="flex flex-col items-end mr-2">
+                    <div className="flex items-center gap-2 border-l border-cyan-900 pl-2.5 lg:pl-3">
+                        <div className="hidden sm:flex flex-col items-end">
                             {isSaving ? (
                                 <div className="text-[9px] font-bold tracking-widest text-yellow-500 animate-pulse">{t.header.saving}</div>
+                            ) : saveStatus === 'ERROR' ? (
+                                <div className="text-[9px] font-bold tracking-widest text-red-400">ERROR SYNC</div>
                             ) : (
                                 <div className="text-[9px] font-bold tracking-widest text-emerald-500/80">{t.header.saved}</div>
                             )}
                         </div>
-                        <button onClick={() => actions.setLang(lang === 'es' ? 'en' : 'es')} className="text-xs border border-cyan-700 px-2 py-1 hover:bg-cyan-900/50 transition-colors">
+                        <button onClick={() => actions.setLang(lang === 'es' ? 'en' : 'es')} className="text-[11px] border border-cyan-700 px-2 py-1 hover:bg-cyan-900/50 transition-colors">
                             {lang.toUpperCase()}
                         </button>
-                        <div className="hidden xl:flex flex-col items-end mr-1">
-                            <span className="text-[8px] font-bold tracking-[0.3em] text-cyan-700 uppercase">
+                        <div className="hidden xl:flex flex-col items-end">
+                            <span className="text-[7px] font-bold tracking-[0.25em] text-cyan-700 uppercase">
                                 {lang === 'es' ? 'Sesión' : 'Session'}
                             </span>
-                            <span className="max-w-[220px] truncate text-[10px] font-mono text-cyan-200">
+                            <span className="max-w-[115px] truncate text-[10px] font-mono text-cyan-200" title={currentUserLabel}>
                                 {currentUserLabel}
                             </span>
                         </div>
                         {isFullAdmin && (
-                            <button onClick={() => actions.setShowAdminPanel(true)} className="text-xs bg-cyan-900/30 text-cyan-300 border border-cyan-700 px-3 py-1 hover:bg-cyan-900/50 transition-colors">
+                            <button onClick={() => actions.setShowAdminPanel(true)} className="text-[11px] bg-cyan-900/30 text-cyan-300 border border-cyan-700 px-2.5 py-1 hover:bg-cyan-900/50 transition-colors">
                                 ADMIN
                             </button>
                         )}
                         <div className="relative">
                             <button
                                 onClick={() => setShowUserMenu((prev) => !prev)}
-                                className="text-xs bg-slate-900/60 text-cyan-200 border border-cyan-900 px-3 py-1 hover:bg-slate-800 transition-colors"
+                                className="text-[11px] bg-slate-900/60 text-cyan-200 border border-cyan-900 px-2.5 py-1 hover:bg-slate-800 transition-colors"
                             >
                                 {lang === 'es' ? 'USUARIO' : 'USER'}
                             </button>
                             {showUserMenu && (
                                 <div className="absolute right-0 top-10 z-50 w-64 border border-cyan-900 bg-slate-950/95 shadow-2xl p-2 flex flex-col gap-2">
+                                    {(state.isGuest || isFullAdmin) && (
+                                        <div className="border border-purple-900/60 bg-purple-950/20 p-2 space-y-1.5">
+                                            <div className="flex items-center justify-between text-[9px] font-mono font-black uppercase tracking-wider text-purple-300">
+                                                <span>{lang === 'es' ? 'Arco Cósmico (Test)' : 'Cosmic Arc (Test)'}</span>
+                                                <span className="text-fuchsia-300">{Math.round(computeGalactusEmergence(cosmicArc) * 100)}%</span>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setShowUserMenu(false);
+                                                    actions.handleAdvanceCosmicPreview();
+                                                }}
+                                                className="w-full text-[10px] font-mono font-black uppercase border border-fuchsia-400/80 bg-gradient-to-r from-purple-900/80 to-fuchsia-900/70 hover:brightness-110 text-white px-2 py-1.5 transition-all"
+                                            >
+                                                ▶ {lang === 'es' ? '+1 Paso Cósmico' : '+1 Cosmic Step'}
+                                            </button>
+                                            <div className="grid grid-cols-2 gap-1">
+                                                {([
+                                                    { stage: 'ANOMALY' as const, label: 'Anomalía', cls: 'border-amber-700 text-amber-300 hover:bg-amber-900/40' },
+                                                    { stage: 'SURFER_HUNTING' as const, label: 'Surfer Caza', cls: 'border-lime-600 text-lime-200 hover:bg-lime-900/40' },
+                                                    { stage: 'SURFER_DEPARTED' as const, label: 'Surfer Órbita', cls: 'border-purple-500 text-purple-200 hover:bg-purple-900/40' },
+                                                    { stage: 'GALACTUS' as const, label: 'Galactus', cls: 'border-fuchsia-600 text-fuchsia-200 hover:bg-fuchsia-900/50' },
+                                                    { stage: 'GALACTUS_DEFEATED' as const, label: 'Victoria', cls: 'border-emerald-600 text-emerald-200 hover:bg-emerald-900/40' },
+                                                    { stage: 'NORMAL' as const, label: 'Normal', cls: 'border-slate-700 text-slate-300 hover:bg-slate-800' }
+                                                ]).map((item) => (
+                                                    <button
+                                                        key={item.stage}
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setShowUserMenu(false);
+                                                            actions.handlePreviewCosmicStage(item.stage);
+                                                        }}
+                                                        className={`text-[9px] font-mono font-bold uppercase border px-1.5 py-1 transition-colors ${item.cls}`}
+                                                    >
+                                                        {item.label}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    )}
                                     <button
                                         onClick={() => {
                                             setShowUserMenu(false);
@@ -303,11 +412,17 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                                         {lang === 'es' ? 'Seleccionar expansiones' : 'Select expansions'}
                                     </button>
                                     <button
-                                        onClick={() => {
+                                        onClick={async () => {
                                             setShowUserMenu(false);
-                                            const confirmed = window.confirm(lang === 'es'
-                                                ? 'Esto borrara tu avance guardado y volveras a empezar desde la intro. Quieres seguir?'
-                                                : 'This will erase your saved progress and restart from the intro. Continue?');
+                                            const confirmed = await dispatchArgusConfirm({
+                                                variant: 'AMBER',
+                                                code: 'REINICIO DE CAMPAÑA',
+                                                title: lang === 'es' ? '¿Reiniciar campaña completa?' : 'Restart full campaign?',
+                                                message: lang === 'es'
+                                                    ? 'Esto borrará tu avance guardado, misiones completadas y Nevera Omega para empezar de nuevo desde la intro.'
+                                                    : 'This will erase your saved progress, completed missions, and Omega Fridge to restart from the intro.',
+                                                confirmText: lang === 'es' ? 'REINICIAR' : 'RESTART'
+                                            });
                                             if (confirmed) {
                                                 actions.handleRestartCampaign();
                                             }
@@ -425,7 +540,7 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                                             }
                                             return t.factions[zoneKey as keyof typeof t.factions]?.name || zoneKey.toUpperCase();
                                         })();
-                                        const isBlocked = worldStage === 'GALACTUS';
+                                        const isBlocked = worldStage === 'GALACTUS' && cosmicArc.galactusPostponeRemaining === 0;
                                         const zoneAccent = zoneKey.includes('kingpin')
                                             ? 'border-l-purple-500 text-purple-300'
                                             : zoneKey.includes('magneto')
@@ -653,7 +768,7 @@ const GameContent: React.FC = () => {
                 path="/map"
                 element={
                     <GameLayout publishedPreviewMode={isPublishedPreviewActive} sidebarGroupedMissions={sidebarGroupedMissions}>
-                        <USAMap language={lang} missions={mapMissions} completedMissionIds={completedMissionIds} onMissionComplete={actions.handleMissionComplete} onMissionSelect={actions.handleMissionSelect} onBunkerClick={() => navigate('/bunker')} factionStates={state.FACTION_STATES} playerAlignment={playerAlignment} worldStage={worldStage} surferTurnCount={surferTurnCount} controlledZones={state.controlledZones} />
+                        <USAMap language={lang} missions={mapMissions} completedMissionIds={completedMissionIds} onMissionComplete={actions.handleMissionComplete} onMissionSelect={actions.handleMissionSelect} onBunkerClick={() => navigate('/bunker')} factionStates={state.FACTION_STATES} playerAlignment={playerAlignment} worldStage={worldStage} surferTurnCount={surferTurnCount} cosmicArc={state.cosmicArc} revealEpoch={state.revealEpoch} onPostponeGalactus={actions.handlePostponeGalactus} controlledZones={state.controlledZones} />
                         {isEditorMode && canManageMissions && (
                             <div className="absolute top-20 right-4 z-50 flex flex-col gap-2 bg-slate-900/95 p-4 border border-cyan-500 shadow-[0_0_20px_rgba(6,182,212,0.3)] rounded-sm min-w-[220px] max-h-[80vh] overflow-y-auto scrollbar-thin scrollbar-thumb-cyan-700">
                                 <h3 className="text-xs font-bold text-cyan-400 border-b border-cyan-800 pb-1 mb-2 tracking-widest uppercase">
@@ -690,6 +805,23 @@ const GameContent: React.FC = () => {
                                         <button onClick={() => actions.handleSimulateProgress(5)} className="bg-emerald-900/50 hover:bg-emerald-800 text-emerald-200 text-[10px] font-bold py-2 px-3 border border-emerald-700 uppercase tracking-wider transition-colors">
                                             +5 Misiones
                                         </button>
+                                        <button onClick={actions.handleAdvanceCosmicPreview} className="bg-gradient-to-r from-purple-900/80 to-fuchsia-900/70 hover:brightness-110 text-white text-[9px] font-black py-1.5 px-2 border border-fuchsia-400/80 uppercase tracking-wider transition-all">
+                                            ▶ +1 Paso Cósmico
+                                        </button>
+                                        <div className="grid grid-cols-2 gap-1">
+                                            <button onClick={() => actions.handlePreviewCosmicStage('SURFER_HUNTING')} className="bg-lime-950/60 hover:bg-lime-800 text-lime-200 text-[9px] font-bold py-1.5 px-2 border border-lime-700 uppercase tracking-wider transition-colors">
+                                                Surfer Caza
+                                            </button>
+                                            <button onClick={() => actions.handlePreviewCosmicStage('SURFER_DEPARTED')} className="bg-purple-950/60 hover:bg-purple-800 text-purple-200 text-[9px] font-bold py-1.5 px-2 border border-purple-600 uppercase tracking-wider transition-colors">
+                                                Surfer Órbita
+                                            </button>
+                                            <button onClick={() => actions.handlePreviewCosmicStage('GALACTUS')} className="bg-fuchsia-950/60 hover:bg-fuchsia-800 text-fuchsia-200 text-[9px] font-bold py-1.5 px-2 border border-fuchsia-600 uppercase tracking-wider transition-colors">
+                                                Galactus
+                                            </button>
+                                            <button onClick={() => actions.handlePreviewCosmicStage('NORMAL')} className="bg-slate-900 hover:bg-slate-800 text-slate-300 text-[9px] font-bold py-1.5 px-2 border border-slate-700 uppercase tracking-wider transition-colors">
+                                                Normal
+                                            </button>
+                                        </div>
                                         <button onClick={actions.handleResetProgress} className="bg-red-900/50 hover:bg-red-800 text-red-200 text-[10px] font-bold py-2 px-3 border border-red-700 uppercase tracking-wider transition-colors">
                                             Reset Progreso
                                         </button>
@@ -704,7 +836,7 @@ const GameContent: React.FC = () => {
                 }
             />
 
-            <Route path="/bunker" element={<GameLayout hideSidebar={true} publishedPreviewMode={isPublishedPreviewActive} sidebarGroupedMissions={sidebarGroupedMissions}><BunkerInterior heroes={heroes} missions={bunkerMissions} allMissions={state.allMissions} completedMissions={bunkerCompletedMissions} completedMissionIds={completedMissionIds} zoneControlConfig={state.zoneControlConfig} onAssign={(heroId, missionId) => { const heroIndex = heroes.findIndex((hero) => hero.id === heroId); if (heroIndex >= 0) { const nextHeroes = [...heroes]; nextHeroes[heroIndex] = { ...nextHeroes[heroIndex], status: 'DEPLOYED', assignedMissionId: missionId }; void actions.persistHeroes(nextHeroes); return true; } return false; }} onUnassign={(heroId) => { const heroIndex = heroes.findIndex((hero) => hero.id === heroId); if (heroIndex >= 0) { const nextHeroes = [...heroes]; nextHeroes[heroIndex] = { ...nextHeroes[heroIndex], status: 'AVAILABLE', assignedMissionId: null }; void actions.persistHeroes(nextHeroes); } }} onAddHero={(hero) => { void actions.persistHeroes([...heroes, hero]); }} onToggleObjective={actions.handleToggleHeroObjective} onBack={() => navigate(currentFlowStep === 'tutorial' ? '/tutorial' : '/map')} language={lang} playerAlignment={playerAlignment} isEditorMode={!isPublishedPreviewActive && isEditorMode} onTransformHero={actions.handleTransformHero} onTickerUpdate={actions.handleTickerUpdate} omegaCylinders={omegaCylinders} totalVialsFound={state.totalVialsFound} permanentlyZombifiedAliases={state.permanentlyZombifiedAliases} onMarkHeroFallen={actions.handleMarkHeroFallen} onSearchAllies={() => void actions.persistOmegaCylinders(Math.max(0, omegaCylinders - 1))} ownedExpansions={state.ownedExpansions} /></GameLayout>} />
+            <Route path="/bunker" element={<GameLayout hideSidebar={true} publishedPreviewMode={isPublishedPreviewActive} sidebarGroupedMissions={sidebarGroupedMissions}><BunkerInterior heroes={heroes} missions={bunkerMissions} allMissions={state.allMissions} completedMissions={bunkerCompletedMissions} completedMissionIds={completedMissionIds} zoneControlConfig={state.zoneControlConfig} onAssign={(heroId, missionId) => { const heroIndex = heroes.findIndex((hero) => hero.id === heroId); if (heroIndex >= 0) { const nextHeroes = [...heroes]; nextHeroes[heroIndex] = { ...nextHeroes[heroIndex], status: 'DEPLOYED', assignedMissionId: missionId }; void actions.persistHeroes(nextHeroes); return true; } return false; }} onUnassign={(heroId) => { const heroIndex = heroes.findIndex((hero) => hero.id === heroId); if (heroIndex >= 0) { const nextHeroes = [...heroes]; nextHeroes[heroIndex] = { ...nextHeroes[heroIndex], status: 'AVAILABLE', assignedMissionId: null }; void actions.persistHeroes(nextHeroes); } }} onAddHero={(hero) => { void actions.persistHeroes([...heroes, hero]); }} onToggleObjective={actions.handleToggleHeroObjective} onBack={() => navigate(currentFlowStep === 'tutorial' ? '/tutorial' : '/map')} language={lang} playerAlignment={playerAlignment} isEditorMode={!isPublishedPreviewActive && isEditorMode} onTransformHero={actions.handleTransformHero} onTickerUpdate={actions.handleTickerUpdate} omegaCylinders={omegaCylinders} totalVialsFound={state.totalVialsFound} permanentlyZombifiedAliases={state.permanentlyZombifiedAliases} onMarkHeroFallen={actions.handleMarkHeroFallen} onSearchAllies={() => void actions.persistOmegaCylinders(Math.max(0, omegaCylinders - 1))} ownedExpansions={state.ownedExpansions} onOpenExpansions={() => actions.setShowExpansionConfig(true)} lockSilverSurfer={state.ownedExpansions.has('galactus') && worldStage === 'NORMAL' && !completedMissionIds.has('m_surfer') && !completedMissionIds.has('boss-galactus')} /></GameLayout>} />
 
             <Route path="/tutorial" element={<div className="absolute inset-0 z-40"><USAMap language={lang} missions={state.visibleMissions} completedMissionIds={completedMissionIds} onMissionComplete={() => { }} onMissionSelect={() => { }} onBunkerClick={() => navigate('/bunker')} factionStates={state.FACTION_STATES} playerAlignment={playerAlignment} worldStage={worldStage} controlledZones={state.controlledZones} /><TutorialOverlay language={lang} onComplete={() => { localStorage.setItem(tutorialKey, 'true'); void actions.syncCampaignMeta(effectiveAlignment || 'ALIVE', 'map'); navigate('/map'); }} onStepChange={(stepKey) => { if (['roster', 'file', 'recruit'].includes(stepKey)) { navigate('/bunker'); } }} /></div>} />
 
@@ -716,9 +848,11 @@ const GameContent: React.FC = () => {
 
 const App: React.FC = () => (
     <BrowserRouter>
-        <GameProvider>
-            <GameContent />
-        </GameProvider>
+        <ArgusNotificationProvider>
+            <GameProvider>
+                <GameContent />
+            </GameProvider>
+        </ArgusNotificationProvider>
     </BrowserRouter>
 );
 

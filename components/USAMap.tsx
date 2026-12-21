@@ -2,9 +2,19 @@ import React, { useRef, useEffect, useState, useMemo } from 'react';
 import * as d3 from 'd3';
 import { feature } from 'topojson-client';
 import { fetchUSATopoJSON } from '../services/topojsonService';
-import { USATopoJSON, Mission, WorldStage } from '../types';
+import { CosmicArcState, USATopoJSON, Mission, WorldStage } from '../types';
 import { translations, Language } from '../translations';
 import { GITHUB_ZOMBIE_LOGO_URL, GITHUB_SHIELD_LOGO_URL } from '../services/characterGithubImageService';
+import { computeGalactusEmergence, SURFER_HUNTING_MAX_TURNS } from '../utils/cosmicStateMachine';
+import {
+    playAnomalyPulse,
+    playGalactusDefeated,
+    playGalactusHorn,
+    playSurferAscent,
+    playSurferEntry,
+    playSurferInfectionClash,
+    setGalactusRumble
+} from '../services/cosmicAudioService';
 
 interface USAMapProps {
     language: Language;
@@ -22,12 +32,24 @@ interface USAMapProps {
     playerAlignment?: 'ALIVE' | 'ZOMBIE' | null;
     worldStage: WorldStage;
     surferTurnCount?: number;
+    cosmicArc?: CosmicArcState;
+    /** Increments whenever EventModal closes so map reveal VFX trigger after modal dismissal. */
+    revealEpoch?: number;
+    /** Optional callback for the one-time "Posponer 1 misión" safety valve during GALACTUS. */
+    onPostponeGalactus?: () => void;
     controlledZones: {
         magneto: boolean;
         kingpin: boolean;
         hulk: boolean;
         doom: boolean;
     };
+}
+
+interface SurferRenderTarget {
+    px: [number, number];
+    infected: boolean;
+    ascending?: boolean;
+    clashAtTarget?: boolean;
 }
 
 export const USAMap: React.FC<USAMapProps> = ({
@@ -40,9 +62,13 @@ export const USAMap: React.FC<USAMapProps> = ({
     playerAlignment,
     worldStage,
     surferTurnCount = 0,
+    cosmicArc,
+    revealEpoch = 0,
+    onPostponeGalactus,
     controlledZones
 }) => {
     const svgRef = useRef<SVGSVGElement>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
 
     const gMapRef = useRef<d3.Selection<SVGGElement, unknown, null, undefined> | null>(null);
@@ -50,6 +76,22 @@ export const USAMap: React.FC<USAMapProps> = ({
     const gTokensRef = useRef<d3.Selection<SVGGElement, unknown, null, undefined> | null>(null);
     const zoomBehaviorRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
     const [isZoomed, setIsZoomed] = useState(false);
+    const [isRevealShaking, setIsRevealShaking] = useState(false);
+
+    const galactusEmergence = useMemo(() => {
+        if (cosmicArc) return computeGalactusEmergence(cosmicArc);
+        if (worldStage === 'GALACTUS') return 1.0;
+        if (worldStage === 'SURFER_DEPARTED') return 0.72;
+        if (worldStage === 'SURFER_HUNTING') return surferTurnCount >= 1 ? 0.48 : 0.30;
+        if (worldStage === 'ANOMALY') return 0.16;
+        return 0;
+    }, [cosmicArc, worldStage, surferTurnCount]);
+
+    const galactusShadowPct = Math.round(galactusEmergence * 100);
+    const surferTurnsRemaining = Math.max(1, SURFER_HUNTING_MAX_TURNS - (cosmicArc?.surferHuntingTurns ?? surferTurnCount));
+    const galactusMissionsRemaining = cosmicArc
+        ? Math.max(1, cosmicArc.surferDepartedThreshold - cosmicArc.surferDepartedTurns)
+        : 2;
 
     const COMPACT_STATE_LABELS: Record<string, string> = {
         'New York': 'NY',
@@ -81,8 +123,11 @@ export const USAMap: React.FC<USAMapProps> = ({
         'Florida': 'FL'
     };
 
-    const extractMissionCode = (title?: string): string => {
-        if (!title) return '';
+    const extractMissionCode = (mission: Mission): string => {
+        if (mission.id === 'm_surfer') return 'SURFER';
+        if (mission.id === 'boss-galactus') return 'GALACTUS';
+        if (mission.id === 'm_hulk_gamma') return 'GAMMA';
+        const title = mission.title || '';
         const match = title.match(/^([A-Z]{2,4}\d+)\b/i);
         return match ? match[1].toUpperCase() : title.slice(0, 4).toUpperCase();
     };
@@ -95,19 +140,20 @@ export const USAMap: React.FC<USAMapProps> = ({
     const [error, setError] = useState<string | null>(null);
     const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
 
-    const [tokensReleased, setTokensReleased] = useState(false);
     const [tooltip, setTooltip] = useState<{ x: number, y: number, mission: Mission, factionName: string } | null>(null);
     const [hoveredSector, setHoveredSector] = useState<{ stateName: string; factionKey: 'magneto' | 'kingpin' | 'hulk' | 'doom' | null; factionName: string } | null>(null);
 
     const [hulkLocation, setHulkLocation] = useState<[number, number]>([-98.5, 39.8]);
-    const [surferLocation, setSurferLocation] = useState<[number, number] | null>(null);
+    const [surferTarget, setSurferTarget] = useState<SurferRenderTarget | null>(null);
 
     const hulkTimerRef = useRef<NodeJS.Timeout | null>(null);
     const surferTimerRef = useRef<NodeJS.Timeout | null>(null);
-    const releaseTimerRef = useRef<NodeJS.Timeout | null>(null);
+    const surferFollowupTimerRef = useRef<NodeJS.Timeout | null>(null);
 
     const hulkCurrentLocRef = useRef<[number, number]>([-98.5, 39.8]);
     const meetingInProgressRef = useRef(false);
+    const surferInfectedRef = useRef(false);
+    const lastSurferPxRef = useRef<[number, number] | null>(null);
 
     const t = translations[language];
 
@@ -139,19 +185,31 @@ export const USAMap: React.FC<USAMapProps> = ({
         hulkCurrentLocRef.current = hulkLocation;
     }, [hulkLocation]);
 
+    // Post-modal reveal choreography + optional Web Audio cosmic SFX
     useEffect(() => {
-        if (worldStage === 'SURFER') {
-            setTokensReleased(false);
-            if (releaseTimerRef.current) clearTimeout(releaseTimerRef.current);
-            releaseTimerRef.current = setTimeout(() => setTokensReleased(true), 1500);
-        } else {
-            setTokensReleased(true);
-            meetingInProgressRef.current = false;
-        }
+        setGalactusRumble(worldStage === 'GALACTUS');
         return () => {
-            if (releaseTimerRef.current) clearTimeout(releaseTimerRef.current);
+            if (worldStage === 'GALACTUS') setGalactusRumble(false);
         };
     }, [worldStage]);
+
+    useEffect(() => {
+        if (revealEpoch <= 0) return;
+        if (worldStage === 'ANOMALY') {
+            playAnomalyPulse();
+        } else if (worldStage === 'SURFER_HUNTING') {
+            playSurferEntry();
+        } else if (worldStage === 'SURFER_DEPARTED') {
+            playSurferAscent();
+        } else if (worldStage === 'GALACTUS') {
+            playGalactusHorn();
+            setIsRevealShaking(true);
+            const tmr = setTimeout(() => setIsRevealShaking(false), 900);
+            return () => clearTimeout(tmr);
+        } else if (worldStage === 'GALACTUS_DEFEATED') {
+            playGalactusDefeated();
+        }
+    }, [revealEpoch, worldStage]);
 
     useEffect(() => {
         const loadData = async () => {
@@ -245,9 +303,9 @@ export const USAMap: React.FC<USAMapProps> = ({
         return t.factions.neutral.name;
     };
 
-    // --- LÓGICA DE MOVIMIENTO DE TOKENS (HULK/SURFER) ---
+    // --- LÓGICA DE MOVIMIENTO DE HULK (Pausada durante GALACTUS o si el Paciente Cero ya fue contenido) ---
     useEffect(() => {
-        if (!tokensReleased || !usData || !pathGenerator || !projection) return;
+        if (!usData || !pathGenerator || !projection || worldStage === 'GALACTUS' || completedMissionIds.has('m_hulk_gamma')) return;
         const getDistance = (a: [number, number], b: [number, number]) => Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2));
         const jumpHulk = () => {
             if (meetingInProgressRef.current) { hulkTimerRef.current = setTimeout(jumpHulk, 1000); return; }
@@ -284,43 +342,85 @@ export const USAMap: React.FC<USAMapProps> = ({
             }
         };
         if (hulkTimerRef.current) clearTimeout(hulkTimerRef.current);
-        hulkTimerRef.current = setTimeout(jumpHulk, 2000);
+        hulkTimerRef.current = setTimeout(jumpHulk, 2400);
         return () => { if (hulkTimerRef.current) clearTimeout(hulkTimerRef.current); };
-    }, [tokensReleased, usData, pathGenerator, projection, factionStates, playerAlignment]);
+    }, [worldStage, completedMissionIds, usData, pathGenerator, projection, factionStates, playerAlignment]);
 
+    // --- 4-ACT SILVER SURFER PIXEL-SPACE VISUAL ARC ---
     useEffect(() => {
-        if (worldStage !== 'SURFER' || !usData || !pathGenerator || !projection) { setSurferLocation(null); meetingInProgressRef.current = false; return; }
-        const getRandomStateCoords = () => {
-            const statesFeatureCollection = feature(usData as any, usData!.objects.states as any) as any;
-            const randomFeature = statesFeatureCollection.features[Math.floor(Math.random() * statesFeatureCollection.features.length)];
-            const centroid = pathGenerator.centroid(randomFeature);
-            if (projection.invert && centroid && !isNaN(centroid[0])) { return projection.invert(centroid) as [number, number]; }
-            return [-98.5, 39.8] as [number, number];
-        };
         if (surferTimerRef.current) clearTimeout(surferTimerRef.current);
-        if (surferTurnCount === 0) {
-            meetingInProgressRef.current = true;
-            if (!surferLocation) {
-                setSurferLocation([-130, 60]);
-                surferTimerRef.current = setTimeout(() => {
-                    setSurferLocation(hulkCurrentLocRef.current);
-                    surferTimerRef.current = setTimeout(() => {
-                        meetingInProgressRef.current = false;
-                        const scatterCoords = getRandomStateCoords();
-                        setSurferLocation(scatterCoords);
-                    }, 20000);
-                }, 500);
-            } else { meetingInProgressRef.current = true; setSurferLocation(hulkCurrentLocRef.current); }
-        } else if (surferTurnCount > 0 && surferTurnCount <= 2) {
-            meetingInProgressRef.current = false;
-            const newCoords = getRandomStateCoords();
-            setSurferLocation(newCoords);
-        } else if (surferTurnCount > 2) {
-            meetingInProgressRef.current = false;
-            setSurferLocation([-60, 20]);
+        if (surferFollowupTimerRef.current) clearTimeout(surferFollowupTimerRef.current);
+
+        if (!usData || !pathGenerator || !projection || dimensions.width === 0 || dimensions.height === 0) {
+            return;
         }
-        return () => { if (surferTimerRef.current) clearTimeout(surferTimerRef.current); };
-    }, [worldStage, surferTurnCount, usData, pathGenerator, projection]);
+
+        const getRandomStatePx = (): [number, number] => {
+            const statesFeatureCollection = feature(usData as any, usData!.objects.states as any) as any;
+            const featuresList = statesFeatureCollection.features || [];
+            for (let attempt = 0; attempt < 8; attempt += 1) {
+                const randomFeature = featuresList[Math.floor(Math.random() * featuresList.length)];
+                const centroid = pathGenerator.centroid(randomFeature);
+                if (centroid && !Number.isNaN(centroid[0]) && !Number.isNaN(centroid[1])) {
+                    return [centroid[0], centroid[1]];
+                }
+            }
+            const fallback = projection([-98.5, 39.8]);
+            return fallback || [dimensions.width * 0.5, dimensions.height * 0.5];
+        };
+
+        if (worldStage === 'SURFER_HUNTING') {
+            if (surferTurnCount === 0) {
+                // Act 1: Pure liquid chrome entry from upper-left sky -> Act 2: Collision with Hulk -> Mutation to infected!
+                meetingInProgressRef.current = true;
+                surferInfectedRef.current = false;
+                const entryPx: [number, number] = [dimensions.width * 0.08, -42];
+                const hulkPx = projection(hulkCurrentLocRef.current) || [dimensions.width * 0.5, dimensions.height * 0.52];
+                setSurferTarget({ px: entryPx, infected: false });
+
+                surferTimerRef.current = setTimeout(() => {
+                    setSurferTarget({ px: [hulkPx[0], hulkPx[1]], infected: false, clashAtTarget: true });
+
+                    surferFollowupTimerRef.current = setTimeout(() => {
+                        meetingInProgressRef.current = false;
+                        surferInfectedRef.current = true;
+                        setSurferTarget({ px: getRandomStatePx(), infected: true });
+                    }, 5200);
+                }, 420);
+            } else {
+                // Act 3: Infected Surfer roaming the U.S.A. while active in Spawn Deck
+                meetingInProgressRef.current = false;
+                surferInfectedRef.current = true;
+                setSurferTarget({ px: getRandomStatePx(), infected: true });
+            }
+        } else if (worldStage === 'SURFER_DEPARTED') {
+            // Act 4: Infected Surfer launches skyward to summon Galactus
+            meetingInProgressRef.current = false;
+            surferInfectedRef.current = true;
+            const startPx = lastSurferPxRef.current || projection([-98.0, 38.0]) || [dimensions.width * 0.5, dimensions.height * 0.5];
+            setSurferTarget({ px: startPx, infected: true });
+
+            surferTimerRef.current = setTimeout(() => {
+                setSurferTarget({
+                    px: [dimensions.width * 0.5, -85],
+                    infected: true,
+                    ascending: true
+                });
+                surferFollowupTimerRef.current = setTimeout(() => {
+                    setSurferTarget(null);
+                }, 3600);
+            }, 350);
+        } else {
+            meetingInProgressRef.current = false;
+            surferInfectedRef.current = false;
+            setSurferTarget(null);
+        }
+
+        return () => {
+            if (surferTimerRef.current) clearTimeout(surferTimerRef.current);
+            if (surferFollowupTimerRef.current) clearTimeout(surferFollowupTimerRef.current);
+        };
+    }, [worldStage, surferTurnCount, revealEpoch, usData, pathGenerator, projection, dimensions.width, dimensions.height]);
 
 
     useEffect(() => {
@@ -352,6 +452,16 @@ export const USAMap: React.FC<USAMapProps> = ({
             createGlowFilter("glow-surfer", "#e2e8f0");
 
             defs.append("clipPath").attr("id", "bunker-clip").append("circle").attr("cx", 0).attr("cy", 0).attr("r", 12);
+
+            const surferGrad = defs.append('radialGradient').attr('id', 'surfer-chrome').attr('cx', '35%').attr('cy', '30%').attr('r', '70%');
+            surferGrad.append('stop').attr('offset', '0%').attr('stop-color', '#ffffff');
+            surferGrad.append('stop').attr('offset', '55%').attr('stop-color', '#cbd5e1');
+            surferGrad.append('stop').attr('offset', '100%').attr('stop-color', '#64748b');
+
+            const surferInfectedGrad = defs.append('radialGradient').attr('id', 'surfer-infected').attr('cx', '35%').attr('cy', '30%').attr('r', '70%');
+            surferInfectedGrad.append('stop').attr('offset', '0%').attr('stop-color', '#ecfccb');
+            surferInfectedGrad.append('stop').attr('offset', '48%').attr('stop-color', '#84cc16');
+            surferInfectedGrad.append('stop').attr('offset', '100%').attr('stop-color', '#3f6212');
 
             const gMain = svg.append('g').attr('class', 'g-main');
             gMapRef.current = gMain.append('g').attr('class', 'layer-map');
@@ -485,11 +595,11 @@ export const USAMap: React.FC<USAMapProps> = ({
                     group.append('path')
                         .attr('class', 'controlled-zone-fill')
                         .attr('d', pathGenerator as any)
-                        .style('fill', 'rgba(34, 211, 238, 0.78)')
-                        .style('stroke', '#a5f3fc')
+                        .style('fill', playerAlignment === 'ZOMBIE' ? 'rgba(132, 204, 22, 0.72)' : 'rgba(34, 211, 238, 0.78)')
+                        .style('stroke', playerAlignment === 'ZOMBIE' ? '#bef264' : '#a5f3fc')
                         .style('stroke-width', 2)
                         .style('stroke-dasharray', '7 6')
-                        .style('filter', 'drop-shadow(0 0 16px rgba(34,211,238,0.75))');
+                        .style('filter', playerAlignment === 'ZOMBIE' ? 'drop-shadow(0 0 16px rgba(132,204,22,0.75))' : 'drop-shadow(0 0 16px rgba(34,211,238,0.75))');
 
                     group.append('path')
                         .attr('class', 'controlled-zone-border')
@@ -745,6 +855,8 @@ export const USAMap: React.FC<USAMapProps> = ({
 
         const validMissions = missions.filter(m => {
             if (!m || !m.id || !m.location || !m.location.coordinates) return false;
+            // While Hulk is roaming the Badlands, his moving token IS the clickable marker for m_hulk_gamma
+            if (m.id === 'm_hulk_gamma' && !completedMissionIds.has('m_hulk_gamma') && worldStage !== 'GALACTUS') return false;
             const [x, y] = m.location.coordinates;
             return x !== 0 && y !== 0 && !isNaN(x) && !isNaN(y);
         });
@@ -847,7 +959,14 @@ export const USAMap: React.FC<USAMapProps> = ({
             })
             .on('click', (e, d) => {
                 e.stopPropagation();
-                if (worldStage === 'GALACTUS' && d.type !== 'BOSS' && d.type !== 'GALACTUS') return;
+                const isBossType = d.type === 'BOSS' || (d.type && d.type.startsWith('BOSS_'));
+                if (
+                    worldStage === 'GALACTUS'
+                    && (cosmicArc?.galactusPostponeRemaining || 0) === 0
+                    && !isBossType
+                    && d.type !== 'GALACTUS'
+                    && !completedMissionIds.has(d.id)
+                ) return;
                 onMissionSelect(d);
             })
             .on('mouseenter', (event, d) => {
@@ -938,7 +1057,7 @@ export const USAMap: React.FC<USAMapProps> = ({
                 grp.select('.effect-shield-pulse').style('display', 'none');
             }
 
-            const codeLabel = extractMissionCode(d.title);
+            const codeLabel = extractMissionCode(d);
             const showTag = Boolean(codeLabel) && d.id !== 'm_intro_0';
             const tagWidth = Math.max(26, codeLabel.length * 6.2 + 8);
             const tagY = isBoss || isGalactus ? 15 : 10;
@@ -979,116 +1098,674 @@ export const USAMap: React.FC<USAMapProps> = ({
                 .attr('fill', tagText)
                 .text(codeLabel);
         });
+    }, [missions, completedMissionIds, worldStage, cosmicArc?.galactusPostponeRemaining, projection]);
 
-        // ... (Resto de tokens Hulk/Surfer) ...
+    // --- EFFECT B: HULK & 4-ACT SILVER SURFER TOKENS ---
+    useEffect(() => {
+        if (!projection || !gTokensRef.current || !svgRef.current) return;
+        const gTokens = gTokensRef.current;
+        const currentZoom = d3.zoomTransform(svgRef.current).k || 1;
+
         let hulkRenderCoords = projection(hulkLocation);
-        let surferRenderCoords = surferLocation ? projection(surferLocation) : null;
+        let surferRenderCoords: [number, number] | null = surferTarget ? [...surferTarget.px] : null;
 
-        if (hulkRenderCoords && surferRenderCoords) {
+        if (hulkRenderCoords && surferRenderCoords && !surferTarget?.ascending) {
             const dist = Math.sqrt(Math.pow(hulkRenderCoords[0] - surferRenderCoords[0], 2) + Math.pow(hulkRenderCoords[1] - surferRenderCoords[1], 2));
-            if (dist < 20) {
-                hulkRenderCoords = [hulkRenderCoords[0] - 15, hulkRenderCoords[1]];
-                surferRenderCoords = [surferRenderCoords[0] + 15, surferRenderCoords[1]];
+            if (dist < 22) {
+                hulkRenderCoords = [hulkRenderCoords[0] - 16, hulkRenderCoords[1]];
+                surferRenderCoords = [surferRenderCoords[0] + 16, surferRenderCoords[1]];
             }
         }
 
-        if (tokensReleased && hulkRenderCoords) {
+        const isHulkContained = completedMissionIds.has('m_hulk_gamma');
+        if (hulkRenderCoords && worldStage !== 'GALACTUS' && !isHulkContained) {
+            const hulkMission = missions.find((m) => m.id === 'm_hulk_gamma');
             let hulkGroup = gTokens.select('.hulk-token');
             if (hulkGroup.empty()) {
-                hulkGroup = gTokens.append('g').attr('class', 'token-group hulk-token cursor-pointer').attr('transform', `translate(${hulkRenderCoords[0]}, ${hulkRenderCoords[1]}) scale(${1 / currentZoom})`);
+                hulkGroup = gTokens.append('g')
+                    .attr('class', 'token-group hulk-token cursor-pointer')
+                    .attr('transform', `translate(${hulkRenderCoords[0]}, ${hulkRenderCoords[1]}) scale(${1 / currentZoom})`);
                 hulkGroup.append('circle').attr('r', 15).attr('fill', '#65a30d').attr('stroke', '#365314').attr('stroke-width', 2).style('filter', 'url(#glow-hulk)');
                 hulkGroup.append('text').text('HULK').attr('dy', 4).attr('text-anchor', 'middle').attr('font-size', '8px').attr('font-weight', 'bold').attr('fill', 'white');
-            } else {
-                const currentTransform = hulkGroup.attr('transform');
-                const currentCoords = currentTransform.match(/translate\(([^)]+)\)/);
-                const [oldX, oldY] = currentCoords ? currentCoords[1].split(',').map(Number) : [0, 0];
-                const dist = Math.sqrt(Math.pow(hulkRenderCoords[0] - oldX, 2) + Math.pow(hulkRenderCoords[1] - oldY, 2));
+            }
 
-                if (dist > 10) {
-                    const iX = d3.interpolateNumber(oldX, hulkRenderCoords[0]);
-                    const iY = d3.interpolateNumber(oldY, hulkRenderCoords[1]);
-                    const baseScale = 1 / currentZoom;
-                    hulkGroup.transition().duration(2000).ease(d3.easeQuadInOut).attrTween("transform", function () {
-                        return function (t) {
-                            const x = iX(t);
-                            const y = iY(t);
-                            const jumpHeight = Math.sin(t * Math.PI) * 2;
-                            const currentScale = baseScale * (1 + jumpHeight);
-                            return `translate(${x},${y}) scale(${currentScale})`;
-                        };
-                    })
-                        .on("end", function () {
-                            d3.select(this).attr('transform', `translate(${hulkRenderCoords![0]}, ${hulkRenderCoords![1]}) scale(${baseScale})`);
-                            d3.select(this).append("circle").attr("r", 15).attr("fill", "none").attr("stroke", "#65a30d").attr("stroke-width", 3).attr("opacity", 1).transition().duration(600).attr("r", 60).attr("opacity", 0).remove();
-                        });
-                } else {
-                    hulkGroup.attr('transform', `translate(${hulkRenderCoords[0]}, ${hulkRenderCoords[1]}) scale(${1 / currentZoom})`);
-                }
+            hulkGroup
+                .on('click', (e) => {
+                    e.stopPropagation();
+                    if (hulkMission) onMissionSelect(hulkMission);
+                })
+                .on('mouseenter', (event) => {
+                    if (!hulkMission) return;
+                    setTooltip({
+                        x: event.clientX,
+                        y: event.clientY,
+                        mission: hulkMission,
+                        factionName: language === 'es' ? 'TIERRAS BALDÍAS (CLIC PARA INTERCEPTAR)' : 'BADLANDS (CLICK TO INTERCEPT)'
+                    });
+                })
+                .on('mousemove', (event) => setTooltip((prev) => prev ? { ...prev, x: event.clientX, y: event.clientY } : null))
+                .on('mouseleave', () => setTooltip(null));
+
+            const currentTransform = hulkGroup.attr('transform');
+            const currentCoords = currentTransform.match(/translate\(([^)]+)\)/);
+            const [oldX, oldY] = currentCoords ? currentCoords[1].split(',').map(Number) : [0, 0];
+            const dist = Math.sqrt(Math.pow(hulkRenderCoords[0] - oldX, 2) + Math.pow(hulkRenderCoords[1] - oldY, 2));
+
+            if (dist > 10) {
+                const iX = d3.interpolateNumber(oldX, hulkRenderCoords[0]);
+                const iY = d3.interpolateNumber(oldY, hulkRenderCoords[1]);
+                const baseScale = 1 / currentZoom;
+                const landX = hulkRenderCoords[0];
+                const landY = hulkRenderCoords[1];
+
+                hulkGroup.transition().duration(2000).ease(d3.easeQuadInOut).attrTween('transform', function () {
+                    return function (t) {
+                        const x = iX(t);
+                        const y = iY(t);
+                        const jumpHeight = Math.sin(t * Math.PI) * 2;
+                        const currentScale = baseScale * (1 + jumpHeight);
+                        return `translate(${x},${y}) scale(${currentScale})`;
+                    };
+                })
+                    .on('end', function () {
+                        d3.select(this).attr('transform', `translate(${landX}, ${landY}) scale(${baseScale})`);
+                        // Expanding gamma shockwave ring
+                        d3.select(this).append('circle')
+                            .attr('r', 15)
+                            .attr('fill', 'none')
+                            .attr('stroke', '#84cc16')
+                            .attr('stroke-width', 3)
+                            .attr('opacity', 1)
+                            .transition()
+                            .duration(650)
+                            .attr('r', 58)
+                            .attr('opacity', 0)
+                            .remove();
+
+                        // Persistent temporary impact crater & radial tectonic cracks fading over ~15s
+                        const existingCraters = gTokens.selectAll('.hulk-crater');
+                        if (existingCraters.size() >= 4) {
+                            existingCraters.filter((_, idx) => idx === 0).remove();
+                        }
+
+                        const crater = gTokens.insert('g', '.hulk-token')
+                            .attr('class', 'hulk-crater pointer-events-none')
+                            .attr('transform', `translate(${landX}, ${landY}) scale(${baseScale})`)
+                            .attr('opacity', 0.95);
+
+                        // Dark sunken depression core
+                        crater.append('ellipse')
+                            .attr('rx', 13)
+                            .attr('ry', 9.5)
+                            .attr('fill', 'rgba(2, 6, 12, 0.72)')
+                            .attr('stroke', 'rgba(132, 204, 22, 0.45)')
+                            .attr('stroke-width', 1.2);
+
+                        // Inner fracture ring
+                        crater.append('ellipse')
+                            .attr('rx', 19)
+                            .attr('ry', 14)
+                            .attr('fill', 'none')
+                            .attr('stroke', 'rgba(15, 23, 42, 0.8)')
+                            .attr('stroke-width', 1)
+                            .attr('stroke-dasharray', '4 3');
+
+                        // 7 jagged radial fissures with hot gamma glow that cools into dark cracks
+                        const crackCount = 7;
+                        for (let c = 0; c < crackCount; c += 1) {
+                            const angle = (c / crackCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.45;
+                            const len1 = 10 + Math.random() * 6;
+                            const len2 = 22 + Math.random() * 14;
+                            const jitterA = angle + (Math.random() - 0.5) * 0.35;
+                            const jitterB = angle + (Math.random() - 0.5) * 0.4;
+                            const x1 = Math.cos(jitterA) * len1;
+                            const y1 = Math.sin(jitterA) * len1 * 0.78;
+                            const x2 = Math.cos(jitterB) * len2;
+                            const y2 = Math.sin(jitterB) * len2 * 0.78;
+                            const crackD = `M0,0 L${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}`;
+
+                            crater.append('path')
+                                .attr('d', crackD)
+                                .attr('fill', 'none')
+                                .attr('stroke', '#020617')
+                                .attr('stroke-width', 2.4)
+                                .attr('stroke-linecap', 'round')
+                                .attr('stroke-linejoin', 'round');
+
+                            crater.append('path')
+                                .attr('d', crackD)
+                                .attr('fill', 'none')
+                                .attr('stroke', '#a3e635')
+                                .attr('stroke-width', 1.05)
+                                .attr('stroke-linecap', 'round')
+                                .attr('opacity', 0.9)
+                                .transition()
+                                .duration(2200)
+                                .attr('stroke', '#475569')
+                                .attr('opacity', 0.55);
+                        }
+
+                        // Fade out the impact crater slowly so last 2-3 landings trace Hulk's path
+                        crater.transition()
+                            .delay(11000)
+                            .duration(4500)
+                            .ease(d3.easeQuadOut)
+                            .attr('opacity', 0)
+                            .remove();
+                    });
+            } else {
+                hulkGroup.attr('transform', `translate(${hulkRenderCoords[0]}, ${hulkRenderCoords[1]}) scale(${1 / currentZoom})`);
             }
         } else {
             gTokens.selectAll('.hulk-token').remove();
         }
 
-        if (surferRenderCoords) {
+        if (surferRenderCoords && surferTarget) {
+            lastSurferPxRef.current = surferRenderCoords;
+            const isInfected = surferTarget.infected;
+            const fillGrad = isInfected ? 'url(#surfer-infected)' : 'url(#surfer-chrome)';
+            const ringColor = isInfected ? '#84cc16' : '#38bdf8';
+            const trailColor = surferTarget.ascending ? '#d946ef' : (isInfected ? '#a3e635' : '#e0f2fe');
+            const filterGlow = isInfected ? 'url(#glow-hulk)' : 'url(#glow-surfer)';
+
             let surferGroup = gTokens.select('.surfer-token');
             if (surferGroup.empty()) {
                 surferGroup = gTokens.append('g')
                     .attr('class', 'token-group surfer-token cursor-pointer')
                     .attr('transform', `translate(${surferRenderCoords[0]}, ${surferRenderCoords[1]}) scale(${1 / currentZoom})`);
 
-                surferGroup.append('circle').attr('r', 12).attr('fill', '#e2e8f0').attr('stroke', '#94a3b8').attr('stroke-width', 2).style('filter', 'url(#glow-surfer)');
-                surferGroup.append('text').text('SURFER').attr('dy', 4).attr('text-anchor', 'middle').attr('font-size', '6px').attr('font-weight', 'bold').attr('fill', '#1e293b');
+                surferGroup.append('circle')
+                    .attr('class', 'surfer-orbit animate-cosmic-spin')
+                    .attr('r', 22)
+                    .attr('fill', isInfected ? 'rgba(132,204,22,0.14)' : 'rgba(186,230,253,0.12)')
+                    .attr('stroke', ringColor)
+                    .attr('stroke-width', 1.4)
+                    .attr('stroke-dasharray', '5 4');
+                surferGroup.append('circle')
+                    .attr('class', 'surfer-core')
+                    .attr('r', 14)
+                    .attr('fill', fillGrad)
+                    .attr('stroke', isInfected ? '#ecfccb' : '#f8fafc')
+                    .attr('stroke-width', 2)
+                    .style('filter', filterGlow);
+                surferGroup.append('text')
+                    .attr('class', 'surfer-label')
+                    .text(isInfected ? 'SURFER-Z' : 'SURFER')
+                    .attr('dy', 3)
+                    .attr('text-anchor', 'middle')
+                    .attr('font-size', '5.8px')
+                    .attr('font-weight', '900')
+                    .attr('letter-spacing', '0.04em')
+                    .attr('fill', '#0f172a');
             } else {
+                surferGroup.select('.surfer-orbit')
+                    .attr('stroke', ringColor)
+                    .attr('fill', isInfected ? 'rgba(132,204,22,0.14)' : 'rgba(186,230,253,0.12)');
+                surferGroup.select('.surfer-core')
+                    .attr('fill', fillGrad)
+                    .attr('stroke', isInfected ? '#ecfccb' : '#f8fafc')
+                    .style('filter', filterGlow);
+                surferGroup.select('.surfer-label')
+                    .text(isInfected ? 'SURFER-Z' : 'SURFER');
+
                 const currentTransform = surferGroup.attr('transform');
                 const currentCoords = currentTransform.match(/translate\(([^)]+)\)/);
                 const [oldX, oldY] = currentCoords ? currentCoords[1].split(',').map(Number) : [0, 0];
-
                 const dist = Math.sqrt(Math.pow(surferRenderCoords[0] - oldX, 2) + Math.pow(surferRenderCoords[1] - oldY, 2));
 
                 if (dist > 5) {
                     const iX = d3.interpolateNumber(oldX, surferRenderCoords[0]);
                     const iY = d3.interpolateNumber(oldY, surferRenderCoords[1]);
                     const baseScale = 1 / currentZoom;
-                    const duration = dist > 200 ? 5000 : 3000;
+                    const duration = surferTarget.ascending ? 2800 : (dist > 220 ? 2600 : 1900);
 
+                    const dr = Math.max(40, dist * 1.15);
+                    const pathD = surferTarget.ascending
+                        ? `M${oldX},${oldY}L${surferRenderCoords[0]},${surferRenderCoords[1]}`
+                        : `M${oldX},${oldY}A${dr},${dr} 0 0,1 ${surferRenderCoords[0]},${surferRenderCoords[1]}`;
+
+                    const trailPath = gTokens.insert('path', '.surfer-token')
+                        .attr('class', 'surfer-trail pointer-events-none')
+                        .attr('d', pathD)
+                        .attr('fill', 'none')
+                        .attr('stroke', trailColor)
+                        .attr('stroke-width', surferTarget.ascending ? 5 : 3.2)
+                        .attr('stroke-linecap', 'round')
+                        .style('filter', surferTarget.ascending ? 'url(#glow-boss)' : filterGlow)
+                        .attr('opacity', 0.9);
+                    trailPath.transition().duration(duration + 1800).ease(d3.easeQuadOut).attr('opacity', 0).attr('stroke-width', 0.6).remove();
+
+                    const shouldClash = Boolean(surferTarget.clashAtTarget);
                     surferGroup.transition()
                         .duration(duration)
-                        .ease(d3.easeCubicInOut)
-                        .attrTween("transform", function () {
+                        .ease(surferTarget.ascending ? d3.easeCubicIn : d3.easeCubicInOut)
+                        .attrTween('transform', function () {
                             return function (t) {
                                 const x = iX(t);
                                 const y = iY(t);
                                 return `translate(${x},${y}) scale(${baseScale})`;
                             };
                         })
-                        .on("end", function () {
-                            d3.select(this).attr('transform', `translate(${surferRenderCoords![0]}, ${surferRenderCoords![1]}) scale(${baseScale})`);
+                        .on('end', function () {
+                            const sel = d3.select(this);
+                            sel.attr('transform', `translate(${surferRenderCoords![0]}, ${surferRenderCoords![1]}) scale(${baseScale})`);
+                            if (shouldClash) {
+                                // Live Act 2 mutation: dual green/silver infection shockwave + core color flip!
+                                playSurferInfectionClash();
+                                sel.select('.surfer-core').attr('fill', 'url(#surfer-infected)').attr('stroke', '#ecfccb').style('filter', 'url(#glow-hulk)');
+                                sel.select('.surfer-orbit').attr('stroke', '#84cc16').attr('fill', 'rgba(132,204,22,0.16)');
+                                sel.select('.surfer-label').text('SURFER-Z');
+                                sel.append('circle').attr('r', 14).attr('fill', 'none').attr('stroke', '#84cc16').attr('stroke-width', 4).attr('opacity', 1).transition().duration(1000).attr('r', 78).attr('opacity', 0).remove();
+                                sel.append('circle').attr('r', 12).attr('fill', 'none').attr('stroke', '#e0f2fe').attr('stroke-width', 2.5).attr('opacity', 0.95).transition().duration(750).attr('r', 52).attr('opacity', 0).remove();
+                            } else {
+                                sel.append('circle')
+                                    .attr('r', 14)
+                                    .attr('fill', 'none')
+                                    .attr('stroke', ringColor)
+                                    .attr('stroke-width', 2.4)
+                                    .attr('opacity', 0.9)
+                                    .transition()
+                                    .duration(850)
+                                    .attr('r', 56)
+                                    .attr('opacity', 0)
+                                    .remove();
+                            }
                         });
                 } else {
                     surferGroup.attr('transform', `translate(${surferRenderCoords[0]}, ${surferRenderCoords[1]}) scale(${1 / currentZoom})`);
                 }
             }
         } else {
-            gTokens.selectAll('.surfer-token').remove();
+            gTokens.selectAll('.surfer-token, .surfer-trail').remove();
+        }
+    }, [worldStage, projection, hulkLocation, surferTarget, missions, completedMissionIds, language]);
+
+    // --- EFFECT C: GALACTUS PLANETARY SIPHON VORTEX (Isolated so it NEVER resets on Hulk ticks) ---
+    useEffect(() => {
+        if (!projection || !gTokensRef.current) return;
+        const gTokens = gTokensRef.current;
+
+        if (worldStage === 'GALACTUS') {
+            const galactusOrigin = projection([-98.0, 38.0]);
+            if (galactusOrigin) {
+                let vortexGroup = gTokens.select<SVGGElement>('.galactus-vortex');
+                if (vortexGroup.empty()) {
+                    vortexGroup = gTokens.insert('g', ':first-child')
+                        .attr('class', 'galactus-vortex pointer-events-none');
+                }
+                vortexGroup.selectAll('*').remove();
+
+                const siphonSources: [number, number][] = [
+                    [-121.0, 46.5],
+                    [-118.5, 34.5],
+                    [-74.0, 41.2],
+                    [-81.5, 28.5],
+                    [-99.5, 29.8],
+                    [-93.5, 46.5]
+                ];
+
+                siphonSources.forEach((coords, idx) => {
+                    const src = projection(coords);
+                    if (!src) return;
+                    const dx = galactusOrigin[0] - src[0];
+                    const dy = galactusOrigin[1] - src[1];
+                    const dr = Math.sqrt(dx * dx + dy * dy) * 1.15;
+                    const sweep = idx % 2 === 0 ? 1 : 0;
+
+                    vortexGroup.append('path')
+                        .attr('d', `M${src[0]},${src[1]}A${dr},${dr} 0 0,${sweep} ${galactusOrigin[0]},${galactusOrigin[1]}`)
+                        .attr('fill', 'none')
+                        .attr('stroke', idx % 2 === 0 ? '#f0abfc' : '#c084fc')
+                        .attr('stroke-width', 2.6)
+                        .attr('opacity', 0.92)
+                        .attr('class', 'siphon-beam')
+                        .style('filter', 'url(#glow-boss)');
+                });
+
+                const coreGroup = vortexGroup.append('g')
+                    .attr('transform', `translate(${galactusOrigin[0]}, ${galactusOrigin[1]})`);
+
+                coreGroup.append('circle').attr('r', 36).attr('fill', 'none').attr('stroke', '#f5d0fe').attr('class', 'galactus-shockwave');
+                coreGroup.append('circle').attr('r', 36).attr('fill', 'none').attr('stroke', '#c084fc').attr('class', 'galactus-shockwave').style('animation-delay', '1.7s');
+
+                coreGroup.append('circle')
+                    .attr('r', 68)
+                    .attr('fill', 'rgba(147, 51, 234, 0.2)')
+                    .attr('stroke', '#e879f9')
+                    .attr('stroke-width', 2.2)
+                    .attr('stroke-dasharray', '14 7')
+                    .attr('class', 'animate-cosmic-spin')
+                    .style('filter', 'url(#glow-boss)');
+
+                coreGroup.append('circle')
+                    .attr('r', 46)
+                    .attr('fill', 'rgba(217, 70, 239, 0.22)')
+                    .attr('stroke', '#fae8ff')
+                    .attr('stroke-width', 1.8)
+                    .attr('stroke-dasharray', '6 5')
+                    .attr('class', 'animate-cosmic-spin-reverse');
+
+                coreGroup.append('circle')
+                    .attr('r', 24)
+                    .attr('fill', 'rgba(240, 171, 252, 0.35)')
+                    .attr('stroke', '#ffffff')
+                    .attr('stroke-width', 2)
+                    .style('filter', 'url(#glow-boss)');
+            }
+        } else {
+            gTokens.selectAll('.galactus-vortex').remove();
+        }
+    }, [worldStage, projection, revealEpoch]);
+
+    // --- EFFECT D: LIGHTWEIGHT <CANVAS> KANSAS PLASMA SIPHON & PROCEDURAL FORKED LIGHTNING ---
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas || dimensions.width === 0 || dimensions.height === 0) return;
+
+        const isStormActive = worldStage === 'GALACTUS' || worldStage === 'SURFER_DEPARTED';
+        if (!isStormActive) {
+            const ctx = canvas.getContext('2d');
+            if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+            return;
         }
 
-    }, [missions, completedMissionIds, worldStage, tokensReleased, projection, hulkLocation, surferLocation]);
+        const prefersReduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvas.width = Math.floor(dimensions.width * dpr);
+        canvas.height = Math.floor(dimensions.height * dpr);
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.scale(dpr, dpr);
+
+        const origin = (projection && projection([-98.0, 38.0])) || [dimensions.width * 0.5, dimensions.height * 0.52];
+        const isFullGalactus = worldStage === 'GALACTUS';
+        const particleCount = prefersReduced ? 0 : (isFullGalactus ? 56 : 22);
+
+        const particles = Array.from({ length: particleCount }, () => {
+            const angle = Math.random() * Math.PI * 2;
+            const radius = 90 + Math.random() * Math.max(dimensions.width, dimensions.height) * 0.55;
+            return {
+                x: origin[0] + Math.cos(angle) * radius,
+                y: origin[1] + Math.sin(angle) * radius,
+                speed: (isFullGalactus ? 1.4 : 0.75) + Math.random() * 1.6,
+                size: 1.4 + Math.random() * 2.4,
+                hue: Math.random() > 0.45 ? '#f0abfc' : '#a855f7'
+            };
+        });
+
+        let boltTimer = isFullGalactus ? 90 : 180;
+        let activeBolt: { points: [number, number][]; alpha: number } | null = null;
+        let rafId = 0;
+
+        const createBolt = (): { points: [number, number][]; alpha: number } => {
+            const startX = dimensions.width * (0.18 + Math.random() * 0.64);
+            const points: [number, number][] = [[startX, 0]];
+            let cx = startX;
+            let cy = 0;
+            const targetX = origin[0] + (Math.random() - 0.5) * 140;
+            const targetY = origin[1] * (0.65 + Math.random() * 0.35);
+            const steps = 8;
+            for (let i = 1; i <= steps; i += 1) {
+                const t = i / steps;
+                cx = startX + (targetX - startX) * t + (Math.random() - 0.5) * 56;
+                cy = targetY * t;
+                points.push([cx, cy]);
+            }
+            return { points, alpha: 0.9 };
+        };
+
+        const renderFrame = () => {
+            ctx.clearRect(0, 0, dimensions.width, dimensions.height);
+
+            // Inward plasma siphon particles pulled straight into Kansas
+            for (let i = 0; i < particles.length; i += 1) {
+                const p = particles[i];
+                const dx = origin[0] - p.x;
+                const dy = origin[1] - p.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 18) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const radius = 140 + Math.random() * Math.max(dimensions.width, dimensions.height) * 0.5;
+                    p.x = origin[0] + Math.cos(angle) * radius;
+                    p.y = origin[1] + Math.sin(angle) * radius;
+                } else {
+                    const pull = p.speed * (1 + 85 / (dist + 40));
+                    p.x += (dx / dist) * pull - (dy / dist) * 0.35;
+                    p.y += (dy / dist) * pull + (dx / dist) * 0.35;
+                }
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fillStyle = p.hue;
+                ctx.globalAlpha = Math.min(0.85, dist / 220);
+                ctx.fill();
+            }
+
+            // Procedural forked cosmic lightning
+            if (!prefersReduced) {
+                boltTimer -= 1;
+                if (boltTimer <= 0) {
+                    activeBolt = createBolt();
+                    boltTimer = isFullGalactus ? 130 + Math.floor(Math.random() * 140) : 240 + Math.floor(Math.random() * 180);
+                }
+
+                if (activeBolt && activeBolt.alpha > 0.02) {
+                    ctx.save();
+                    ctx.globalAlpha = activeBolt.alpha;
+                    ctx.strokeStyle = '#fae8ff';
+                    ctx.shadowColor = '#d946ef';
+                    ctx.shadowBlur = 16;
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    activeBolt.points.forEach(([bx, by], idx) => {
+                        if (idx === 0) ctx.moveTo(bx, by);
+                        else ctx.lineTo(bx, by);
+                    });
+                    ctx.stroke();
+                    ctx.restore();
+                    activeBolt.alpha *= 0.86;
+                }
+            }
+
+            ctx.globalAlpha = 1;
+            rafId = window.requestAnimationFrame(renderFrame);
+        };
+
+        if (!prefersReduced) {
+            rafId = window.requestAnimationFrame(renderFrame);
+        }
+
+        return () => {
+            if (rafId) window.cancelAnimationFrame(rafId);
+        };
+    }, [worldStage, dimensions.width, dimensions.height, projection]);
 
     if (loading) return <div ref={containerRef} className="flex flex-col items-center justify-center w-full h-full text-cyan-500 font-mono"><div className="animate-spin text-4xl">✇</div><div>{t.map.loading}</div></div>;
     if (error) return <div ref={containerRef} className="flex flex-col items-center justify-center w-full h-full text-red-500 font-mono border border-red-900 bg-red-900/20 p-4"><div className="text-2xl mb-2">⚠ SYSTEM FAILURE</div><div className="text-xs">{error}</div></div>;
 
     return (
-        <div ref={containerRef} className="w-full h-full relative bg-transparent overflow-hidden group">
-            {worldStage === 'GALACTUS' && (
-                <div className="absolute inset-0 z-30 pointer-events-none overflow-hidden flex items-center justify-center">
-                    <div className="absolute inset-0 bg-purple-900/30 mix-blend-overlay animate-pulse-slow"></div>
-                    <div className="w-[120%] h-[120%] absolute animate-breathing opacity-60 flex items-center justify-center" style={{ mixBlendMode: 'hard-light', maskImage: 'radial-gradient(circle, black 40%, transparent 80%)', WebkitMaskImage: 'radial-gradient(circle, black 40%, transparent 80%)' }}>
+        <div ref={containerRef} className={`w-full h-full relative bg-transparent overflow-hidden group ${isRevealShaking ? 'animate-galactus-shake' : ''}`}>
+            {/* Progressive Cosmic Sky Bruising Backdrop (Scales smoothly 16% -> 100%) */}
+            {galactusEmergence > 0 && (
+                <div
+                    className="absolute inset-0 z-[5] pointer-events-none transition-opacity duration-[2000ms]"
+                    style={{
+                        opacity: galactusEmergence,
+                        background: worldStage === 'GALACTUS'
+                            ? 'radial-gradient(circle at 50% 48%, rgba(168,85,247,0.34) 0%, rgba(88,28,135,0.52) 52%, rgba(9,3,20,0.92) 100%)'
+                            : 'radial-gradient(ellipse 85% 58% at 50% 8%, rgba(126,34,206,0.42) 0%, rgba(59,7,100,0.28) 55%, rgba(2,6,23,0) 100%)'
+                    }}
+                />
+            )}
+
+            {/* PASS A: Progressive Towering Galactus Eclipse Shadow OVER the USA Map (mix-blend-mode: multiply) */}
+            {galactusEmergence > 0 && (
+                <div
+                    className="absolute inset-0 z-[15] pointer-events-none overflow-hidden flex items-center justify-center"
+                    style={{ mixBlendMode: 'multiply' }}
+                >
+                    <div
+                        className="w-[122%] h-[122%] absolute flex items-center justify-center"
+                        style={{
+                            opacity: Math.min(0.92, 0.14 + galactusEmergence * 0.78),
+                            transform: `translate3d(0, ${Math.round((1 - galactusEmergence) * -36)}%, 0) scale(${(0.76 + galactusEmergence * 0.44).toFixed(3)})`,
+                            transition: 'transform 2.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 2s ease',
+                            maskImage: 'radial-gradient(ellipse 38% 44% at 50% 48%, black 36%, transparent 86%)',
+                            WebkitMaskImage: 'radial-gradient(ellipse 38% 44% at 50% 48%, black 36%, transparent 86%)'
+                        }}
+                    >
                         <img
                             src="https://i.pinimg.com/736x/7d/99/05/7d9905d417620745edc2c724f94e56c8.jpg"
-                            className="w-full h-full object-contain"
+                            className={`w-full h-full object-contain contrast-150 brightness-110 ${worldStage === 'GALACTUS' ? 'animate-breathing' : ''}`}
                             referrerPolicy="no-referrer"
+                            alt=""
                         />
                     </div>
+                </div>
+            )}
+
+            {/* Northern Sky Summoning Pillar during SURFER_DEPARTED */}
+            {worldStage === 'SURFER_DEPARTED' && (
+                <div className="absolute inset-x-0 top-0 h-[55%] z-[17] pointer-events-none flex justify-center overflow-hidden">
+                    <div
+                        className="w-16 h-full surfer-summon-pillar"
+                        style={{
+                            background: 'linear-gradient(to bottom, rgba(240,171,252,0.75) 0%, rgba(168,85,247,0.42) 45%, rgba(132,204,22,0.12) 80%, transparent 100%)',
+                            filter: 'blur(8px)'
+                        }}
+                    />
+                </div>
+            )}
+
+            {/* Single Lightweight <canvas> Layer for Kansas Inward Plasma Siphon & Procedural Forked Lightning */}
+            <canvas
+                ref={canvasRef}
+                className="absolute inset-0 z-20 w-full h-full pointer-events-none"
+            />
+
+            {/* Foreground Cosmic Vignette & Periodic Lightning Flash on Full GALACTUS */}
+            {worldStage === 'GALACTUS' && (
+                <div className="absolute inset-0 z-[19] pointer-events-none overflow-hidden">
+                    <div
+                        className="absolute inset-0"
+                        style={{
+                            background: 'radial-gradient(circle at 50% 50%, transparent 45%, rgba(59,7,100,0.42) 84%, rgba(15,5,30,0.78) 100%)'
+                        }}
+                    />
+                    <div className="absolute inset-0 bg-fuchsia-400/20 mix-blend-screen animate-cosmic-lightning" />
+                </div>
+            )}
+
+            {/* Cosmic Stage Tactical HUD Banner (Top-Center of Map) */}
+            {worldStage === 'ANOMALY' && (
+                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex items-center gap-2.5 bg-slate-950/90 backdrop-blur-md border border-amber-500/70 px-4 py-1.5 rounded-sm shadow-[0_0_25px_rgba(245,158,11,0.3)] font-mono">
+                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+                    <span className="text-[10px] font-black uppercase tracking-[0.18em] text-amber-200">
+                        {language === 'es' ? `ANOMALÍA ORBITAL · SOMBRA ${galactusShadowPct}%` : `ORBITAL ANOMALY · SHADOW ${galactusShadowPct}%`}
+                    </span>
+                </div>
+            )}
+
+            {worldStage === 'SURFER_HUNTING' && (
+                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex flex-wrap items-center justify-center gap-3 bg-slate-950/92 backdrop-blur-md border border-lime-400/80 px-4 py-2 rounded-sm shadow-[0_0_30px_rgba(132,204,22,0.3)] font-mono max-w-[92%]">
+                    <span className="w-2.5 h-2.5 rounded-full bg-lime-400 shadow-[0_0_10px_#a3e635] animate-pulse shrink-0" />
+                    <div className="flex flex-col leading-tight">
+                        <span className="text-[10px] font-black uppercase tracking-[0.18em] text-white">
+                            {language === 'es' ? 'HERALDO INFECTADO · AÑADE A SILVER SURFER AL MAZO' : 'INFECTED HERALD · ADD SILVER SURFER TO SPAWN DECK'}
+                        </span>
+                        <div className="flex items-center gap-2 mt-0.5 text-[9px] text-lime-300 tracking-wider">
+                            <span>{language === 'es' ? `CAZA: ${surferTurnsRemaining}/${SURFER_HUNTING_MAX_TURNS} MIS.` : `HUNT: ${surferTurnsRemaining}/${SURFER_HUNTING_MAX_TURNS} MIS.`}</span>
+                            <span className="inline-flex items-center gap-1">
+                                {[0, 1, 2].map((pip) => (
+                                    <span
+                                        key={pip}
+                                        className={`w-2 h-2 rounded-full border ${pip < surferTurnsRemaining ? 'bg-lime-400 border-lime-200' : 'bg-slate-800 border-slate-600'}`}
+                                    />
+                                ))}
+                            </span>
+                            <span className="text-purple-300">· {language === 'es' ? `SOMBRA ${galactusShadowPct}%` : `SHADOW ${galactusShadowPct}%`}</span>
+                        </div>
+                    </div>
+                    {missions.find((m) => m.id === 'm_surfer') && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const surferMission = missions.find((m) => m.id === 'm_surfer');
+                                if (surferMission) onMissionSelect(surferMission);
+                            }}
+                            className="px-2.5 py-1 bg-lime-400 hover:bg-cyan-300 text-slate-950 text-[9px] font-black uppercase tracking-widest transition-colors rounded-sm"
+                        >
+                            {language === 'es' ? 'INTERCEPTAR (MS1)' : 'INTERCEPT (MS1)'}
+                        </button>
+                    )}
+                </div>
+            )}
+
+            {worldStage === 'SURFER_DEPARTED' && (
+                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex flex-wrap items-center justify-center gap-3 bg-[#140524]/92 backdrop-blur-md border-2 border-fuchsia-400/80 px-4 py-2 rounded-sm shadow-[0_0_35px_rgba(168,85,247,0.45)] font-mono max-w-[92%]">
+                    <span className="w-2.5 h-2.5 rounded-full bg-fuchsia-400 shadow-[0_0_12px_#e879f9] animate-ping shrink-0" />
+                    <div className="flex flex-col leading-tight">
+                        <span className="text-[10px] font-black uppercase tracking-[0.18em] text-fuchsia-200">
+                            {language === 'es' ? 'HERALDO EN ÓRBITA · RETIRA A SILVER SURFER DEL MAZO' : 'HERALD IN ORBIT · REMOVE SILVER SURFER FROM DECK'}
+                        </span>
+                        <span className="text-[9px] text-purple-200 tracking-wider mt-0.5">
+                            {language === 'es'
+                                ? `ECLIPSE DE GALACTUS AL ${galactusShadowPct}% · IMPACTO EN ${galactusMissionsRemaining} MISIÓN(ES)`
+                                : `GALACTUS ECLIPSE AT ${galactusShadowPct}% · ARRIVAL IN ${galactusMissionsRemaining} MISSION(S)`}
+                        </span>
+                    </div>
+                </div>
+            )}
+
+            {worldStage === 'GALACTUS' && (
+                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex flex-wrap items-center justify-center gap-3 bg-[#120420]/92 backdrop-blur-md border-2 border-fuchsia-500/80 px-5 py-2.5 rounded-sm shadow-[0_0_45px_rgba(217,70,239,0.55)] font-mono max-w-[92%]">
+                    <span className="w-3 h-3 rounded-full bg-fuchsia-400 shadow-[0_0_12px_#e879f9] animate-ping shrink-0" />
+                    <div className="flex flex-col leading-tight">
+                        <span className="text-[11px] font-black uppercase tracking-[0.22em] text-fuchsia-200">
+                            {language === 'es' ? 'ALERTA OMEGA: GALACTUS EN LA TIERRA (100%)' : 'OMEGA ALERT: GALACTUS HAS ARRIVED (100%)'}
+                        </span>
+                        <span className="text-[9px] text-purple-300 tracking-widest">
+                            {(cosmicArc?.galactusPostponeRemaining || 0) > 0
+                                ? (language === 'es' ? 'CONTINGENCIA ACTIVA: 1 MISIÓN DESBLOQUEADA ANTES DEL JUICIO FINAL' : 'CONTINGENCY ACTIVE: 1 MISSION UNLOCKED BEFORE JUDGMENT DAY')
+                                : (language === 'es' ? 'SIFÓN PLANETARIO ACTIVO EN KANSAS · RADIACIÓN +500%' : 'PLANETARY SIPHON ACTIVE IN KANSAS · RADIATION +500%')}
+                        </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        {missions.find((m) => m.id === 'boss-galactus') && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const galactusMission = missions.find((m) => m.id === 'boss-galactus');
+                                    if (galactusMission) onMissionSelect(galactusMission);
+                                }}
+                                className="px-3.5 py-1.5 bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:brightness-110 border border-fuchsia-300 text-white text-[10px] font-black uppercase tracking-widest transition-all shadow-[0_0_18px_rgba(217,70,239,0.6)] rounded-sm"
+                            >
+                                ⚔ {language === 'es' ? 'ENFRENTAR A GALACTUS' : 'CONFRONT GALACTUS'}
+                            </button>
+                        )}
+                        {onPostponeGalactus && cosmicArc && !cosmicArc.galactusPostponedUsed && (
+                            <button
+                                type="button"
+                                onClick={onPostponeGalactus}
+                                className="px-2.5 py-1.5 border border-amber-400/70 bg-amber-950/60 hover:bg-amber-900/70 text-amber-200 text-[9px] font-black uppercase tracking-wider transition-colors rounded-sm"
+                                title={language === 'es' ? 'Desbloquea 1 última misión de campaña antes de combatir a Galactus (1 solo uso)' : 'Unlock 1 final campaign mission before fighting Galactus (one-time use)'}
+                            >
+                                {language === 'es' ? 'POSPONER 1 MISIÓN' : 'POSTPONE 1 MISSION'}
+                            </button>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {worldStage === 'GALACTUS_DEFEATED' && (cosmicArc?.galactusVictoryBuffMissions || 0) > 0 && (
+                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex items-center gap-2.5 bg-emerald-950/88 backdrop-blur-md border border-emerald-400/70 px-4 py-1.5 rounded-sm shadow-[0_0_25px_rgba(16,185,129,0.3)] font-mono">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-200">
+                        {language === 'es'
+                            ? `GALACTUS REPELIDO · +1 PODER INICIAL (${cosmicArc?.galactusVictoryBuffMissions}/3 MISIONES)`
+                            : `GALACTUS REPELLED · +1 STARTING POWER (${cosmicArc?.galactusVictoryBuffMissions}/3 MISSIONS)`}
+                    </span>
                 </div>
             )}
 

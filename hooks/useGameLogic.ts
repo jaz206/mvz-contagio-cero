@@ -13,9 +13,18 @@ import { getDefaultZoneControlConfig, getZoneControlConfig, saveZoneControlConfi
 import { logout } from '../services/authService';
 import { getLoginAccessConfig } from '../services/accessControlService';
 import { ensureAdminStaffAccount, getStaffAccount, getStaffAccountByEmail, updateStaffUid } from '../services/staffService';
-import { Mission, Hero, WorldStage, GlobalEvent, HeroTemplate, StaffAccount, StaffPermissions, IntroConfig, StoryConfig, ZoneControlConfig, MissionCompletionReward, LoginAccessMode } from '../types';
+import { Mission, Hero, WorldStage, GlobalEvent, HeroTemplate, StaffAccount, StaffPermissions, IntroConfig, StoryConfig, ZoneControlConfig, MissionCompletionReward, LoginAccessMode, CosmicArcState } from '../types';
 import { GAME_EXPANSIONS } from '../data/gameContent';
 import { getInitialMissions } from '../data/initialMissions';
+import {
+    advanceCosmicArcOnMissionComplete,
+    advanceCosmicPreviewStep,
+    createCosmicEventPlan,
+    createDefaultCosmicArc,
+    normalizeCosmicArc,
+    postponeGalactusOnce
+} from '../utils/cosmicStateMachine';
+import { dispatchArgusAlert, dispatchArgusConfirm, dispatchArgusToast } from '../context/ArgusNotificationContext';
 
 const FACTION_STATES = {
     magneto: new Set(['Washington', 'Oregon', 'California', 'Nevada', 'Idaho', 'Montana', 'Wyoming', 'Utah', 'Arizona', 'Colorado', 'Alaska', 'Hawaii']),
@@ -66,6 +75,7 @@ type CampaignCache = {
     totalVialsFound: number;
     permanentlyZombifiedAliases: string[];
     prisonerIds: string[];
+    cosmicArc?: CosmicArcState | null;
 };
 type GalactusEventPlan = {
     anomalyAt: number;
@@ -76,6 +86,7 @@ type StoredCampaignProgress = CampaignCache | {
     heroes: Hero[];
     completedMissionIds: string[];
     prisonerIds?: string[];
+    cosmicArc?: CosmicArcState | null;
     resources?: {
         omegaCylinders?: number;
         totalVialsFound?: number;
@@ -140,7 +151,8 @@ const readCampaignCache = (uid?: string | null, alignment?: 'ALIVE' | 'ZOMBIE' |
             permanentlyZombifiedAliases: Array.isArray(parsed?.permanentlyZombifiedAliases)
                 ? parsed.permanentlyZombifiedAliases.filter((a: unknown): a is string => typeof a === 'string')
                 : [],
-            prisonerIds: Array.isArray(parsed?.prisonerIds) ? parsed.prisonerIds.filter((id: unknown): id is string => typeof id === 'string') : []
+            prisonerIds: Array.isArray(parsed?.prisonerIds) ? parsed.prisonerIds.filter((id: unknown): id is string => typeof id === 'string') : [],
+            cosmicArc: parsed?.cosmicArc ? normalizeCosmicArc(parsed.cosmicArc, parsed?.completedMissionIds) : null
         };
     } catch {
         return null;
@@ -154,7 +166,8 @@ const writeCampaignCache = (
     uid?: string | null,
     alignment?: 'ALIVE' | 'ZOMBIE' | null,
     totalVialsFound?: number,
-    permanentlyZombifiedAliases?: string[]
+    permanentlyZombifiedAliases?: string[],
+    cosmicArc?: CosmicArcState | null
 ) => {
     const safeTotalFound = Math.max(omegaCylinders, Math.min(MAX_OMEGA_CYLINDERS, totalVialsFound ?? omegaCylinders));
     localStorage.setItem(getCampaignCacheKey(uid, alignment), JSON.stringify({
@@ -163,7 +176,8 @@ const writeCampaignCache = (
         omegaCylinders,
         totalVialsFound: safeTotalFound,
         permanentlyZombifiedAliases: Array.isArray(permanentlyZombifiedAliases) ? permanentlyZombifiedAliases : [],
-        prisonerIds: heroes.filter((hero) => hero.status === 'CAPTURED').map((hero) => hero.id)
+        prisonerIds: heroes.filter((hero) => hero.status === 'CAPTURED').map((hero) => hero.id),
+        ...(cosmicArc ? { cosmicArc } : {})
     }));
 };
 
@@ -272,14 +286,34 @@ export const useGameLogic = () => {
     const [totalVialsFound, setTotalVialsFound] = useState<number>(0);
     const [permanentlyZombifiedAliases, setPermanentlyZombifiedAliases] = useState<string[]>([]);
 
-    const [worldStage, setWorldStage] = useState<WorldStage>('NORMAL');
+    const [cosmicArc, setCosmicArc] = useState<CosmicArcState>(() => createDefaultCosmicArc());
+    const worldStage: WorldStage = cosmicArc.stage;
+    const surferTurnCount: number = cosmicArc.surferHuntingTurns;
+    const [revealEpoch, setRevealEpoch] = useState(0);
     const [activeGlobalEvent, setActiveGlobalEvent] = useState<GlobalEvent | null>(null);
-    const [isGuest, setIsGuest] = useState(false);
+    const [isGuest, setIsGuest] = useState<boolean>(() => {
+        try {
+            return sessionStorage.getItem('shield_guest_session') === '1';
+        } catch {
+            return false;
+        }
+    });
     const [isSaving, setIsSaving] = useState(false);
+    const [saveStatus, setSaveStatus] = useState<'IDLE' | 'SAVING' | 'SAVED' | 'ERROR'>('IDLE');
 
     const [tickerMessage, setTickerMessage] = useState<string | null>(null);
-    const [surferTurnCount, setSurferTurnCount] = useState(0);
     const [startStoryAtChoice, setStartStoryAtChoice] = useState(false);
+
+    const setWorldStage = useCallback((nextStage: WorldStage) => {
+        setCosmicArc((prev) => ({ ...prev, stage: nextStage }));
+    }, []);
+
+    const setSurferTurnCount = useCallback((updater: number | ((prev: number) => number)) => {
+        setCosmicArc((prev) => ({
+            ...prev,
+            surferHuntingTurns: typeof updater === 'function' ? updater(prev.surferHuntingTurns) : updater
+        }));
+    }, []);
     const isDataLoadedRef = useRef(false);
     const authLoadTokenRef = useRef(0);
     const currentPathRef = useRef(location.pathname);
@@ -540,6 +574,11 @@ export const useGameLogic = () => {
             const campaignOmega = hasLoadedCampaign ? getStoredOmegaCylinders(loadedCampaign || { heroes: [], completedMissionIds: [] }) : 0;
             const campaignTotalVials = hasLoadedCampaign ? getStoredTotalVialsFound(loadedCampaign || { heroes: [], completedMissionIds: [] }) : 0;
             const campaignPermZombies = hasLoadedCampaign ? getStoredPermanentZombies(loadedCampaign || { heroes: [], completedMissionIds: [] }) : [];
+            const campaignCosmicArc = normalizeCosmicArc(
+                loadedCampaign?.cosmicArc,
+                campaignCompletedMissions,
+                readGalactusEventPlan(currentUser.uid)
+            );
             const applyCampaignState = (options: {
                 staff?: StaffAccount | null;
                 editorMode: boolean;
@@ -559,7 +598,7 @@ export const useGameLogic = () => {
                 setOmegaCylinders(campaignOmega);
                 setTotalVialsFound(campaignTotalVials);
                 setPermanentlyZombifiedAliases(campaignPermZombies);
-                setWorldStage('NORMAL');
+                setCosmicArc(campaignCosmicArc);
                 isDataLoadedRef.current = true;
             };
 
@@ -722,9 +761,9 @@ export const useGameLogic = () => {
             setOmegaCylinders(campaignOmega);
             setTotalVialsFound(campaignTotalVials);
             setPermanentlyZombifiedAliases(campaignPermZombies);
-            setWorldStage('NORMAL');
+            setCosmicArc(campaignCosmicArc);
             if (hasLoadedCampaign) {
-                writeCampaignCache(campaignHeroes, campaignCompletedMissions, campaignOmega, currentUser.uid, preferredAlignment, campaignTotalVials, campaignPermZombies);
+                writeCampaignCache(campaignHeroes, campaignCompletedMissions, campaignOmega, currentUser.uid, preferredAlignment, campaignTotalVials, campaignPermZombies, campaignCosmicArc);
             }
             if (!hasSavedCampaignProgress) {
                 setShowStory(true);
@@ -769,15 +808,18 @@ export const useGameLogic = () => {
         currentMissions: Set<string>,
         currentCylinders: number,
         currentTotalVials?: number,
-        currentPermZombies?: string[]
+        currentPermZombies?: string[],
+        currentCosmicArc?: CosmicArcState
     ) => {
         if (!playerAlignment || !isDataLoadedRef.current) return;
 
         const nextTotalVials = Math.max(currentCylinders, Math.min(MAX_OMEGA_CYLINDERS, currentTotalVials ?? totalVialsFound));
         const nextPermZombies = currentPermZombies ?? permanentlyZombifiedAliases;
+        const nextCosmicArc = currentCosmicArc ?? cosmicArc;
 
         setIsSaving(true);
-        writeCampaignCache(currentHeroes, currentMissions, currentCylinders, user?.uid, playerAlignment || 'ALIVE', nextTotalVials, nextPermZombies);
+        setSaveStatus('SAVING');
+        writeCampaignCache(currentHeroes, currentMissions, currentCylinders, user?.uid, playerAlignment || 'ALIVE', nextTotalVials, nextPermZombies, nextCosmicArc);
         try {
             if (user) {
                 await saveUserProfile(
@@ -790,15 +832,25 @@ export const useGameLogic = () => {
                         totalVialsFound: nextTotalVials,
                         permanentlyZombifiedAliases: nextPermZombies
                     },
-                    { alignment: playerAlignment, flowStep: getSavedFlowStep(user.uid) }
+                    { alignment: playerAlignment, flowStep: getSavedFlowStep(user.uid) },
+                    nextCosmicArc
                 );
             }
+            setSaveStatus('SAVED');
         } catch (error) {
             console.error('Auto-save failed', error);
+            setSaveStatus('ERROR');
+            dispatchArgusToast({
+                type: 'error',
+                title: lang === 'es' ? 'ERROR DE SINCRONIZACIÓN' : 'SYNC ERROR',
+                message: lang === 'es'
+                    ? 'No se pudo guardar en la nube. Tu avance sigue protegido en caché local.'
+                    : 'Cloud save failed. Your progress remains cached locally.'
+            });
         } finally {
             setTimeout(() => setIsSaving(false), 1000);
         }
-    }, [user, playerAlignment, totalVialsFound, permanentlyZombifiedAliases]);
+    }, [user, playerAlignment, totalVialsFound, permanentlyZombifiedAliases, cosmicArc]);
 
     const persistHeroes = useCallback(async (nextHeroes: Hero[]) => {
         setHeroes(nextHeroes);
@@ -824,17 +876,18 @@ export const useGameLogic = () => {
         setOmegaCylinders(cached.omegaCylinders);
         setTotalVialsFound(cached.totalVialsFound);
         setPermanentlyZombifiedAliases(cached.permanentlyZombifiedAliases);
+        setCosmicArc(normalizeCosmicArc(cached.cosmicArc, cached.completedMissionIds, readGalactusEventPlan(undefined)));
         isDataLoadedRef.current = true;
     }, [user, playerAlignment]);
 
     useEffect(() => {
         if (heroes.length === 0) return;
         const timeout = setTimeout(() => {
-            saveData(heroes, completedMissionIds, omegaCylinders, totalVialsFound, permanentlyZombifiedAliases);
+            saveData(heroes, completedMissionIds, omegaCylinders, totalVialsFound, permanentlyZombifiedAliases, cosmicArc);
         }, 2000);
 
         return () => clearTimeout(timeout);
-    }, [heroes, completedMissionIds, omegaCylinders, totalVialsFound, permanentlyZombifiedAliases, saveData]);
+    }, [heroes, completedMissionIds, omegaCylinders, totalVialsFound, permanentlyZombifiedAliases, cosmicArc, saveData]);
 
     useEffect(() => {
         if (!playerAlignment || showStory || isEditorMode) return;
@@ -863,6 +916,11 @@ export const useGameLogic = () => {
     };
 
     const handleGuestLogin = () => {
+        try {
+            sessionStorage.setItem('shield_guest_session', '1');
+        } catch {
+            // Ignore storage errors
+        }
         setIsGuest(true);
         setIsStartingCampaign(false);
         clearFlowStep();
@@ -926,6 +984,11 @@ export const useGameLogic = () => {
         if (auth) {
             await logout();
         }
+        try {
+            sessionStorage.removeItem('shield_guest_session');
+        } catch {
+            // Ignore storage errors
+        }
         setIsGuest(false);
         setIsEditorMode(false);
         setIsFullAdmin(false);
@@ -953,6 +1016,18 @@ export const useGameLogic = () => {
         if (core) {
             setHeroes(newAlignment === 'ZOMBIE' ? core.zombieHeroes : core.heroes);
         }
+        setActiveGlobalEvent(null);
+        const cachedNext = readCampaignCache(user?.uid, newAlignment);
+        if (cachedNext) {
+            setHeroes(cachedNext.heroes.length > 0 ? cachedNext.heroes : (core ? (newAlignment === 'ZOMBIE' ? core.zombieHeroes : core.heroes) : []));
+            setCompletedMissionIds(new Set(cachedNext.completedMissionIds));
+            setOmegaCylinders(cachedNext.omegaCylinders);
+            setTotalVialsFound(cachedNext.totalVialsFound);
+            setPermanentlyZombifiedAliases(cachedNext.permanentlyZombifiedAliases);
+            setCosmicArc(normalizeCosmicArc(cachedNext.cosmicArc, cachedNext.completedMissionIds, readGalactusEventPlan(user?.uid)));
+        } else {
+            setCosmicArc(createDefaultCosmicArc(readGalactusEventPlan(user?.uid)));
+        }
         navigate('/map');
 
         if (user) {
@@ -961,6 +1036,7 @@ export const useGameLogic = () => {
                 setHeroes(profile.heroes);
                 setCompletedMissionIds(new Set(profile.completedMissionIds));
                 setOmegaCylinders(Math.max(0, Math.min(MAX_OMEGA_CYLINDERS, profile.resources.omegaCylinders)));
+                setCosmicArc(normalizeCosmicArc(profile.cosmicArc, profile.completedMissionIds, readGalactusEventPlan(user.uid)));
             });
         }
     };
@@ -1065,7 +1141,7 @@ export const useGameLogic = () => {
 
             if (isGalactusType) {
                 if (mission.triggerStage === 'SURFER') {
-                    return worldStage === 'SURFER' || worldStage === 'GALACTUS';
+                    return worldStage === 'SURFER_HUNTING';
                 }
                 if (mission.triggerStage === 'GALACTUS') {
                     return worldStage === 'GALACTUS';
@@ -1073,45 +1149,64 @@ export const useGameLogic = () => {
                 return false;
             }
 
-            if (worldStage === 'GALACTUS') {
+            if (worldStage === 'GALACTUS' && cosmicArc.galactusPostponeRemaining === 0) {
                 return isCompleted || !!isBossType;
             }
 
             return isCompleted || prereqMet;
         }));
-    }, [allMissions, completedMissionIds, isEditorMode, worldStage, playerAlignment, ownedExpansions, introMission]);
+    }, [allMissions, completedMissionIds, isEditorMode, worldStage, cosmicArc.galactusPostponeRemaining, playerAlignment, ownedExpansions, introMission]);
 
-    const checkGlobalEvents = (missionSet: Set<string>) => {
-        if (missionSet.has('boss-galactus')) return;
+    const checkGlobalEvents = (
+        missionSet: Set<string>,
+        completedMissionId = '',
+        reward?: MissionCompletionReward
+    ): CosmicArcState => {
+        const missionObj = allMissions.find((m) => m.id === completedMissionId);
+        const isGalactusMission = missionObj?.type === 'GALACTUS' || completedMissionId === 'm_surfer' || completedMissionId === 'boss-galactus';
+        const galactusMissionIds = new Set(allMissions.filter((m) => m.type === 'GALACTUS').map((m) => m.id));
+        galactusMissionIds.add('m_surfer');
+        galactusMissionIds.add('boss-galactus');
 
-        if (!ownedExpansions.has('galactus')) {
-            if (worldStage !== 'NORMAL' || activeGlobalEvent) {
-                setWorldStage('NORMAL');
-                setActiveGlobalEvent(null);
-            }
-            return;
+        const regularCompletedCount = Array.from(missionSet).filter((id) => !galactusMissionIds.has(id)).length;
+        const bossKingpin = allMissions.find((m) => m.type === 'BOSS_KINGPIN')?.id || 'm_mhk2';
+        const bossMagneto = allMissions.find((m) => m.type === 'BOSS_MAGNETO')?.id || 'm_mhmm2';
+        const bossDoom = allMissions.find((m) => m.type === 'BOSS_DOOM')?.id || 'm_mhd4';
+        const allTriadDefeated = missionSet.has(bossKingpin) && missionSet.has(bossMagneto) && missionSet.has(bossDoom);
+
+        const baseArc: CosmicArcState = cosmicArc.plan
+            ? cosmicArc
+            : { ...cosmicArc, plan: readGalactusEventPlan(user?.uid) || createCosmicEventPlan() };
+
+        if (baseArc.plan && !readGalactusEventPlan(user?.uid)) {
+            writeGalactusEventPlan(baseArc.plan, user?.uid);
         }
 
-        const count = missionSet.size;
-        const plan = readGalactusEventPlan(user?.uid) || createGalactusEventPlan();
-        if (!readGalactusEventPlan(user?.uid)) {
-            writeGalactusEventPlan(plan, user?.uid);
+        const transition = advanceCosmicArcOnMissionComplete({
+            currentArc: baseArc,
+            completedMissionId,
+            isGalactusMission,
+            regularCompletedCount,
+            hasGalactusExpansion: ownedExpansions.has('galactus'),
+            allTriadDefeated,
+            surferRepelled: reward?.surferRepelled,
+            surferCaptured: reward?.surferCaptured
+        });
+
+        setCosmicArc(transition.nextArc);
+
+        if (transition.triggeredModalStage) {
+            setActiveGlobalEvent({ stage: transition.triggeredModalStage, title: '', description: '' });
+        } else if (transition.nextArc.stage === 'NORMAL' && activeGlobalEvent) {
+            setActiveGlobalEvent(null);
         }
 
-        if (count >= plan.galactusAt && worldStage !== 'GALACTUS') {
-            setActiveGlobalEvent({ stage: 'GALACTUS', title: '', description: '' });
-            setWorldStage('GALACTUS');
-            handleTickerUpdate('ALERTA OMEGA. GALACTUS HA LLEGADO.');
-        } else if (count >= plan.surferAt && count < plan.galactusAt && worldStage !== 'SURFER' && worldStage !== 'GALACTUS') {
-            setActiveGlobalEvent({ stage: 'SURFER', title: '', description: '' });
-            setWorldStage('SURFER');
-            setSurferTurnCount(0);
-            handleTickerUpdate('OBJETO PLATEADO ENTRANDO EN LA ATMOSFERA.');
-        } else if (count >= plan.anomalyAt && count < plan.surferAt && worldStage === 'NORMAL') {
-            setActiveGlobalEvent({ stage: 'ANOMALY', title: '', description: '' });
-            setWorldStage('ANOMALY');
-            handleTickerUpdate('LECTURAS DE ENERGIA ANOMALAS EN EL ESPACIO PROFUNDO.');
+        const nextTicker = lang === 'es' ? transition.tickerMessageEs : transition.tickerMessageEn;
+        if (nextTicker) {
+            handleTickerUpdate(nextTicker);
         }
+
+        return transition.nextArc;
     };
 
     const handleMissionComplete = async (id: string, reward?: MissionCompletionReward) => {
@@ -1123,20 +1218,28 @@ export const useGameLogic = () => {
             setSelectedMission(null);
         }
 
-        if (worldStage === 'SURFER') {
-            setSurferTurnCount((prev) => prev + 1);
-        }
-
         const canClaimVial = totalVialsFound < MAX_OMEGA_CYLINDERS;
         const foundCureVial = reward?.foundCureVial === true && canClaimVial;
-        const nextCylinders = foundCureVial
-            ? Math.min(MAX_OMEGA_CYLINDERS, omegaCylinders + 1)
-            : omegaCylinders;
+        const vialGrantAmount = foundCureVial
+            ? Math.min(MAX_OMEGA_CYLINDERS - totalVialsFound, id === 'm_mhd2' ? 2 : 1)
+            : 0;
+        const hulkVialCost = id === 'm_hulk_gamma' ? 3 : 0;
+        const nextCylinders = Math.max(
+            0,
+            Math.min(MAX_OMEGA_CYLINDERS, omegaCylinders + vialGrantAmount - hulkVialCost)
+        );
         const nextTotalVials = foundCureVial
-            ? Math.min(MAX_OMEGA_CYLINDERS, totalVialsFound + 1)
+            ? Math.min(MAX_OMEGA_CYLINDERS, totalVialsFound + vialGrantAmount)
             : totalVialsFound;
 
-        if (foundCureVial) {
+        if (hulkVialCost > 0) {
+            setOmegaCylinders(nextCylinders);
+            handleTickerUpdate(
+                lang === 'es'
+                    ? 'PACIENTE CERO CONTENIDO: TIERRAS BALDÍAS LIBERADAS (-3 VIALES OMEGA). AÑADE A HULK Y A LOS HÉROES RESCATADOS EN EL BÚNKER.'
+                    : 'PATIENT ZERO CONTAINED: BADLANDS LIBERATED (-3 OMEGA VIALS). ADD HULK AND RESCUED HEROES IN THE BUNKER.'
+            );
+        } else if (foundCureVial) {
             setOmegaCylinders(nextCylinders);
             setTotalVialsFound(nextTotalVials);
             handleTickerUpdate(
@@ -1152,22 +1255,27 @@ export const useGameLogic = () => {
             );
         }
 
-        if (user && playerAlignment) {
-            await saveData(heroes, nextSet, nextCylinders, nextTotalVials, permanentlyZombifiedAliases);
+        const nextCosmicArc = checkGlobalEvents(nextSet, id, reward);
+        if (id === 'boss-galactus') {
+            clearGalactusEventPlan(user?.uid);
         }
 
-        if (id === 'boss-galactus') {
-            setWorldStage('NORMAL');
-            setActiveGlobalEvent(null);
-            clearGalactusEventPlan(user?.uid);
-            handleTickerUpdate('AMENAZA OMEGA NEUTRALIZADA.');
-        } else {
-            checkGlobalEvents(nextSet);
+        if (playerAlignment) {
+            await saveData(heroes, nextSet, nextCylinders, nextTotalVials, permanentlyZombifiedAliases, nextCosmicArc);
         }
     };
 
     const handleMissionSelect = (mission: Mission) => {
-        if (worldStage === 'GALACTUS' && mission.type !== 'BOSS' && mission.type !== 'GALACTUS') return;
+        const isBossType = mission.type === 'BOSS' || (mission.type && mission.type.startsWith('BOSS_'));
+        if (
+            worldStage === 'GALACTUS'
+            && cosmicArc.galactusPostponeRemaining === 0
+            && !isBossType
+            && mission.type !== 'GALACTUS'
+            && !completedMissionIds.has(mission.id)
+        ) {
+            return;
+        }
         setSelectedMission(mission);
     };
 
@@ -1179,24 +1287,53 @@ export const useGameLogic = () => {
 
     const handleDeleteMission = async (id: string) => {
         if (!staffPermissions.missions.delete) {
-            alert('Tu cuenta no puede borrar misiones.');
+            await dispatchArgusAlert({
+                variant: 'CRIMSON',
+                code: 'ACCESO DENEGADO',
+                title: lang === 'es' ? 'Permiso insuficiente' : 'Insufficient permission',
+                message: lang === 'es' ? 'Tu cuenta no tiene permisos para borrar misiones.' : 'Your account cannot delete missions.'
+            });
             return;
         }
 
         if (id === 'm_intro_0' && !isFullAdmin) {
-            alert('La MH0 solo la puede borrar el admin.');
+            await dispatchArgusAlert({
+                variant: 'AMBER',
+                code: 'MISIÓN PROTEGIDA',
+                title: 'MH0: Cadenas Rotas',
+                message: lang === 'es' ? 'La misión prólogo MH0 solo puede borrarla el administrador principal.' : 'Only the main admin can delete prologue mission MH0.'
+            });
             return;
         }
 
-        if (!window.confirm('Eliminar mision?')) return;
+        const confirmed = await dispatchArgusConfirm({
+            variant: 'CRIMSON',
+            code: 'BORRADO DE MISIÓN',
+            title: lang === 'es' ? '¿Eliminar misión del repositorio?' : 'Delete mission from repository?',
+            message: lang === 'es'
+                ? 'Esta acción eliminará la misión permanentemente de la base de datos.'
+                : 'This will permanently delete the mission from the database.',
+            confirmText: lang === 'es' ? 'ELIMINAR' : 'DELETE'
+        });
+        if (!confirmed) return;
 
         try {
             await deleteMissionInDB(id);
             const loaded = await getCustomMissions();
             setCustomMissions(loaded);
             setSelectedMission(null);
-        } catch (error) {
-            alert('Error al eliminar.');
+            dispatchArgusToast({
+                type: 'success',
+                title: lang === 'es' ? 'MISIÓN ELIMINADA' : 'MISSION DELETED',
+                message: lang === 'es' ? 'Repositorio actualizado correctamente.' : 'Repository updated successfully.'
+            });
+        } catch {
+            await dispatchArgusAlert({
+                variant: 'CRIMSON',
+                code: 'ERROR FIRESTORE',
+                title: lang === 'es' ? 'Error al eliminar' : 'Delete failed',
+                message: lang === 'es' ? 'No se pudo borrar la misión en Firestore.' : 'Could not delete mission in Firestore.'
+            });
         }
     };
 
@@ -1211,12 +1348,11 @@ export const useGameLogic = () => {
 
     const handleResetProgress = () => {
         setCompletedMissionIds(new Set());
-        setWorldStage('NORMAL');
+        setCosmicArc(createDefaultCosmicArc());
         setActiveGlobalEvent(null);
         setOmegaCylinders(0);
         setTotalVialsFound(0);
         setPermanentlyZombifiedAliases([]);
-        setSurferTurnCount(0);
         clearGalactusEventPlan(user?.uid);
     };
 
@@ -1256,12 +1392,11 @@ export const useGameLogic = () => {
         }
 
         setCompletedMissionIds(new Set());
-        setWorldStage('NORMAL');
+        setCosmicArc(createDefaultCosmicArc());
         setActiveGlobalEvent(null);
         setOmegaCylinders(0);
         setTotalVialsFound(0);
         setPermanentlyZombifiedAliases([]);
-        setSurferTurnCount(0);
         setHeroes([]);
         setSelectedMission(null);
         setPlayerAlignment(null);
@@ -1277,7 +1412,89 @@ export const useGameLogic = () => {
         }
     };
 
-    const handleEventAcknowledge = () => setActiveGlobalEvent(null);
+    const handleEventAcknowledge = () => {
+        setActiveGlobalEvent(null);
+        setRevealEpoch((prev) => prev + 1);
+    };
+
+    /**
+     * Activates the one-time "Posponer 1 misión" safety valve during GALACTUS so players can finish
+     * one urgent campaign mission before facing El Juicio Final.
+     */
+    const handlePostponeGalactus = () => {
+        const nextArc = postponeGalactusOnce(cosmicArc);
+        if (nextArc === cosmicArc) return;
+        setCosmicArc(nextArc);
+        handleTickerUpdate(
+            lang === 'es'
+                ? 'PROTOCOLO DE CONTINGENCIA: GALACTUS POSPUESTO 1 MISIÓN. EL ECLIPSE SIGUE ACTIVO.'
+                : 'CONTINGENCY PROTOCOL: GALACTUS POSTPONED BY 1 MISSION. ECLIPSE REMAINS ACTIVE.'
+        );
+        void saveData(heroes, completedMissionIds, omegaCylinders, totalVialsFound, permanentlyZombifiedAliases, nextArc);
+    };
+
+    /**
+     * Triggers any cosmic world stage on demand for testing/previewing Anomaly, Silver Surfer (Hunting & Departed),
+     * Galactus Eclipse, and Galactus Defeated effects.
+     */
+    const handlePreviewCosmicStage = (stage: WorldStage) => {
+        if (stage === 'NORMAL') {
+            setCosmicArc(createDefaultCosmicArc(cosmicArc.plan));
+            setActiveGlobalEvent(null);
+            setRevealEpoch((prev) => prev + 1);
+            handleTickerUpdate(lang === 'es' ? 'SISTEMA ARGUS: ESTADO ORBITAL NORMALIZADO.' : 'ARGUS SYSTEM: ORBITAL STATUS NORMALIZED.');
+            return;
+        }
+
+        if (!ownedExpansions.has('galactus')) {
+            const nextExpansions = new Set(ownedExpansions);
+            nextExpansions.add('galactus');
+            setOwnedExpansions(nextExpansions);
+        }
+
+        const base = createDefaultCosmicArc(cosmicArc.plan || createCosmicEventPlan());
+        const nextArc: CosmicArcState = {
+            ...base,
+            stage,
+            surferHuntingTurns: stage === 'SURFER_HUNTING' ? 0 : 3,
+            surferDepartedTurns: stage === 'SURFER_DEPARTED' ? 0 : 2,
+            surferOutcome: stage === 'SURFER_DEPARTED' || stage === 'GALACTUS' ? 'ESCAPED' : 'NONE',
+            galactusVictoryBuffMissions: stage === 'GALACTUS_DEFEATED' ? 3 : 0
+        };
+        setCosmicArc(nextArc);
+
+        if (stage === 'SURFER_HUNTING') {
+            handleTickerUpdate(lang === 'es' ? 'OBJETO PLATEADO EN LA ATMÓSFERA — AÑADE A SILVER SURFER AL MAZO.' : 'SILVER OBJECT IN ATMOSPHERE — ADD SILVER SURFER TO SPAWN DECK.');
+        } else if (stage === 'SURFER_DEPARTED') {
+            handleTickerUpdate(lang === 'es' ? 'SILVER SURFER HA ABANDONADO LA TIERRA — RETIRA SU CARTA DEL MAZO.' : 'SILVER SURFER DEPARTED EARTH — REMOVE HIS CARD FROM SPAWN DECK.');
+        } else if (stage === 'GALACTUS') {
+            handleTickerUpdate(lang === 'es' ? 'ALERTA OMEGA. GALACTUS HA LLEGADO SOBRE KANSAS.' : 'OMEGA ALERT. GALACTUS HAS ARRIVED OVER KANSAS.');
+        } else if (stage === 'GALACTUS_DEFEATED') {
+            handleTickerUpdate(lang === 'es' ? 'AMENAZA OMEGA NEUTRALIZADA (+1 PODER INICIAL × 3 MISIONES).' : 'OMEGA THREAT NEUTRALIZED (+1 STARTING POWER × 3 MISSIONS).');
+        } else {
+            handleTickerUpdate(lang === 'es' ? 'LECTURAS DE ENERGÍA ANÓMALAS EN EL ESPACIO PROFUNDO.' : 'ANOMALOUS ENERGY READINGS IN DEEP SPACE.');
+        }
+        setActiveGlobalEvent({ stage, title: '', description: '' });
+    };
+
+    /**
+     * Steps sequentially through every visual stage & sub-stage of the Cosmic Arc (0% -> 16% -> 30% -> 48% -> 72% -> 86% -> 100% -> Victory -> Normal).
+     */
+    const handleAdvanceCosmicPreview = () => {
+        if (!ownedExpansions.has('galactus')) {
+            const nextExpansions = new Set(ownedExpansions);
+            nextExpansions.add('galactus');
+            setOwnedExpansions(nextExpansions);
+        }
+        const { nextArc, openModal } = advanceCosmicPreviewStep(cosmicArc);
+        setCosmicArc(nextArc);
+        if (openModal) {
+            setActiveGlobalEvent({ stage: nextArc.stage, title: '', description: '' });
+        } else {
+            setActiveGlobalEvent(null);
+            setRevealEpoch((prev) => prev + 1);
+        }
+    };
 
     const handleToggleHeroObjective = (heroId: string, index: number) => {
         const heroIndex = heroes.findIndex((hero) => hero.id === heroId);
@@ -1312,11 +1529,14 @@ export const useGameLogic = () => {
                 || (aliasKey && permanentlyZombifiedAliases.includes(aliasKey))
             )
         ) {
-            alert(
-                lang === 'es'
-                    ? `INMUNIDAD AL SUERO OMEGA AGOTADA.\n\n${currentHero.alias.toUpperCase()} ya fue recuperado una vez y volvió a caer infectado. El bio-patógeno se ha vuelto irreversible: queda Zombi para siempre.`
-                    : `OMEGA SERUM IMMUNITY EXHAUSTED.\n\n${currentHero.alias.toUpperCase()} was already cured once and fell again. The bio-pathogen is now irreversible: permanently zombified.`
-            );
+            await dispatchArgusAlert({
+                variant: 'CRIMSON',
+                code: 'PROTOCOLO LÁZARO // 2.ª CAÍDA',
+                title: lang === 'es' ? 'Inmunidad al Suero Omega agotada' : 'Omega Serum immunity exhausted',
+                message: lang === 'es'
+                    ? `${currentHero.alias.toUpperCase()} ya fue recuperado una vez y volvió a caer infectado. El bio-patógeno se ha vuelto irreversible: queda Zombi para siempre.`
+                    : `${currentHero.alias.toUpperCase()} was already cured once and fell again. The bio-pathogen is now irreversible: permanently zombified.`
+            });
             return;
         }
 
@@ -1326,22 +1546,47 @@ export const useGameLogic = () => {
 
         if (!transformAvailability.allowed || !targetTemplate) {
             if (targetAlignment === 'ALIVE' && (transformAvailability.reason === 'NO_COUNTERPART' || transformAvailability.reason === 'NO_VARIANT')) {
-                alert(
-                    lang === 'es'
-                        ? `SUJETO IRRECUPERABLE.\n\nEl tejido de ${currentHero.alias.toUpperCase()} (Z) ha sufrido una degradacion celular total. No queda ADN humano viable para la reestructuracion.\n\nLA CURA ES INEFICAZ.`
-                        : `UNRECOVERABLE SUBJECT.\n\nThe tissue of ${currentHero.alias.toUpperCase()} (Z) has suffered total cellular degradation. No viable human DNA remains for reconstitution.\n\nTHE CURE IS INEFFECTIVE.`
-                );
+                await dispatchArgusAlert({
+                    variant: 'CRIMSON',
+                    code: 'PROTOCOLO LÁZARO // SIN ADN VIABLE',
+                    title: lang === 'es' ? 'Sujeto irrecuperable' : 'Unrecoverable subject',
+                    message: lang === 'es'
+                        ? `El tejido de ${currentHero.alias.toUpperCase()} ha sufrido una degradación celular total. No existe versión viva compatible en el repositorio.`
+                        : `Tissue degradation on ${currentHero.alias.toUpperCase()} is total. No compatible living variant exists in the repository.`
+                });
                 return;
             }
 
             if (transformAvailability.reason === 'MISSING_EXPANSION') {
-                alert(targetAlignment === 'ALIVE'
-                    ? `No puedes curar a ${currentHero.alias} con las expansiones activas.`
-                    : `No puedes infectar a ${currentHero.alias} con las expansiones activas.`);
+                const requiredExpansionName = GAME_EXPANSIONS.find((exp) => exp.id === targetTemplate?.expansionId)?.name
+                    || targetTemplate?.expansionId
+                    || (lang === 'es' ? 'Expansión correspondiente' : 'Required expansion');
+                await dispatchArgusAlert({
+                    variant: 'AMBER',
+                    code: 'PROTOCOLO LÁZARO // EXPANSIÓN REQUERIDA',
+                    title: lang === 'es'
+                        ? `No puedes ${targetAlignment === 'ALIVE' ? 'curar' : 'infectar'} a ${currentHero.alias}`
+                        : `Cannot ${targetAlignment === 'ALIVE' ? 'cure' : 'infect'} ${currentHero.alias}`,
+                    message: lang === 'es'
+                        ? `La contraparte ${targetAlignment === 'ALIVE' ? 'viva' : 'zombi'} de ${currentHero.alias} pertenece a una expansión que ahora mismo está desactivada en tu perfil.`
+                        : `The ${targetAlignment === 'ALIVE' ? 'living' : 'zombie'} counterpart of ${currentHero.alias} belongs to an expansion currently disabled in your profile.`,
+                    detailLines: [
+                        lang === 'es' ? `Caja requerida: ${requiredExpansionName}` : `Required box: ${requiredExpansionName}`,
+                        lang === 'es' ? 'Actívala en "Seleccionar expansiones" para desbloquear su carta jugable.' : 'Enable it in "Select expansions" to unlock their playable card.'
+                    ],
+                    confirmText: lang === 'es' ? 'CERRAR' : 'CLOSE',
+                    secondaryActionLabel: lang === 'es' ? 'ABRIR EXPANSIONES' : 'OPEN EXPANSIONS',
+                    onSecondaryAction: () => setShowExpansionConfig(true)
+                });
             } else {
-                alert(lang === 'es'
-                    ? `No se encontro una version compatible de ${currentHero.alias}.`
-                    : `No compatible version found for ${currentHero.alias}.`);
+                await dispatchArgusAlert({
+                    variant: 'AMBER',
+                    code: 'PROTOCOLO LÁZARO',
+                    title: lang === 'es' ? 'Versión no encontrada' : 'Compatible variant not found',
+                    message: lang === 'es'
+                        ? `No se encontró una versión compatible de ${currentHero.alias}.`
+                        : `No compatible version found for ${currentHero.alias}.`
+                });
             }
             return;
         }
@@ -1503,10 +1748,13 @@ export const useGameLogic = () => {
             totalVialsFound,
             permanentlyZombifiedAliases,
             worldStage,
+            cosmicArc,
+            revealEpoch,
             activeGlobalEvent,
             surferTurnCount,
             isGuest,
             isSaving,
+            saveStatus,
             tickerMessage,
             isEditorMode,
             isFullAdmin,
@@ -1595,6 +1843,9 @@ export const useGameLogic = () => {
             handleSaveStoryConfig,
             handleSaveZoneControlConfig,
             handleEventAcknowledge,
+            handlePreviewCosmicStage,
+            handleAdvanceCosmicPreview,
+            handlePostponeGalactus,
             handleToggleHeroObjective,
             handleTransformHero,
             handleMarkHeroFallen,

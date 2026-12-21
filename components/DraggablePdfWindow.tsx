@@ -44,20 +44,39 @@ const getGitHubDirectFileUrl = (originalUrl: string) => {
     }
 };
 
+/** Validates that a PDF/document URL uses a safe http(s) or relative path protocol (prevents javascript: XSS). */
+const sanitizeDocumentUrl = (rawUrl: string): string | null => {
+    const trimmed = (rawUrl || '').trim();
+    if (!trimmed) return null;
+    if (trimmed.startsWith('/')) return trimmed;
+    try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+            return parsed.toString();
+        }
+        return null;
+    } catch {
+        return null;
+    }
+};
+
 const getEmbedUrl = (originalUrl: string) => {
-    if (originalUrl.includes('drive.google.com')) {
-        return originalUrl.replace(/\/view.*/, '/preview').replace(/\/edit.*/, '/preview');
+    const safeUrl = sanitizeDocumentUrl(originalUrl);
+    if (!safeUrl) return null;
+
+    if (safeUrl.includes('drive.google.com')) {
+        return safeUrl.replace(/\/view.*/, '/preview').replace(/\/edit.*/, '/preview');
     }
 
-    if (originalUrl.includes('dropbox.com')) {
-        return originalUrl.replace('?dl=0', '').replace('?dl=1', '') + '?raw=1';
+    if (safeUrl.includes('dropbox.com')) {
+        return safeUrl.replace('?dl=0', '').replace('?dl=1', '') + '?raw=1';
     }
 
-    if (originalUrl.includes('github.com') || originalUrl.includes('raw.githubusercontent.com')) {
-        return getGitHubDirectFileUrl(originalUrl);
+    if (safeUrl.includes('github.com') || safeUrl.includes('raw.githubusercontent.com')) {
+        return getGitHubDirectFileUrl(safeUrl);
     }
 
-    return originalUrl;
+    return safeUrl;
 };
 
 export const DraggablePdfWindow: React.FC<DraggablePdfWindowProps> = ({ url, title, onClose }) => {
@@ -72,7 +91,7 @@ export const DraggablePdfWindow: React.FC<DraggablePdfWindowProps> = ({ url, tit
     const prevBounds = useRef({ x: 50, y: 50, w: 600, h: 500 });
 
     const embedUrl = getEmbedUrl(url);
-    const isGoogleDrive = embedUrl.includes('drive.google.com');
+    const isGoogleDrive = Boolean(embedUrl && embedUrl.includes('drive.google.com'));
 
     const handleMouseDown = (e: React.MouseEvent) => {
         if (isMaximized) return;
@@ -167,16 +186,18 @@ export const DraggablePdfWindow: React.FC<DraggablePdfWindowProps> = ({ url, tit
                     <span className="truncate max-w-[200px]">{title}</span>
                 </div>
                 <div className="flex gap-1 items-center">
-                    <a
-                        href={embedUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-6 h-6 flex items-center justify-center bg-slate-700 hover:bg-cyan-800 text-cyan-300 text-xs border border-slate-600 mr-2"
-                        title="Abrir en pestana nueva"
-                        onMouseDown={(e) => e.stopPropagation()}
-                    >
-                        ↗
-                    </a>
+                    {embedUrl && (
+                        <a
+                            href={embedUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-6 h-6 flex items-center justify-center bg-slate-700 hover:bg-cyan-800 text-cyan-300 text-xs border border-slate-600 mr-2"
+                            title="Abrir en pestaña nueva"
+                            onMouseDown={(e) => e.stopPropagation()}
+                        >
+                            ↗
+                        </a>
+                    )}
 
                     <button onClick={toggleMinimize} className="w-6 h-6 flex items-center justify-center bg-slate-700 hover:bg-cyan-800 text-white text-xs border border-slate-600">
                         _
@@ -194,18 +215,24 @@ export const DraggablePdfWindow: React.FC<DraggablePdfWindowProps> = ({ url, tit
                 <div className="flex-1 relative bg-gray-800 flex flex-col">
                     {(isDragging || isResizing) && <div className="absolute inset-0 z-50 bg-transparent"></div>}
 
-                    {isGoogleDrive ? (
+                    {!embedUrl ? (
+                        <div className="flex-1 flex items-center justify-center p-6 text-center font-mono text-xs text-red-300 bg-slate-950">
+                            URL DE DOCUMENTO NO VÁLIDA O BLOQUEADA POR SEGURIDAD (SOLO HTTPS/HTTP).
+                        </div>
+                    ) : isGoogleDrive ? (
                         <iframe
                             src={embedUrl}
                             className="w-full h-full border-0 bg-white"
                             title="PDF Viewer"
                             allow="autoplay"
+                            sandbox="allow-scripts allow-same-origin allow-popups"
                         />
                     ) : (
                         <iframe
                             src={embedUrl}
                             className="w-full h-full border-0 bg-white"
                             title="PDF Viewer"
+                            sandbox="allow-scripts allow-same-origin allow-popups"
                         />
                     )}
 
