@@ -609,9 +609,10 @@ export const DossierFlipBook = forwardRef<DossierFlipBookHandle, DossierFlipBook
                 .argus-page-photo {
                     background: radial-gradient(circle at 45% 45%, #162238 0%, #0a1220 85%);
                     position: relative;
-                    display: flex;
+                    display: flex !important;
                     flex-direction: column;
                     justify-content: space-between;
+                    height: 100%;
                     padding: 18px 22px;
                     border-right: 1px solid #1e293b;
                     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
