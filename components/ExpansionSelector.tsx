@@ -7,9 +7,73 @@ import { getLocalizedPlayableHeroSheetForHero } from '../services/playableHeroSh
 import { preferGithubCharacterImage, GITHUB_SHIELD_LOGO_URL, GITHUB_ZOMBIE_LOGO_URL } from '../services/characterGithubImageService';
 import { isStoryLockedAlias } from '../services/storyLockService';
 import { hasAnyHeroWithTransformRule, getHeroTransformAvailability } from '../services/heroVariantRuleService';
+import { isCosmicAudioEnabled } from '../services/cosmicAudioService';
 import { Language } from '../translations';
 import { Hero, HeroClass, HeroTemplate } from '../types';
 import { dispatchArgusAlert } from '../context/ArgusNotificationContext';
+import { HoloHeroCard } from './HoloHeroCard';
+
+const playDeckSfx = (kind: 'lock' | 'eject' | 'tick' | 'launch') => {
+    if (!isCosmicAudioEnabled()) return;
+    try {
+        const AudioCtor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtor) return;
+        const ctx = new AudioCtor();
+        const now = ctx.currentTime;
+
+        if (kind === 'launch') {
+            [220, 329.63, 440, 659.25].forEach((freq, idx) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+                osc.frequency.setValueAtTime(freq * 0.85, now + idx * 0.06);
+                osc.frequency.exponentialRampToValueAtTime(freq, now + idx * 0.06 + 0.4);
+                gain.gain.setValueAtTime(0.001, now + idx * 0.06);
+                gain.gain.exponentialRampToValueAtTime(0.055, now + idx * 0.06 + 0.12);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.25);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + idx * 0.06);
+                osc.stop(now + 1.3);
+            });
+            setTimeout(() => { void ctx.close(); }, 1450);
+            return;
+        }
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        if (kind === 'lock') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(420, now);
+            osc.frequency.exponentialRampToValueAtTime(760, now + 0.11);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.06, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        } else if (kind === 'eject') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(480, now);
+            osc.frequency.exponentialRampToValueAtTime(220, now + 0.12);
+            gain.gain.setValueAtTime(0.04, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+            osc.start(now);
+            osc.stop(now + 0.16);
+        } else {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(640, now);
+            gain.gain.setValueAtTime(0.02, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+            osc.start(now);
+            osc.stop(now + 0.05);
+        }
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        setTimeout(() => { void ctx.close(); }, 280);
+    } catch {
+        // Ignore audio errors
+    }
+};
 
 const hasDetailedNarrative = (value: any): boolean => {
     if (!value) return false;
@@ -53,6 +117,9 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
     const [classFilter, setClassFilter] = useState<'ALL' | HeroClass>('ALL');
     const [lazarusOnly, setLazarusOnly] = useState(false);
     const [previewHero, setPreviewHero] = useState<Hero | null>(null);
+    const [hoveredHero, setHoveredHero] = useState<Hero | null>(null);
+    const [isRouletting, setIsRouletting] = useState(false);
+    const [isDeploying, setIsDeploying] = useState(false);
     const [viewingSheet, setViewingSheet] = useState<string | null>(null);
     const [dbHeroes, setDbHeroes] = useState<HeroTemplate[]>([]);
     const [loadingDb, setLoadingDb] = useState(true);
@@ -201,23 +268,41 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
     const isBlockedHero = (hero: Hero) => isStoryLockedAlias(hero.alias) || hero.isSelectable === false;
 
     const toggleHero = (hero: Hero) => {
-        if (isBlockedHero(hero)) return;
+        if (isBlockedHero(hero) || isDeploying) return;
 
         const isSelected = selectedHeroes.some(h => h.id === hero.id);
         if (isSelected) {
+            playDeckSfx('eject');
             setSelectedHeroes(prev => prev.filter(h => h.id !== hero.id));
             return;
         }
 
         if (selectedHeroes.length >= 6) return;
+        playDeckSfx('lock');
         setSelectedHeroes(prev => [...prev, hero]);
     };
 
     const handleRandomSquad = (count: number) => {
+        if (isRouletting || isDeploying) return;
         const selectablePool = availableHeroes.filter((hero) => !isBlockedHero(hero));
         if (selectablePool.length === 0) return;
-        const shuffled = [...selectablePool].sort(() => Math.random() - 0.5);
-        setSelectedHeroes(shuffled.slice(0, Math.min(count, 6)));
+
+        const pickCount = Math.min(count, 6, selectablePool.length);
+        setIsRouletting(true);
+        let ticks = 0;
+        const totalTicks = 8;
+        const interval = window.setInterval(() => {
+            ticks += 1;
+            const shuffled = [...selectablePool].sort(() => Math.random() - 0.5);
+            setSelectedHeroes(shuffled.slice(0, pickCount));
+            if (ticks >= totalTicks) {
+                window.clearInterval(interval);
+                playDeckSfx('lock');
+                setIsRouletting(false);
+            } else {
+                playDeckSfx('tick');
+            }
+        }, 80);
     };
 
     const classCounts = useMemo(() => {
@@ -231,23 +316,27 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
     const squadSynergy = useMemo(() => {
         let melee = 0;
         let ranged = 0;
+        let totalHealth = 0;
         let lazarusCount = 0;
         selectedHeroes.forEach((h) => {
             const sheet = getLocalizedPlayableHeroSheetForHero(h, language);
             const rangeStr = (sheet?.range || '0').trim();
             if (rangeStr !== '0' && rangeStr !== '') ranged += 1;
             else melee += 1;
+            totalHealth += Number.parseInt(sheet?.life || '3', 10) || 3;
             if (getHeroTransformAvailability(h, transformTargetAlignment, dbHeroes, ownedExpansions).allowed) {
                 lazarusCount += 1;
             }
         });
-        return { melee, ranged, lazarusCount };
+        return { melee, ranged, totalHealth, lazarusCount };
     }, [selectedHeroes, language, transformTargetAlignment, dbHeroes, ownedExpansions]);
 
     const previewSheet = previewHero ? getLocalizedPlayableHeroSheetForHero(previewHero, language) : undefined;
     const previewLore = previewHero ? getHeroLoreEntry(previewHero.alias) : undefined;
+    const hoveredSheet = hoveredHero ? getLocalizedPlayableHeroSheetForHero(hoveredHero, language) : undefined;
 
     const handleConfirm = async () => {
+        if (isDeploying) return;
         if (selectedHeroes.length === 0) {
             await dispatchArgusAlert({
                 variant: 'AMBER',
@@ -269,7 +358,12 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
             });
         }
 
-        onConfirm([...selectedHeroes]);
+        playDeckSfx('launch');
+        setIsDeploying(true);
+        const finalSquad = [...selectedHeroes];
+        window.setTimeout(() => {
+            onConfirm(finalSquad);
+        }, 1650);
     };
 
     const expansionNameMap = useMemo(
@@ -279,15 +373,145 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
 
     return (
         <div className="fixed inset-0 z-[80] flex h-screen w-screen flex-col overflow-hidden bg-[#030712] font-mono text-slate-100">
-            {/* Subtle Tactical Ambient Grid */}
+            <style>{`
+                .holo-card-perspective {
+                    perspective: 900px;
+                }
+                .holo-card {
+                    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+                    transform-style: preserve-3d;
+                    transition: transform 180ms ease-out, border-color 200ms ease, box-shadow 220ms ease;
+                    will-change: transform;
+                }
+                .holo-card:hover {
+                    box-shadow: 0 18px 34px -10px rgba(0, 0, 0, 0.85), 0 0 24px var(--class-glow, rgba(34, 211, 238, 0.35));
+                }
+                .holo-card-selected {
+                    box-shadow: 0 0 28px var(--class-glow, rgba(34, 211, 238, 0.45)), inset 0 0 18px rgba(34, 211, 238, 0.18);
+                }
+                .holo-foil-glare {
+                    opacity: var(--foil, 0);
+                    transition: opacity 220ms ease;
+                    background:
+                        radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.28) 0%, rgba(56, 189, 248, 0.14) 24%, transparent 62%),
+                        linear-gradient(125deg, transparent 25%, rgba(255, 255, 255, 0.12) 48%, rgba(34, 211, 238, 0.14) 52%, transparent 72%);
+                    mix-blend-mode: screen;
+                }
+                @keyframes holoScanSweep {
+                    0% { top: 0%; opacity: 0; }
+                    15% { opacity: 0.9; }
+                    85% { opacity: 0.9; }
+                    100% { top: 100%; opacity: 0; }
+                }
+                .holo-scan-line {
+                    animation: holoScanSweep 2.6s linear infinite;
+                }
+                @keyframes podLockIn {
+                    0% { transform: translateX(18px) scale(0.96); opacity: 0.2; filter: brightness(1.8); }
+                    100% { transform: translateX(0) scale(1); opacity: 1; filter: brightness(1); }
+                }
+                .pod-lock-in {
+                    animation: podLockIn 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+                }
+                @keyframes launchPanelRise {
+                    0% { transform: translateY(36px) scale(0.94); opacity: 0; }
+                    100% { transform: translateY(0) scale(1); opacity: 1; }
+                }
+                .launch-panel-rise {
+                    animation: launchPanelRise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+                }
+                @keyframes launchProgressSweep {
+                    0% { width: 0%; }
+                    100% { width: 100%; }
+                }
+                .launch-progress-fill {
+                    animation: launchProgressSweep 1550ms cubic-bezier(0.3, 0, 0.2, 1) forwards;
+                }
+            `}</style>
+
+            {/* Ambient Helicarrier Radar Grid + Dynamic Atmospheric Glow */}
             <div
-                className="pointer-events-none absolute inset-0 opacity-20"
+                className="pointer-events-none absolute inset-0 opacity-25"
                 style={{
                     backgroundImage: isZombie
-                        ? 'radial-gradient(circle at 18% 12%, rgba(132,204,22,0.22), transparent 45%), radial-gradient(circle at 82% 88%, rgba(101,163,13,0.16), transparent 45%)'
-                        : 'radial-gradient(circle at 18% 12%, rgba(6,182,212,0.22), transparent 45%), radial-gradient(circle at 82% 88%, rgba(14,116,144,0.18), transparent 45%)'
+                        ? 'radial-gradient(circle at 18% 12%, rgba(132,204,22,0.28), transparent 45%), radial-gradient(circle at 82% 88%, rgba(101,163,13,0.18), transparent 45%), linear-gradient(rgba(132,204,22,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(132,204,22,0.06) 1px, transparent 1px)'
+                        : 'radial-gradient(circle at 18% 12%, rgba(6,182,212,0.28), transparent 45%), radial-gradient(circle at 82% 88%, rgba(14,116,144,0.22), transparent 45%), linear-gradient(rgba(56,189,248,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,0.06) 1px, transparent 1px)',
+                    backgroundSize: '100% 100%, 100% 100%, 44px 44px, 44px 44px'
                 }}
             />
+
+            {/* CINEMATIC QUINJET SQUAD LAUNCH SEQUENCE (Avengers-style lineup) */}
+            {isDeploying && createPortal(
+                <div
+                    className="fixed inset-0 flex flex-col items-center justify-center p-6 overflow-hidden font-mono"
+                    style={{ zIndex: 10000, backgroundColor: 'rgba(2, 6, 23, 0.98)' }}
+                >
+                    <div
+                        className="pointer-events-none absolute inset-0 opacity-40"
+                        style={{
+                            background: isZombie
+                                ? 'radial-gradient(circle at 50% 42%, rgba(132,204,22,0.35), transparent 65%)'
+                                : 'radial-gradient(circle at 50% 42%, rgba(34,211,238,0.35), transparent 65%)'
+                        }}
+                    />
+
+                    <div className="relative z-10 text-center mb-6">
+                        <div className={`text-[10px] font-black tracking-[0.42em] uppercase ${isZombie ? 'text-lime-400' : 'text-cyan-400'}`}>
+                            {isZombie
+                                ? (isEs ? 'NEXO COLMENA // DESPLIEGUE DE HORDA' : 'HIVE NEXUS // HORDE DEPLOYMENT')
+                                : (isEs ? 'HELITRANSPORTE ARGUS // AUTORIZACIÓN OMEGA CONCEDIDA' : 'ARGUS HELICARRIER // OMEGA CLEARANCE GRANTED')}
+                        </div>
+                        <h2 className="mt-1.5 text-3xl md:text-5xl font-black uppercase tracking-[0.22em] text-white drop-shadow-[0_0_20px_rgba(34,211,238,0.45)]">
+                            {isZombie
+                                ? (isEs ? 'EL HAMBRE SE DESATA' : 'THE HUNGER UNLEASHED')
+                                : (isEs ? 'ESCUADRÓN AESIR LISTO' : 'AESIR SQUAD ASSEMBLED')}
+                        </h2>
+                    </div>
+
+                    {/* Heroic Squad Lineup Formation */}
+                    <div className="relative z-10 flex items-stretch justify-center gap-3 w-full max-w-6xl h-[46vh] min-h-[260px] max-h-[380px]">
+                        {selectedHeroes.map((hero, idx) => (
+                            <div
+                                key={hero.id}
+                                style={{ animationDelay: `${idx * 90}ms` }}
+                                className={`launch-panel-rise relative flex-1 max-w-[190px] overflow-hidden border-2 rounded-sm bg-slate-950 shadow-[0_20px_50px_rgba(0,0,0,0.85)] ${isZombie ? 'border-lime-400/90' : 'border-cyan-400/90'}`}
+                            >
+                                <img
+                                    src={hero.imageUrl}
+                                    alt={hero.alias}
+                                    className="w-full h-full object-cover object-top scale-105"
+                                    referrerPolicy="no-referrer"
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent" />
+                                <div className={`absolute top-2 left-2 px-1.5 py-0.5 text-[8px] font-black uppercase border rounded-sm ${CLASS_BADGE_STYLES[hero.class]}`}>
+                                    {hero.class}
+                                </div>
+                                <div className="absolute bottom-0 inset-x-0 p-2.5 text-center">
+                                    <div className="text-xs md:text-sm font-black uppercase tracking-wider text-white truncate drop-shadow">
+                                        {hero.alias}
+                                    </div>
+                                    <div className="text-[9px] text-slate-300 font-sans truncate">{hero.name}</div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="relative z-10 mt-8 w-full max-w-md space-y-2">
+                        <div className="flex justify-between text-[10px] font-black uppercase tracking-[0.22em]">
+                            <span className={isZombie ? 'text-lime-300' : 'text-cyan-300'}>
+                                {isZombie
+                                    ? (isEs ? 'LIBERANDO BIO-PATÓGENO EN OHIO...' : 'RELEASING PATHOGEN IN OHIO...')
+                                    : (isEs ? 'INICIANDO DESPLIEGUE QUINJET → OHIO...' : 'LAUNCHING QUINJET → OHIO...')}
+                            </span>
+                            <span className="text-white tabular-nums">{selectedHeroes.length}/6</span>
+                        </div>
+                        <div className="h-2 w-full bg-slate-900 border border-slate-700 overflow-hidden rounded-sm">
+                            <div className={`h-full launch-progress-fill ${isZombie ? 'bg-gradient-to-r from-lime-600 to-lime-300' : 'bg-gradient-to-r from-cyan-600 to-cyan-300'}`} />
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
 
             {/* Pre-Deployment Complete Hero Dossier Modal */}
             {previewHero && createPortal(
@@ -616,12 +840,38 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                         </div>
                     </div>
 
-                    {/* Story Lock Notice */}
-                    <div className="border-b border-slate-800/70 bg-slate-950/80 px-4 py-1.5 flex items-center justify-between text-[9px] text-slate-400 shrink-0">
-                        <span>
-                            {isEs
-                                ? 'Paso 02: Selecciona entre 1 y 6 agentes. Los jefes de campaña (Fisk, Magneto, Doom, Hulk) están bloqueados por historia.'
-                                : 'Step 02: Choose 1 to 6 agents. Campaign bosses (Fisk, Magneto, Doom, Hulk) are story-locked.'}
+                    {/* Live Holographic Telemetry Readout Bar */}
+                    <div className="border-b border-slate-800/80 bg-slate-950/90 px-4 py-1.5 flex items-center justify-between gap-3 text-[10px] shrink-0 min-h-[30px]">
+                        {hoveredHero ? (
+                            <div className="flex items-center gap-2.5 min-w-0 truncate">
+                                <span className={`w-2 h-2 rounded-full animate-pulse shrink-0 ${isZombie ? 'bg-lime-400' : 'bg-cyan-400'}`} />
+                                <span className="font-black text-white uppercase tracking-wider shrink-0">
+                                    {hoveredHero.alias}
+                                </span>
+                                <span className="text-slate-500">·</span>
+                                <span className="text-cyan-300 font-bold truncate">
+                                    {hoveredSheet?.attack || hoveredHero.class} ({hoveredSheet?.dice || '2'}d · {hoveredSheet?.toHit || '4+'} · {isEs ? 'Alc.' : 'Rng.'} {hoveredSheet?.range || '0'})
+                                </span>
+                                {hoveredSheet?.blueSkillName && (
+                                    <>
+                                        <span className="hidden xl:inline text-slate-600">|</span>
+                                        <span className="hidden xl:inline text-amber-300 font-bold truncate">
+                                            ◆ {hoveredSheet.blueSkillName}
+                                        </span>
+                                    </>
+                                )}
+                            </div>
+                        ) : (
+                            <span className="text-[9px] text-slate-400 truncate">
+                                {isRouletting
+                                    ? (isEs ? '⚡ CEREBRO ESCANEANDO COMBINACIONES DE ESCUADRÓN...' : '⚡ CEREBRO SCANNING SQUAD COMBINATIONS...')
+                                    : (isEs
+                                        ? 'Paso 02: Pasa el ratón para escanear cartas en 3D o pulsa ⓘ FICHA. Jefes de campaña bloqueados por historia.'
+                                        : 'Step 02: Hover cards for 3D holo scan or click ⓘ INFO. Campaign bosses are story-locked.')}
+                            </span>
+                        )}
+                        <span className="hidden sm:inline text-[9px] font-bold text-slate-500 uppercase tracking-widest shrink-0">
+                            {isEs ? 'HOLO-DECK ACTIVO' : 'HOLO-DECK ONLINE'}
                         </span>
                     </div>
 
@@ -648,123 +898,24 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                                     const hasCounterpart = getHeroTransformAvailability(hero, transformTargetAlignment, dbHeroes, ownedExpansions).allowed;
                                     const expName = hero.expansionId ? expansionNameMap.get(hero.expansionId) : null;
                                     const cardSheet = getLocalizedPlayableHeroSheetForHero(hero, language);
-                                    const imgStyle = hero.imageParams ? {
-                                        transform: `scale(${hero.imageParams.scale}) translate(${hero.imageParams.x}%, ${hero.imageParams.y}%)`
-                                    } : {};
 
                                     return (
-                                        <div
+                                        <HoloHeroCard
                                             key={hero.id}
-                                            onClick={() => !isDisabled && toggleHero(hero)}
-                                            className={`group relative aspect-[3/4] overflow-hidden rounded-sm border-2 bg-slate-900 transition-all duration-200 ${
-                                                isBlocked
-                                                    ? 'cursor-not-allowed border-slate-800 opacity-40 grayscale'
-                                                    : isSelected
-                                                        ? `${borderColor} shadow-[0_0_25px_rgba(6,182,212,0.4)] scale-[1.01]`
-                                                        : isDisabled
-                                                            ? 'cursor-not-allowed border-slate-800/80 opacity-35 grayscale'
-                                                            : 'cursor-pointer border-slate-800 hover:border-cyan-300/80 hover:shadow-[0_0_24px_rgba(6,182,212,0.2)] hover:-translate-y-0.5'
-                                            }`}
-                                        >
-                                            <img
-                                                src={hero.imageUrl}
-                                                alt={hero.alias}
-                                                className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
-                                                style={imgStyle}
-                                                referrerPolicy="no-referrer"
-                                            />
-
-                                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent pointer-events-none" />
-
-                                            {/* Top Badges */}
-                                            <div className="absolute top-2 left-2 right-2 flex items-start justify-between gap-1 z-10 pointer-events-none">
-                                                <span className={`px-1.5 py-0.5 text-[8px] font-black uppercase border rounded-sm backdrop-blur-sm ${CLASS_BADGE_STYLES[hero.class] || 'border-slate-600 bg-slate-900 text-slate-200'}`}>
-                                                    {hero.class}
-                                                </span>
-                                                <div className="flex items-center gap-1 pointer-events-auto">
-                                                    <button
-                                                        type="button"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            setPreviewHero(hero);
-                                                        }}
-                                                        className="flex h-6 px-1.5 items-center justify-center rounded-sm border border-cyan-400/70 bg-slate-950/85 text-[9px] font-black text-cyan-200 hover:bg-cyan-400 hover:text-slate-950 transition-colors"
-                                                        title={isEs ? 'Ver ficha completa y habilidades' : 'View full sheet & skills'}
-                                                    >
-                                                        ⓘ {isEs ? 'FICHA' : 'INFO'}
-                                                    </button>
-                                                    {hero.characterSheetUrl && (
-                                                        <button
-                                                            type="button"
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                setViewingSheet(hero.characterSheetUrl!);
-                                                            }}
-                                                            className="flex h-6 w-6 items-center justify-center rounded-sm border border-amber-400/80 bg-slate-950/85 text-[10px] font-black text-amber-300 hover:bg-amber-400 hover:text-black transition-colors"
-                                                            title={isEs ? 'Ver carta oficial' : 'View card'}
-                                                        >
-                                                            📋
-                                                        </button>
-                                                    )}
-                                                    {isSelected && (
-                                                        <span className={`flex h-6 w-6 items-center justify-center rounded-sm text-xs font-black shadow-lg ${bgColor}`}>
-                                                            ✓
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            {/* Locked Lore Overlay */}
-                                            {isBlocked && (
-                                                <div className="absolute inset-0 flex items-center justify-center bg-slate-950/60 pointer-events-none">
-                                                    <span className="border border-slate-500 bg-slate-950/95 px-2.5 py-1 text-[9px] font-black uppercase tracking-widest text-slate-300">
-                                                        🔒 {isEs ? 'JEFE / LORE' : 'BOSS / LORE'}
-                                                    </span>
-                                                </div>
-                                            )}
-
-                                            {/* Bottom Info & Mini Stat Bars */}
-                                            <div className="absolute bottom-0 inset-x-0 p-2.5 pointer-events-none space-y-1.5">
-                                                <div className="flex items-end justify-between gap-1">
-                                                    <div className="min-w-0">
-                                                        <div className={`truncate text-xs font-black uppercase tracking-wide ${isSelected ? textColor : 'text-white'}`}>
-                                                            {hero.alias}
-                                                        </div>
-                                                        <div className="truncate text-[9px] text-slate-400 font-sans">
-                                                            {hero.name}
-                                                        </div>
-                                                    </div>
-                                                    {hasCounterpart && !isBlocked && (
-                                                        <span className="shrink-0 border border-emerald-500/60 bg-emerald-950/80 px-1 py-0.5 text-[7px] font-black uppercase text-emerald-300 rounded-sm">
-                                                            {isZombie ? 'PAR' : 'LÁZARO'}
-                                                        </span>
-                                                    )}
-                                                </div>
-
-                                                {/* Real Marvel Zombies Board Game Stat Strip */}
-                                                <div className="grid grid-cols-3 gap-1 pt-1.5 border-t border-slate-800/80 text-center">
-                                                    <div className="bg-slate-950/80 border border-red-900/50 rounded-sm py-0.5 px-1">
-                                                        <span className="text-[8px] font-black text-red-400">♥ {cardSheet?.life || '3'}</span>
-                                                    </div>
-                                                    <div className="bg-slate-950/80 border border-emerald-900/50 rounded-sm py-0.5 px-1">
-                                                        <span className="text-[8px] font-black text-emerald-300">{cardSheet?.dice || '2'}d·{cardSheet?.toHit || '4+'}</span>
-                                                    </div>
-                                                    <div className="bg-slate-950/80 border border-violet-900/50 rounded-sm py-0.5 px-1">
-                                                        <span className="text-[8px] font-black text-violet-300">🎯 {cardSheet?.range || '0'}</span>
-                                                    </div>
-                                                </div>
-
-                                                {cardSheet?.blueSkillName ? (
-                                                    <div className="truncate text-[8px] font-bold uppercase tracking-wider text-cyan-300/90">
-                                                        ◆ {cardSheet.blueSkillName}
-                                                    </div>
-                                                ) : expName ? (
-                                                    <div className="truncate text-[7px] uppercase tracking-wider text-slate-500">
-                                                        {expName}
-                                                    </div>
-                                                ) : null}
-                                            </div>
-                                        </div>
+                                            hero={hero}
+                                            cardSheet={cardSheet}
+                                            expName={expName}
+                                            isSelected={isSelected}
+                                            isBlocked={isBlocked}
+                                            isDisabled={isDisabled}
+                                            isZombie={isZombie}
+                                            hasCounterpart={hasCounterpart}
+                                            isEs={isEs}
+                                            onSelect={toggleHero}
+                                            onPreview={setPreviewHero}
+                                            onViewOfficialSheet={setViewingSheet}
+                                            onHover={setHoveredHero}
+                                        />
                                     );
                                 })}
                             </div>
@@ -802,9 +953,10 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                         {/* Live Tabletop Squad Synergy Diagnostic */}
                         {selectedHeroes.length > 0 && (
                             <div className="border border-slate-800 bg-slate-950/85 px-2.5 py-2 rounded-sm space-y-1">
-                                <div className="flex items-center justify-between text-[9px] font-bold">
-                                    <span className="text-slate-300">⚔ {squadSynergy.melee} {isEs ? 'CaC' : 'Melee'}</span>
-                                    <span className="text-sky-300">🎯 {squadSynergy.ranged} {isEs ? 'Dist.' : 'Ranged'}</span>
+                                <div className="flex items-center justify-between text-[9px] font-bold tabular-nums">
+                                    <span className="text-slate-300">⚔ {squadSynergy.melee}</span>
+                                    <span className="text-sky-300">🎯 {squadSynergy.ranged}</span>
+                                    <span className="text-red-400">♥ {squadSynergy.totalHealth}</span>
                                     <span className="text-emerald-300">💉 {squadSynergy.lazarusCount}/{selectedHeroes.length}</span>
                                 </div>
                                 {selectedHeroes.length >= 3 && squadSynergy.ranged === 0 && (
@@ -824,22 +976,23 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                         )}
                     </div>
 
-                    {/* 6 Squad Slots */}
+                    {/* 6 Quinjet Deployment Pods */}
                     <div className="flex-1 overflow-y-auto p-3 space-y-2 scrollbar-thin scrollbar-thumb-slate-700">
                         {[...Array(6)].map((_, i) => {
                             const hero = selectedHeroes[i];
+                            const podSheet = hero ? getLocalizedPlayableHeroSheetForHero(hero, language) : undefined;
                             const imgStyle = hero?.imageParams ? {
                                 transform: `scale(${hero.imageParams.scale}) translate(${hero.imageParams.x}%, ${hero.imageParams.y}%)`
                             } : {};
 
                             return (
                                 <div
-                                    key={i}
+                                    key={hero ? `${i}-${hero.id}` : `empty-${i}`}
                                     onClick={() => hero && toggleHero(hero)}
-                                    className={`relative flex h-16 items-center overflow-hidden rounded-sm border transition-all ${
+                                    className={`relative flex h-[68px] items-center overflow-hidden rounded-sm border transition-all ${
                                         hero
-                                            ? `${borderColor} group cursor-pointer bg-slate-900/90 hover:border-red-500`
-                                            : 'border-dashed border-slate-800 bg-slate-950/50 justify-center'
+                                            ? `${borderColor} pod-lock-in group cursor-pointer bg-slate-900/95 shadow-[0_0_16px_rgba(6,182,212,0.16)] hover:border-red-500`
+                                            : 'border-dashed border-slate-800/90 bg-slate-950/60 justify-between px-4'
                                     }`}
                                 >
                                     {hero ? (
@@ -853,23 +1006,43 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                                                     referrerPolicy="no-referrer"
                                                 />
                                             </div>
-                                            <div className="flex min-w-0 flex-1 flex-col justify-center px-3">
+                                            <div className="flex min-w-0 flex-1 flex-col justify-center px-2.5">
                                                 <div className="truncate text-xs font-black uppercase text-white">{hero.alias}</div>
-                                                <div className="mt-0.5 flex items-center gap-1.5">
-                                                    <span className={`px-1 py-0.2 text-[7px] font-black border rounded-sm ${CLASS_BADGE_STYLES[hero.class]}`}>
+                                                <div className="mt-1 flex items-center gap-1.5 text-[8px] font-bold">
+                                                    <span className={`px-1 py-0.2 border rounded-sm ${CLASS_BADGE_STYLES[hero.class]}`}>
                                                         {hero.class}
                                                     </span>
-                                                    <span className="truncate text-[9px] text-slate-400 font-sans">{hero.name}</span>
+                                                    <span className="text-red-400">♥{podSheet?.life || '3'}</span>
+                                                    <span className="text-emerald-300">{podSheet?.dice || '2'}d·{podSheet?.toHit || '4+'}</span>
+                                                    <span className="text-violet-300">🎯{podSheet?.range || '0'}</span>
                                                 </div>
                                             </div>
-                                            <div className="pr-3 text-xs font-black text-slate-500 group-hover:text-red-400 transition-colors">
-                                                ✕
+                                            <div className="flex items-center gap-1 pr-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setPreviewHero(hero);
+                                                    }}
+                                                    className="h-6 w-6 flex items-center justify-center rounded-sm border border-cyan-700/70 bg-slate-950 text-[10px] font-black text-cyan-300 hover:bg-cyan-400 hover:text-slate-950 transition-colors"
+                                                    title={isEs ? 'Ver ficha' : 'Inspect'}
+                                                >
+                                                    ⓘ
+                                                </button>
+                                                <span className="h-6 w-6 flex items-center justify-center text-xs font-black text-slate-500 group-hover:text-red-400 transition-colors">
+                                                    ✕
+                                                </span>
                                             </div>
                                         </>
                                     ) : (
-                                        <span className="select-none text-[10px] font-black uppercase tracking-[0.25em] text-slate-700">
-                                            SLOT 0{i + 1}
-                                        </span>
+                                        <>
+                                            <span className="select-none text-[9px] font-black uppercase tracking-[0.24em] text-slate-600">
+                                                POD 0{i + 1}
+                                            </span>
+                                            <span className="select-none text-[8px] font-bold uppercase tracking-widest text-slate-700">
+                                                {isEs ? 'EN ESPERA' : 'STANDBY'}
+                                            </span>
+                                        </>
                                     )}
                                 </div>
                             );

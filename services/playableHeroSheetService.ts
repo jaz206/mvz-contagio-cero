@@ -45,6 +45,8 @@ const EXTRA_ES_TRANSLATIONS: Record<string, string> = {
     'Fantastic 4: Under Siege': 'Los 4 Fantásticos: Bajo Asedio',
     "Artist's Special Edition Set": 'Edición Especial de Artista',
     'I NEVER MISS!': '¡NUNCA FALLO!',
+    'SLASH COMBO': 'COMBO DE ZARPAZOS',
+    'CLAW SWIPE': 'ZARPAZO',
     'Vibranio CLAWS': 'GARRAS DE VIBRANIUM',
     'Vibranio SHIELD': 'ESCUDO DE VIBRANIUM',
     'SMASH!!!': '¡¡¡APLASTA!!!',
