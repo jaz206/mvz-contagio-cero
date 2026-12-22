@@ -26,6 +26,7 @@ import { GAME_EXPANSIONS } from './data/gameContent';
 import { GITHUB_ZOMBIE_LOGO_URL, GITHUB_SHIELD_LOGO_URL } from './services/characterGithubImageService';
 import { isCosmicAudioEnabled, setCosmicAudioEnabled } from './services/cosmicAudioService';
 import { computeGalactusEmergence } from './utils/cosmicStateMachine';
+import { useViewportMode } from './hooks/useViewportMode';
 
 const LOGO_SHIELD = GITHUB_SHIELD_LOGO_URL;
 const LOGO_ZOMBIE = GITHUB_ZOMBIE_LOGO_URL;
@@ -91,9 +92,13 @@ const buildGroupedMissions = (
 const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: boolean; sidebarGroupedMissions?: Record<string, Mission[]>; hideSidebar?: boolean; onOpenGuide?: () => void }> = ({ children, publishedPreviewMode = false, sidebarGroupedMissions, hideSidebar = false, onOpenGuide }) => {
     const { state, actions } = useGame();
     const navigate = useNavigate();
+    const location = useLocation();
+    const { isMobile } = useViewportMode();
     const [showUserMenu, setShowUserMenu] = React.useState(false);
     const [showRulesModal, setShowRulesModal] = React.useState(false);
     const [showTabletopDrawer, setShowTabletopDrawer] = React.useState(false);
+    const [mobileMissionsOpen, setMobileMissionsOpen] = React.useState(false);
+    const [mobileMissionFilter, setMobileMissionFilter] = React.useState<'STORY' | 'SHIELD'>('STORY');
     const [liberationPayload, setLiberationPayload] = React.useState<LiberationCeremonyPayload | null>(null);
     const [cosmicAudioOn, setCosmicAudioOn] = React.useState(() => isCosmicAudioEnabled());
     const prevZonesRef = React.useRef(state.controlledZones);
@@ -151,10 +156,32 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
 
     React.useEffect(() => {
         setShowUserMenu(false);
-    }, [state.selectedMission]);
+        setMobileMissionsOpen(false);
+    }, [state.selectedMission, location.pathname]);
+
+    const mobileStoryMissions = React.useMemo(() => {
+        const list: { zoneKey: string; missions: Mission[] }[] = [];
+        Object.entries(groupedMissions).forEach(([zoneKey, items]) => {
+            if (zoneKey.startsWith('shield_') || items.length === 0) return;
+            list.push({ zoneKey, missions: items });
+        });
+        return list;
+    }, [groupedMissions]);
+
+    const mobileShieldMissions = React.useMemo(() => {
+        const list: { zoneKey: string; missions: Mission[] }[] = [];
+        Object.entries(groupedMissions).forEach(([zoneKey, items]) => {
+            if (!zoneKey.startsWith('shield_') || items.length === 0) return;
+            list.push({ zoneKey, missions: items });
+        });
+        return list;
+    }, [groupedMissions]);
+
+    const activeStoryMissionCount = mobileStoryMissions.reduce((acc, g) => acc + g.missions.length, 0);
+    const activeShieldMissionCount = mobileShieldMissions.reduce((acc, g) => acc + g.missions.length, 0);
 
     return (
-        <div className="flex flex-col h-screen w-full font-sans overflow-hidden relative transition-colors duration-500">
+        <div className="flex flex-col h-[100dvh] w-full font-sans overflow-hidden relative transition-colors duration-500">
             <MissionEditor
                 isOpen={state.showMissionEditor}
                 onClose={() => {
@@ -268,8 +295,8 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
             <header className="flex-none h-16 w-full max-w-full min-w-0 border-b border-cyan-900/50 bg-slate-900/40 backdrop-blur-md flex items-center justify-between gap-2 px-3 lg:px-5 z-30 relative overflow-visible">
                 <div className="absolute top-0 left-0 w-full h-[1px] bg-cyan-500/20 animate-scanline" />
 
-                <div className="flex items-center gap-3 min-w-0 shrink">
-                    <div className={`w-9 h-9 shrink-0 border-2 ${playerAlignment === 'ZOMBIE' ? 'border-lime-600' : 'border-cyan-500'} rounded-full flex items-center justify-center overflow-hidden bg-slate-950 shadow-[0_0_15px_rgba(6,182,212,0.4)] relative`}>
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink">
+                    <div className={`w-8 h-8 sm:w-9 sm:h-9 shrink-0 border-2 ${playerAlignment === 'ZOMBIE' ? 'border-lime-600' : 'border-cyan-500'} rounded-full flex items-center justify-center overflow-hidden bg-slate-950 shadow-[0_0_15px_rgba(6,182,212,0.4)] relative`}>
                         <img
                             src={playerAlignment === 'ZOMBIE' ? LOGO_ZOMBIE : LOGO_SHIELD}
                             alt="Logo"
@@ -279,9 +306,9 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                         <div className="absolute inset-0 bg-scan opacity-20 pointer-events-none" />
                     </div>
                     <div className="flex flex-col min-w-0">
-                        <h1 className="text-base lg:text-lg xl:text-xl font-black tracking-[0.18em] xl:tracking-[0.22em] text-white leading-none drop-shadow-md truncate">{t.header.project}</h1>
+                        <h1 className="text-[11px] sm:text-base lg:text-lg xl:text-xl font-black tracking-[0.11em] sm:tracking-[0.18em] xl:tracking-[0.22em] text-white leading-none drop-shadow-md truncate">{t.header.project}</h1>
                         <div className="flex items-center gap-2 mt-0.5">
-                            <div className="text-[9px] text-red-500 font-black tracking-widest animate-pulse flex items-center gap-1 truncate">
+                            <div className="text-[8px] sm:text-[9px] text-red-500 font-black tracking-wider sm:tracking-widest animate-pulse flex items-center gap-1 truncate">
                                 <span className="w-1.5 h-1.5 bg-red-600 rounded-full shrink-0" /> {t.header.failure}
                             </div>
                             <span className="hidden 2xl:inline text-[8px] text-cyan-700 font-mono">SIGNAL_STRENGTH: 88%</span>
@@ -289,12 +316,17 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2 lg:gap-2.5 shrink-0">
+                <div className="flex items-center gap-1.5 lg:gap-2.5 shrink-0">
+                    {isMobile && (
+                        <span className="inline-flex items-center gap-1 px-2 py-1 border border-cyan-700/70 bg-cyan-950/50 text-cyan-200 rounded-sm text-[10px] font-mono font-black tabular-nums">
+                            🧪 {state.totalVialsFound}/15
+                        </span>
+                    )}
                     <div id="guide-header-tools" className="flex items-center gap-1.5 lg:gap-2">
                         <button
                             type="button"
                             onClick={() => setShowTabletopDrawer(true)}
-                            className="flex items-center gap-1.5 px-2.5 py-1.5 border border-amber-500/60 bg-amber-950/35 hover:bg-amber-900/45 text-amber-200 rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-wider"
+                            className={`${isMobile ? 'hidden' : 'flex'} items-center gap-1.5 px-2.5 py-1.5 border border-amber-500/60 bg-amber-950/35 hover:bg-amber-900/45 text-amber-200 rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-wider`}
                             title={lang === 'es' ? 'Abrir utilidades de mesa (Dado 1d6, Agarre, Ronda y Exportar Crónica)' : 'Open tabletop utilities'}
                         >
                             <span>🎲</span>
@@ -303,7 +335,7 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                         <button
                             type="button"
                             onClick={() => setCosmicAudioOn(setCosmicAudioEnabled(!cosmicAudioOn))}
-                            className={`flex items-center gap-1 px-2 py-1.5 border rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-wider ${cosmicAudioOn ? 'border-fuchsia-500/70 bg-fuchsia-950/40 text-fuchsia-200 hover:bg-fuchsia-900/50' : 'border-slate-700 bg-slate-900/50 text-slate-400 hover:text-cyan-200 hover:border-cyan-700'}`}
+                            className={`${isMobile ? 'hidden' : 'flex'} items-center gap-1 px-2 py-1.5 border rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-wider ${cosmicAudioOn ? 'border-fuchsia-500/70 bg-fuchsia-950/40 text-fuchsia-200 hover:bg-fuchsia-900/50' : 'border-slate-700 bg-slate-900/50 text-slate-400 hover:text-cyan-200 hover:border-cyan-700'}`}
                             title={lang === 'es' ? 'Activar/silenciar efectos de sonido cósmicos (Web Audio)' : 'Toggle cosmic Web Audio sound effects'}
                         >
                             <span>{cosmicAudioOn ? '🔊' : '🔇'}</span>
@@ -312,17 +344,18 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                         <button
                             type="button"
                             onClick={() => setShowRulesModal(true)}
-                            className="flex items-center gap-1.5 px-2.5 py-1.5 border border-cyan-500/60 bg-cyan-950/40 hover:bg-cyan-900/50 text-cyan-200 rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-widest shadow-[0_0_12px_rgba(6,182,212,0.18)]"
+                            className="flex items-center gap-1.5 px-2 md:px-2.5 py-1.5 border border-cyan-500/60 bg-cyan-950/40 hover:bg-cyan-900/50 text-cyan-200 rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-widest shadow-[0_0_12px_rgba(6,182,212,0.18)]"
                             title={lang === 'es' ? 'Abrir referencia rápida de reglas Contagio Cero' : 'Open Contagio Cero quick rules'}
                         >
-                            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
-                            <span>{lang === 'es' ? 'REGLAS' : 'RULES'}</span>
+                            <span className="hidden md:inline w-1.5 h-1.5 rounded-full bg-cyan-400 shrink-0" />
+                            <span className="md:hidden">📖</span>
+                            <span className="hidden md:inline">{lang === 'es' ? 'REGLAS' : 'RULES'}</span>
                         </button>
                         {onOpenGuide && (
                             <button
                                 type="button"
                                 onClick={onOpenGuide}
-                                className="flex items-center gap-1.5 px-2.5 py-1.5 border border-emerald-500/60 bg-emerald-950/40 hover:bg-emerald-900/50 text-emerald-200 rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-widest shadow-[0_0_12px_rgba(16,185,129,0.18)]"
+                                className="flex items-center gap-1.5 px-2 md:px-2.5 py-1.5 border border-emerald-500/60 bg-emerald-950/40 hover:bg-emerald-900/50 text-emerald-200 rounded-sm transition-colors text-[10px] font-mono font-black uppercase tracking-widest shadow-[0_0_12px_rgba(16,185,129,0.18)]"
                                 title={lang === 'es' ? 'Abrir guía de pantalla y situación actual de la historia' : 'Open interactive screen guide & current story status'}
                             >
                                 <span className="font-black text-emerald-300">?</span>
@@ -353,7 +386,7 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                                 <div className="text-[9px] font-bold tracking-widest text-emerald-500/80">{t.header.saved}</div>
                             )}
                         </div>
-                        <button onClick={() => actions.setLang(lang === 'es' ? 'en' : 'es')} className="text-[11px] border border-cyan-700 px-2 py-1 hover:bg-cyan-900/50 transition-colors">
+                        <button onClick={() => actions.setLang(lang === 'es' ? 'en' : 'es')} className={`${isMobile ? 'hidden' : 'inline-flex'} text-[11px] border border-cyan-700 px-2 py-1 hover:bg-cyan-900/50 transition-colors`}>
                             {lang.toUpperCase()}
                         </button>
                         <div className="hidden xl:flex flex-col items-end">
@@ -365,7 +398,7 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                             </span>
                         </div>
                         {isFullAdmin && (
-                            <button onClick={() => actions.setShowAdminPanel(true)} className="text-[11px] bg-cyan-900/30 text-cyan-300 border border-cyan-700 px-2.5 py-1 hover:bg-cyan-900/50 transition-colors">
+                            <button onClick={() => actions.setShowAdminPanel(true)} className={`${isMobile ? 'hidden' : 'inline-flex'} text-[11px] bg-cyan-900/30 text-cyan-300 border border-cyan-700 px-2.5 py-1 hover:bg-cyan-900/50 transition-colors`}>
                                 ADMIN
                             </button>
                         )}
@@ -373,11 +406,40 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                             <button
                                 onClick={() => setShowUserMenu((prev) => !prev)}
                                 className="text-[11px] bg-slate-900/60 text-cyan-200 border border-cyan-900 px-2.5 py-1 hover:bg-slate-800 transition-colors"
+                                aria-label={lang === 'es' ? 'Menú de usuario' : 'User menu'}
                             >
-                                {lang === 'es' ? 'USUARIO' : 'USER'}
+                                {isMobile ? '☰' : (lang === 'es' ? 'USUARIO' : 'USER')}
                             </button>
                             {showUserMenu && (
                                 <div className="absolute right-0 top-10 z-50 w-64 border border-cyan-900 bg-slate-950/95 shadow-2xl p-2 flex flex-col gap-2">
+                                    {isMobile && (
+                                        <div className="grid grid-cols-3 gap-1.5 border-b border-slate-800 pb-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    actions.toggleDimension();
+                                                    setShowUserMenu(false);
+                                                }}
+                                                className={`py-1.5 text-[10px] font-mono font-black border rounded-sm ${playerAlignment === 'ZOMBIE' ? 'border-lime-500 text-lime-300 bg-lime-950/40' : 'border-cyan-500 text-cyan-200 bg-cyan-950/40'}`}
+                                            >
+                                                {playerAlignment === 'ZOMBIE' ? 'ZOMBI' : 'HÉROE'}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => actions.setLang(lang === 'es' ? 'en' : 'es')}
+                                                className="py-1.5 text-[10px] font-mono font-black border border-cyan-700 text-cyan-200 bg-slate-900 rounded-sm"
+                                            >
+                                                IDIOMA: {lang.toUpperCase()}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setCosmicAudioOn(setCosmicAudioEnabled(!cosmicAudioOn))}
+                                                className={`py-1.5 text-[10px] font-mono font-black border rounded-sm ${cosmicAudioOn ? 'border-fuchsia-500 text-fuchsia-200 bg-fuchsia-950/40' : 'border-slate-700 text-slate-400 bg-slate-900'}`}
+                                            >
+                                                {cosmicAudioOn ? '🔊 SFX' : '🔇 SFX'}
+                                            </button>
+                                        </div>
+                                    )}
                                     {(state.isGuest || isFullAdmin) && (
                                         <div className="border border-purple-900/60 bg-purple-950/20 p-2 space-y-1.5">
                                             <div className="flex items-center justify-between text-[9px] font-mono font-black uppercase tracking-wider text-purple-300">
@@ -463,8 +525,8 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                 </div>
             </header>
 
-            <div className="flex-1 flex overflow-hidden relative">
-                {!hideSidebar && (
+            <div className="flex-1 flex overflow-hidden relative min-h-0">
+                {!hideSidebar && !isMobile && (
                 <aside className={`flex-none glass-panel border-r border-cyan-900/50 flex flex-col z-20 shadow-2xl overflow-hidden relative transition-all duration-300 ${state.isSidebarCollapsed ? 'w-12' : 'w-80'}`}>
                     <button onClick={() => actions.setIsSidebarCollapsed(!state.isSidebarCollapsed)} className="absolute top-1/2 -right-3 w-6 h-12 bg-cyan-900 border border-cyan-600 rounded-l flex items-center justify-center z-50 hover:bg-cyan-800 transition-colors" style={{ transform: 'translateY(-50%)' }}>
                         <span className="text-xs text-cyan-200">{state.isSidebarCollapsed ? '>' : '<'}</span>
@@ -670,9 +732,193 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                 )}
 
                 <main id="guide-map-canvas" className="flex-1 relative bg-slate-950 overflow-hidden">{children}</main>
+
+                {/* MOBILE FULL-SCREEN MISSIONS SHEET (< 768px) */}
+                {isMobile && mobileMissionsOpen && (
+                    <div className="absolute inset-0 z-40 flex flex-col bg-[#030916]/98 backdrop-blur-md font-mono animate-fade-in">
+                        <div className="px-4 py-3 border-b border-cyan-900/60 bg-slate-900/70 flex items-center justify-between gap-2 shrink-0">
+                            <div>
+                                <div className="text-[9px] font-black uppercase tracking-[0.22em] text-cyan-400">
+                                    {lang === 'es' ? 'DIRECTORIO TÁCTICO' : 'TACTICAL DIRECTORY'}
+                                </div>
+                                <div className="text-xs font-black text-white">
+                                    {completedCampaignCount}/{totalMissions} {lang === 'es' ? 'misiones historia' : 'story missions'} · <span className={threatStatus.color}>{threatStatus.label}</span>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setMobileMissionsOpen(false)}
+                                className="px-2.5 py-1 border border-slate-700 bg-slate-950 text-slate-300 text-xs font-black rounded-sm"
+                            >
+                                ✕
+                            </button>
+                        </div>
+
+                        {/* Story vs S.H.I.E.L.D. Segmented Filter */}
+                        <div className="grid grid-cols-2 gap-2 px-4 py-2.5 border-b border-slate-800 bg-slate-950/80 shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => setMobileMissionFilter('STORY')}
+                                className={`py-2 text-[10px] font-black uppercase tracking-wider border rounded-sm transition-colors ${
+                                    mobileMissionFilter === 'STORY'
+                                        ? 'border-yellow-400 bg-yellow-950/40 text-yellow-200'
+                                        : 'border-slate-800 bg-slate-900/60 text-slate-400'
+                                }`}
+                            >
+                                ◆ {lang === 'es' ? 'HISTORIA' : 'STORY'} ({activeStoryMissionCount})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setMobileMissionFilter('SHIELD')}
+                                className={`py-2 text-[10px] font-black uppercase tracking-wider border rounded-sm transition-colors ${
+                                    mobileMissionFilter === 'SHIELD'
+                                        ? 'border-cyan-400 bg-cyan-950/45 text-cyan-200'
+                                        : 'border-slate-800 bg-slate-900/60 text-slate-400'
+                                }`}
+                            >
+                                ⬡ S.H.I.E.L.D. ({activeShieldMissionCount})
+                            </button>
+                        </div>
+
+                        {/* Mobile Touch Mission Cards */}
+                        <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
+                            {(mobileMissionFilter === 'STORY' ? mobileStoryMissions : mobileShieldMissions).map(({ zoneKey, missions }) => {
+                                const baseFaction = zoneKey.replace('shield_', '');
+                                const factionLabel = zoneKey === 'galactus'
+                                    ? 'EVENTO OMEGA // GALACTUS'
+                                    : (t.factions[baseFaction as keyof typeof t.factions]?.name || baseFaction.toUpperCase());
+                                return (
+                                    <div key={zoneKey} className="space-y-1.5">
+                                        <div className="text-[9.5px] font-black uppercase tracking-wider text-slate-400 px-1 flex items-center justify-between">
+                                            <span>{factionLabel}</span>
+                                            <span className="text-slate-500">{missions.length}</span>
+                                        </div>
+                                        {missions.map((mission) => {
+                                            const isShield = mission.type === 'SHIELD_BASE';
+                                            const isBoss = Boolean(mission.type && mission.type.startsWith('BOSS'));
+                                            return (
+                                                <button
+                                                    key={mission.id}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setMobileMissionsOpen(false);
+                                                        actions.handleMissionSelect(mission);
+                                                    }}
+                                                    className={`w-full text-left p-3.5 border rounded-sm transition-colors ${
+                                                        isBoss
+                                                            ? 'border-purple-500/60 bg-purple-950/30 text-white'
+                                                            : isShield
+                                                                ? 'border-cyan-500/45 bg-cyan-950/25 text-white'
+                                                                : 'border-yellow-500/45 bg-slate-900/80 text-white'
+                                                    }`}
+                                                >
+                                                    <div className="flex items-center justify-between gap-2 mb-1">
+                                                        <span className="text-[9.5px] font-black text-slate-400 uppercase">
+                                                            {mission.location.state} · {mission.threatLevel}
+                                                        </span>
+                                                        <div className="flex items-center gap-1 shrink-0">
+                                                            {mission.guaranteedCureVial ? (
+                                                                <span className="text-[8.5px] font-black border border-cyan-400/70 bg-cyan-950/70 text-cyan-200 px-1.5 py-0.5 rounded-sm">VIAL</span>
+                                                            ) : (mission.cureVialChance || 0) > 0 ? (
+                                                                <span className="text-[8.5px] font-black border border-amber-400/70 bg-amber-950/70 text-amber-200 px-1.5 py-0.5 rounded-sm">VIAL {mission.cureVialChance}%</span>
+                                                            ) : null}
+                                                        </div>
+                                                    </div>
+                                                    <div className="text-xs font-black uppercase tracking-wide leading-snug">
+                                                        {mission.title}
+                                                    </div>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
             </div>
 
-            <NewsTicker alignment={playerAlignment || 'ALIVE'} worldStage={worldStage} urgentMessage={tickerMessage} controlledZones={state.controlledZones} />
+            {(!isMobile || tickerMessage) && (
+                <NewsTicker alignment={playerAlignment || 'ALIVE'} worldStage={worldStage} urgentMessage={tickerMessage} controlledZones={state.controlledZones} />
+            )}
+
+            {/* MOBILE BOTTOM NAVIGATION BAR (4 Thumb Tabs · Native App Feel) */}
+            {isMobile && (
+                <nav
+                    aria-label={lang === 'es' ? 'Navegación móvil' : 'Mobile navigation'}
+                    className="flex-none grid grid-cols-4 border-t border-cyan-900/70 bg-[#040a18]/98 backdrop-blur-md z-40 font-mono"
+                    style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+                >
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setMobileMissionsOpen(false);
+                            if (location.pathname !== '/map') navigate('/map');
+                        }}
+                        className={`flex flex-col items-center justify-center py-2.5 gap-0.5 text-[9.5px] font-black uppercase tracking-wider transition-colors ${
+                            location.pathname === '/map' && !mobileMissionsOpen
+                                ? (playerAlignment === 'ZOMBIE' ? 'text-lime-300 bg-lime-950/35 border-t-2 border-lime-400' : 'text-cyan-300 bg-cyan-950/35 border-t-2 border-cyan-400')
+                                : 'text-slate-400 border-t-2 border-transparent'
+                        }`}
+                    >
+                        <span className="text-sm leading-none">🗺️</span>
+                        <span>{lang === 'es' ? 'MAPA' : 'MAP'}</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => {
+                            if (location.pathname !== '/map') {
+                                navigate('/map');
+                                setMobileMissionsOpen(true);
+                            } else {
+                                setMobileMissionsOpen((prev) => !prev);
+                            }
+                        }}
+                        className={`relative flex flex-col items-center justify-center py-2.5 gap-0.5 text-[9.5px] font-black uppercase tracking-wider transition-colors ${
+                            mobileMissionsOpen
+                                ? 'text-yellow-300 bg-yellow-950/30 border-t-2 border-yellow-400'
+                                : 'text-slate-400 border-t-2 border-transparent'
+                        }`}
+                    >
+                        <span className="text-sm leading-none">📋</span>
+                        <span>{lang === 'es' ? 'MISIONES' : 'OPS'}</span>
+                        {activeStoryMissionCount > 0 && (
+                            <span className="absolute top-1.5 right-3 min-w-[16px] h-4 px-1 rounded-full bg-yellow-400 text-slate-950 text-[8.5px] font-black flex items-center justify-center">
+                                {activeStoryMissionCount}
+                            </span>
+                        )}
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setMobileMissionsOpen(false);
+                            navigate('/bunker');
+                        }}
+                        className={`flex flex-col items-center justify-center py-2.5 gap-0.5 text-[9.5px] font-black uppercase tracking-wider transition-colors ${
+                            location.pathname === '/bunker'
+                                ? (playerAlignment === 'ZOMBIE' ? 'text-lime-300 bg-lime-950/35 border-t-2 border-lime-400' : 'text-cyan-300 bg-cyan-950/35 border-t-2 border-cyan-400')
+                                : 'text-slate-400 border-t-2 border-transparent'
+                        }`}
+                    >
+                        <span className="text-sm leading-none">🛡️</span>
+                        <span>{playerAlignment === 'ZOMBIE' ? 'COLMENA' : 'BÚNKER'}</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setMobileMissionsOpen(false);
+                            setShowTabletopDrawer(true);
+                        }}
+                        className="flex flex-col items-center justify-center py-2.5 gap-0.5 text-[9.5px] font-black uppercase tracking-wider text-amber-300/90 border-t-2 border-transparent active:bg-amber-950/35"
+                    >
+                        <span className="text-sm leading-none">🎲</span>
+                        <span>{lang === 'es' ? 'MESA' : 'TABLE'}</span>
+                    </button>
+                </nav>
+            )}
         </div>
     );
 };

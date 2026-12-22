@@ -233,6 +233,7 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
     const [viewingSheet, setViewingSheet] = useState<string | null>(null);
     const [canLeaveBunker, setCanLeaveBunker] = useState(false);
     const [selectedCampaignMissionId, setSelectedCampaignMissionId] = useState<string | null>(null);
+    const [mobileBunkerTab, setMobileBunkerTab] = useState<'ROSTER' | 'PRISON' | 'INTEL'>('ROSTER');
 
     // ESTADO PARA EL MODAL DE CONFIRMACIÃ“N
     const [confirmModal, setConfirmModal] = useState<{
@@ -652,11 +653,48 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                 </div>
             </div>
 
-            {/* MAIN GRID (Responsive: stacks cleanly below lg so right edge never clips) */}
-            <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0 overflow-y-auto lg:overflow-hidden min-h-0 min-w-0">
+            {/* MOBILE 3-TAB BAR (< lg) — Clean thumb switching between Squad, Prison/Fridge & Chronicle */}
+            <div className="lg:hidden grid grid-cols-3 border-b border-cyan-900/70 bg-slate-950/95 shrink-0 font-mono text-[10px] font-black uppercase tracking-wider">
+                <button
+                    type="button"
+                    onClick={() => setMobileBunkerTab('ROSTER')}
+                    className={`py-2.5 px-2 border-b-2 transition-colors truncate ${
+                        mobileBunkerTab === 'ROSTER'
+                            ? 'border-cyan-400 bg-cyan-950/35 text-cyan-200'
+                            : 'border-transparent text-slate-400'
+                    }`}
+                >
+                    🦸 {playerAlignment === 'ZOMBIE' ? 'HORDA' : 'AESIR'} ({availableHeroes.length + deployedHeroes.length})
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setMobileBunkerTab('PRISON')}
+                    className={`py-2.5 px-2 border-b-2 transition-colors truncate ${
+                        mobileBunkerTab === 'PRISON'
+                            ? 'border-fuchsia-400 bg-fuchsia-950/35 text-fuchsia-200'
+                            : 'border-transparent text-slate-400'
+                    }`}
+                >
+                    🔒 {isSpanishLanguage(language) ? 'CÁRCEL' : 'PRISON'} · 🧪{omegaCylinders}
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setMobileBunkerTab('INTEL')}
+                    className={`py-2.5 px-2 border-b-2 transition-colors truncate ${
+                        mobileBunkerTab === 'INTEL'
+                            ? 'border-emerald-400 bg-emerald-950/30 text-emerald-200'
+                            : 'border-transparent text-slate-400'
+                    }`}
+                >
+                    📖 {isSpanishLanguage(language) ? 'BITÁCORA' : 'LOG'} ({completedCampaignMissions.length})
+                </button>
+            </div>
+
+            {/* MAIN GRID (Desktop 3-col untouched; Mobile shows active tab cleanly at full height) */}
+            <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0 overflow-hidden min-h-0 min-w-0">
 
                 {/* LEFT COLUMN: ROSTER */}
-                <div id="guide-bunker-roster" className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-cyan-900/60 bg-slate-900/25 flex flex-col min-w-0 lg:h-full lg:overflow-hidden relative">
+                <div id="guide-bunker-roster" className={`${mobileBunkerTab === 'ROSTER' ? 'flex' : 'hidden lg:flex'} lg:col-span-3 lg:border-r border-cyan-900/60 bg-slate-900/25 flex-col min-w-0 h-full overflow-hidden relative`}>
                     <div className="shrink-0 border-b border-cyan-900/60 bg-slate-900/80 px-4 py-3.5">
                         <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
@@ -716,7 +754,7 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                 </div>
 
                 {/* CENTER COLUMN: INTEL & CAMPAIGN LOG */}
-                <div id="guide-bunker-intel" className="lg:col-span-6 flex flex-col bg-slate-950 relative lg:h-full lg:overflow-hidden min-h-0 min-w-0">
+                <div id="guide-bunker-intel" className={`${mobileBunkerTab === 'INTEL' ? 'flex' : 'hidden lg:flex'} lg:col-span-6 flex-col bg-slate-950 relative h-full overflow-y-auto lg:overflow-hidden min-h-0 min-w-0`}>
                     {/* THREAT MONITOR */}
                     <div className="border-b border-cyan-900/60 px-5 py-3.5 shrink-0 bg-slate-900/35">
                         <div className="flex items-center justify-between gap-3 mb-2.5">
@@ -759,7 +797,7 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                         </div>
 
                         {completedCampaignMissions.length > 0 ? (
-                            <div className="grid min-h-0 flex-1 grid-cols-[minmax(190px,0.38fr)_minmax(0,0.62fr)] gap-3.5 overflow-hidden">
+                            <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(190px,0.38fr)_minmax(0,0.62fr)] gap-3.5 overflow-y-auto md:overflow-hidden">
                                 <div className="min-h-0 overflow-y-auto space-y-2 pr-1.5 scrollbar-thin scrollbar-thumb-emerald-900">
                                     {completedCampaignMissions.map((mission) => {
                                         const isSelected = selectedCampaignMission?.id === mission.id;
@@ -865,7 +903,7 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                 </div>
 
                 {/* RIGHT COLUMN: PRISON & OMEGA FRIDGE */}
-                <div id="guide-bunker-right" className="lg:col-span-3 border-t lg:border-t-0 lg:border-l border-cyan-900/60 bg-slate-900/25 flex flex-col lg:h-full min-h-0 min-w-0 lg:overflow-hidden">
+                <div id="guide-bunker-right" className={`${mobileBunkerTab === 'PRISON' ? 'flex' : 'hidden lg:flex'} lg:col-span-3 lg:border-l border-cyan-900/60 bg-slate-900/25 flex-col h-full min-h-0 min-w-0 overflow-y-auto lg:overflow-hidden`}>
                     <div className="p-4 border-b border-cyan-900/60 flex-1 min-h-0 flex flex-col bg-slate-950/35">
                         <div className="flex items-center justify-between gap-2 shrink-0">
                             <div className="min-w-0">

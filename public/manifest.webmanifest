@@ -1,0 +1,24 @@
+{
+  "name": "Proyecto: Lázaro — Contagio Cero",
+  "short_name": "Contagio Cero",
+  "description": "Web Companion táctica de la campaña Marvel Zombies: Contagio Cero (Sistema ARGUS).",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "icons": [
+    {
+      "src": "https://cdn.jsdelivr.net/gh/jaz206/MisionesMZC@main/Iconos/shield-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://cdn.jsdelivr.net/gh/jaz206/MisionesMZC@main/Iconos/shield-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

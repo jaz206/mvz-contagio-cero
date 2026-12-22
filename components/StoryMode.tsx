@@ -77,7 +77,9 @@ export const StoryMode: React.FC<StoryModeProps> = ({
     const dossierRef = useRef<DossierFlipBookHandle>(null);
 
     const [currentIndex, setCurrentIndex] = useState(startAtChoice ? slides.length : 0);
-    const [visualMode, setVisualMode] = useState<StoryVisualMode>('DOSSIER');
+    const [visualMode, setVisualMode] = useState<StoryVisualMode>(() =>
+        typeof window !== 'undefined' && window.matchMedia?.('(max-width: 767px)').matches ? 'MOTION_COMIC' : 'DOSSIER'
+    );
     const [autoPlay, setAutoPlay] = useState(false);
     const [dossierOnCover, setDossierOnCover] = useState(true);
     const [dossierOnBackCover, setDossierOnBackCover] = useState(false);

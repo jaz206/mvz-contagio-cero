@@ -126,6 +126,7 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
     const [viewingSheet, setViewingSheet] = useState<string | null>(null);
     const [dbHeroes, setDbHeroes] = useState<HeroTemplate[]>([]);
     const [loadingDb, setLoadingDb] = useState(true);
+    const [mobileWizardStep, setMobileWizardStep] = useState<1 | 2 | 3>(2);
 
     const isEs = language === 'es';
     const isZombie = playerAlignment === 'ZOMBIE';
@@ -495,7 +496,7 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
     };
 
     return (
-        <div className="fixed inset-0 z-[80] flex h-screen w-screen flex-col overflow-hidden bg-[#030712] font-mono text-slate-100">
+        <div className="fixed inset-0 z-[80] flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#030712] font-mono text-slate-100">
             <style>{`
                 .holo-card-perspective {
                     perspective: 900px;
@@ -932,7 +933,7 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                 </nav>
 
                 <div className="flex items-center gap-2 shrink-0">
-                    <div className="relative w-40 sm:w-48 xl:w-56">
+                    <div className={`relative ${mobileWizardStep === 2 ? 'w-36 sm:w-48' : 'hidden lg:block'} xl:w-56`}>
                         <input
                             type="text"
                             value={searchTerm}
@@ -958,10 +959,52 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                 </div>
             </header>
 
-            {/* 3-Column Balanced Responsive Command Deck — Catalog gets maximum fluid width */}
-            <div className="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)_316px] xl:grid-cols-[268px_minmax(0,1fr)_336px] 2xl:grid-cols-[280px_minmax(0,1fr)_350px] min-h-0 overflow-y-auto lg:overflow-hidden">
+            {/* MOBILE 3-STEP WIZARD TAB BAR (< lg) — Clean focused step switching */}
+            <nav
+                aria-label={isEs ? 'Pasos de despliegue móvil' : 'Mobile deployment steps'}
+                className="relative z-20 lg:hidden grid grid-cols-3 border-b border-slate-800 bg-slate-950/95 shrink-0 font-mono text-[10px] font-black uppercase tracking-wider"
+            >
+                <button
+                    type="button"
+                    onClick={() => setMobileWizardStep(1)}
+                    className={`py-2.5 px-1.5 border-b-2 transition-colors truncate ${
+                        mobileWizardStep === 1
+                            ? (isZombie ? 'border-lime-400 bg-lime-950/35 text-lime-200' : 'border-cyan-400 bg-cyan-950/35 text-cyan-200')
+                            : 'border-transparent text-slate-400'
+                    }`}
+                >
+                    ✓ 01 · {isEs ? 'CAJAS' : 'BOXES'} ({ownedExpansions.size})
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setMobileWizardStep(2)}
+                    className={`py-2.5 px-1.5 border-b-2 transition-colors truncate ${
+                        mobileWizardStep === 2
+                            ? (isZombie ? 'border-lime-400 bg-lime-950/35 text-lime-200' : 'border-cyan-400 bg-cyan-950/35 text-cyan-200')
+                            : 'border-transparent text-slate-400'
+                    }`}
+                >
+                    02 · {isEs ? 'HÉROES' : 'HEROES'}
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setMobileWizardStep(3)}
+                    className={`py-2.5 px-1.5 border-b-2 transition-colors truncate ${
+                        mobileWizardStep === 3
+                            ? 'border-emerald-400 bg-emerald-950/35 text-emerald-200'
+                            : selectedHeroes.length > 0
+                                ? 'border-transparent text-emerald-300'
+                                : 'border-transparent text-slate-500'
+                    }`}
+                >
+                    03 · AESIR ({selectedHeroes.length}/6)
+                </button>
+            </nav>
+
+            {/* 3-Column Balanced Responsive Command Deck — Desktop 3-col untouched; Mobile renders active Wizard step */}
+            <div className="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-[248px_minmax(0,1fr)_316px] xl:grid-cols-[268px_minmax(0,1fr)_336px] 2xl:grid-cols-[280px_minmax(0,1fr)_350px] min-h-0 overflow-hidden">
                 {/* LEFT: PASO 01 — OWNED EXPANSIONS */}
-                <aside className="border-b lg:border-b-0 lg:border-r border-slate-800/80 bg-slate-950/75 flex flex-col min-h-0 lg:h-full">
+                <aside className={`${mobileWizardStep === 1 ? 'flex' : 'hidden lg:flex'} lg:border-r border-slate-800/80 bg-slate-950/75 flex-col min-h-0 h-full`}>
                     <div className="border-b border-slate-800/80 px-3.5 py-3 bg-slate-900/50 shrink-0 space-y-2.5">
                         <div className="flex items-start justify-between gap-2">
                             <div>
@@ -1017,7 +1060,7 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                         </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto p-2.5 space-y-3 scrollbar-thin scrollbar-thumb-slate-700 max-h-60 lg:max-h-none">
+                    <div className="flex-1 overflow-y-auto p-2.5 space-y-3 scrollbar-thin scrollbar-thumb-slate-700">
                         <div className="space-y-1.5">
                             <div className="px-1 text-[8.5px] font-black uppercase tracking-[0.22em] text-slate-500">
                                 {isEs ? 'CAJA BASE' : 'CORE BOX'}
@@ -1038,7 +1081,7 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                 </aside>
 
                 {/* CENTER: PASO 02 — AVAILABLE AGENTS GALLERY */}
-                <main className="flex flex-col min-h-0 lg:h-full bg-slate-950/35">
+                <main className={`${mobileWizardStep === 2 ? 'flex' : 'hidden lg:flex'} flex-col min-h-0 h-full bg-slate-950/35`}>
                     {/* Unified Filter & Live Telemetry Bar */}
                     <div className="border-b border-slate-800/80 bg-slate-900/45 px-3.5 py-2 shrink-0 space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -1189,7 +1232,7 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                 </main>
 
                 {/* RIGHT: PASO 03 — ACTIVE AESIR SQUAD MANIFEST (6 DEPLOYMENT PODS) */}
-                <aside className="border-t lg:border-t-0 lg:border-l border-slate-800/80 bg-slate-950/80 flex flex-col min-h-0 lg:h-full">
+                <aside className={`${mobileWizardStep === 3 ? 'flex' : 'hidden lg:flex'} lg:border-l border-slate-800/80 bg-slate-950/80 flex-col min-h-0 h-full`}>
                     <div className="border-b border-slate-800/80 px-3.5 py-3 bg-slate-900/50 shrink-0 space-y-2.5">
                         <div className="flex items-start justify-between gap-2">
                             <div>
@@ -1421,6 +1464,59 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                     </div>
                 </aside>
             </div>
+
+            {/* MOBILE WIZARD BOTTOM ACTION BAR (< lg · Steps 1 & 2) */}
+            {mobileWizardStep !== 3 && (
+                <div
+                    className="relative z-20 lg:hidden flex-none border-t border-cyan-900/70 bg-slate-950/98 px-3.5 py-2.5 flex items-center justify-between gap-2.5 font-mono"
+                    style={{ paddingBottom: 'calc(0.625rem + env(safe-area-inset-bottom, 0px))' }}
+                >
+                    {mobileWizardStep === 1 ? (
+                        <>
+                            <div className="text-[10px] text-slate-300">
+                                <span className="font-black text-cyan-300">{ownedExpansions.size}/{GAME_EXPANSIONS.length}</span> {isEs ? 'cajas' : 'boxes'} · {totalOwnedAlignmentHeroes} {isEs ? 'disp.' : 'avail.'}
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setMobileWizardStep(2)}
+                                className={`px-4 py-2 text-[11px] font-black uppercase tracking-wider rounded-sm ${bgColor}`}
+                            >
+                                {isEs ? 'ELEGIR HÉROES →' : 'PICK HEROES →'}
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <div className="flex items-center gap-1.5 min-w-0">
+                                <span className={`text-xs font-black tabular-nums ${selectedHeroes.length > 0 ? 'text-emerald-300' : 'text-slate-400'}`}>
+                                    {selectedHeroes.length}/6
+                                </span>
+                                <div className="flex -space-x-1.5 overflow-hidden">
+                                    {selectedHeroes.slice(0, 6).map((h) => (
+                                        <img
+                                            key={h.id}
+                                            src={h.imageUrl}
+                                            alt={h.alias}
+                                            className="w-6 h-6 rounded-full object-cover object-top border border-emerald-400 bg-slate-900"
+                                            referrerPolicy="no-referrer"
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setMobileWizardStep(3)}
+                                className={`px-4 py-2 text-[11px] font-black uppercase tracking-wider rounded-sm shrink-0 ${
+                                    selectedHeroes.length > 0
+                                        ? (isZombie ? 'bg-lime-400 text-slate-950' : 'bg-emerald-400 text-slate-950')
+                                        : 'border border-slate-700 bg-slate-900 text-slate-300'
+                                }`}
+                            >
+                                {isEs ? `VER AESIR (${selectedHeroes.length}/6) →` : `REVIEW (${selectedHeroes.length}/6) →`}
+                            </button>
+                        </>
+                    )}
+                </div>
+            )}
         </div>
     );
 };

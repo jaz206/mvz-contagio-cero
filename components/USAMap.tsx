@@ -6,6 +6,7 @@ import { CosmicArcState, USATopoJSON, Mission, WorldStage } from '../types';
 import { translations, Language } from '../translations';
 import { GITHUB_ZOMBIE_LOGO_URL, GITHUB_SHIELD_LOGO_URL } from '../services/characterGithubImageService';
 import { computeGalactusEmergence, SURFER_HUNTING_MAX_TURNS } from '../utils/cosmicStateMachine';
+import { useViewportMode } from '../hooks/useViewportMode';
 import {
     playAnomalyPulse,
     playGalactusDefeated,
@@ -75,7 +76,10 @@ export const USAMap: React.FC<USAMapProps> = ({
     const gMissionsRef = useRef<d3.Selection<SVGGElement, unknown, null, undefined> | null>(null);
     const gTokensRef = useRef<d3.Selection<SVGGElement, unknown, null, undefined> | null>(null);
     const zoomBehaviorRef = useRef<d3.ZoomBehavior<SVGSVGElement, unknown> | null>(null);
+    const projectionRef = useRef<d3.GeoProjection | null>(null);
     const [isZoomed, setIsZoomed] = useState(false);
+    const [showMobileLegend, setShowMobileLegend] = useState(false);
+    const { isMobile, isTouch } = useViewportMode();
     const [isRevealShaking, setIsRevealShaking] = useState(false);
 
     const galactusEmergence = useMemo(() => {
@@ -228,20 +232,30 @@ export const USAMap: React.FC<USAMapProps> = ({
     }, []);
 
     useEffect(() => {
-        if (!containerRef.current) return;
-        const observer = new ResizeObserver(entries => {
+        const el = containerRef.current;
+        if (!el) return;
+
+        const updateFromRect = (rect: { width: number; height: number }) => {
+            if (rect.width > 0 && rect.height > 0) {
+                setDimensions((prev) =>
+                    Math.abs(prev.width - rect.width) < 1 && Math.abs(prev.height - rect.height) < 1
+                        ? prev
+                        : { width: rect.width, height: rect.height }
+                );
+            }
+        };
+
+        updateFromRect(el.getBoundingClientRect());
+
+        const observer = new ResizeObserver((entries) => {
             window.requestAnimationFrame(() => {
                 if (!Array.isArray(entries) || !entries.length) return;
-                const entry = entries[0];
-                const { width, height } = entry.contentRect;
-                if (width > 0 && height > 0) {
-                    setDimensions({ width, height });
-                }
+                updateFromRect(entries[0].contentRect);
             });
         });
-        observer.observe(containerRef.current);
+        observer.observe(el);
         return () => observer.disconnect();
-    }, []);
+    }, [loading, error]);
 
     const { projection, pathGenerator } = useMemo(() => {
         if (!usData || !usData.objects || !usData.objects.states || dimensions.width === 0 || dimensions.height === 0) {
@@ -249,13 +263,22 @@ export const USAMap: React.FC<USAMapProps> = ({
         }
         try {
             const statesFeatureCollection = feature(usData as any, usData.objects.states as any);
-            const proj = d3.geoAlbersUsa().fitSize([dimensions.width, dimensions.height], statesFeatureCollection as any);
+            const padX = dimensions.width < 640 ? 10 : 0;
+            const padY = dimensions.width < 640 ? 12 : 0;
+            const proj = d3.geoAlbersUsa().fitExtent(
+                [[padX, padY], [Math.max(padX + 10, dimensions.width - padX), Math.max(padY + 10, dimensions.height - padY)]],
+                statesFeatureCollection as any
+            );
             const path = d3.geoPath().projection(proj);
             return { projection: proj, pathGenerator: path };
         } catch (e) {
             return { projection: null, pathGenerator: null };
         }
     }, [usData, dimensions]);
+
+    useEffect(() => {
+        projectionRef.current = projection;
+    }, [projection]);
 
     // --- LÓGICA DE DESBLOQUEO DE ZONAS (HELPER) ---
     const isZoneUnlocked = (zone: 'magneto' | 'kingpin' | 'hulk' | 'doom') => {
@@ -504,9 +527,10 @@ export const USAMap: React.FC<USAMapProps> = ({
 
                     svg.selectAll('text.label').style('font-size', `${Math.max(4.5, 8.5 / Math.pow(k, 0.85))}px`);
 
-                    if (gMissionsRef.current) {
+                    if (gMissionsRef.current && projectionRef.current) {
+                        const activeProj = projectionRef.current;
                         gMissionsRef.current.selectAll('g.mission-marker').attr('transform', function (d: any) {
-                            const coords = projection(d.location.coordinates);
+                            const coords = activeProj(d.location.coordinates);
                             return coords ? `translate(${coords[0]}, ${coords[1]}) scale(${mScale})` : 'translate(-100,-100)';
                         });
                     }
@@ -629,8 +653,11 @@ export const USAMap: React.FC<USAMapProps> = ({
                 },
                 (update) => {
                     update.select('path.controlled-zone-fill')
+                        .attr('d', pathGenerator as any)
                         .style('fill', safeHatchUrl)
                         .style('stroke', safeStrokeColor);
+                    update.select('path.controlled-zone-border')
+                        .attr('d', pathGenerator as any);
                     return update;
                 },
                 (exit) => exit.remove()
@@ -1027,6 +1054,7 @@ export const USAMap: React.FC<USAMapProps> = ({
                 onMissionSelect(d);
             })
             .on('mouseenter', (event, d) => {
+                if (isTouch || isMobile) return;
                 const factionName = getFactionName(d.location.state);
                 setTooltip({ x: event.clientX, y: event.clientY, mission: d, factionName });
                 gMissions.selectAll(`path.mission-line[data-target="${d.id}"]`)
@@ -1936,6 +1964,41 @@ export const USAMap: React.FC<USAMapProps> = ({
                     </div>
                 </div>
             )}
+
+            {/* Mobile Compact Legend Toggle Button (< 640px) */}
+            <div className="sm:hidden absolute bottom-3 left-3 z-30 flex flex-col items-start gap-2 font-mono">
+                {showMobileLegend && (
+                    <div className="bg-slate-950/95 backdrop-blur-md border border-cyan-700/70 px-3 py-2.5 rounded-sm shadow-2xl text-[10px] space-y-1.5 min-w-[205px]">
+                        <div className="flex items-center justify-between border-b border-slate-800 pb-1 text-[9px] font-black uppercase tracking-widest text-cyan-400">
+                            <span>{language === 'es' ? 'LEYENDA MAPA' : 'MAP LEGEND'}</span>
+                            <button type="button" onClick={() => setShowMobileLegend(false)} className="text-slate-400 px-1">✕</button>
+                        </div>
+                        <div className="flex items-center gap-2 text-yellow-200">
+                            <span className="text-yellow-400">◆</span>
+                            <span>{language === 'es' ? 'Historia Principal' : 'Main Story'}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-sky-300">
+                            <span className="text-sky-400">⬡</span>
+                            <span>{language === 'es' ? 'Base S.H.I.E.L.D. (Opc.)' : 'S.H.I.E.L.D. Base'}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-fuchsia-300">
+                            <span className="text-fuchsia-400">★</span>
+                            <span>{language === 'es' ? 'Jefe de Arco / Omega' : 'Arc / Omega Boss'}</span>
+                        </div>
+                        <div className="flex items-center gap-2 text-emerald-300">
+                            <span className="text-emerald-400">✓</span>
+                            <span>{language === 'es' ? 'Sector Seguro / Completada' : 'Secured / Completed'}</span>
+                        </div>
+                    </div>
+                )}
+                <button
+                    type="button"
+                    onClick={() => setShowMobileLegend((prev) => !prev)}
+                    className="px-2.5 py-1.5 bg-slate-950/90 border border-cyan-600/70 text-cyan-200 text-[10px] font-black uppercase tracking-wider rounded-sm shadow-lg"
+                >
+                    ⓘ {language === 'es' ? 'LEYENDA' : 'LEGEND'}
+                </button>
+            </div>
 
             {/* Compact tactical territory legend */}
             <div className="hidden sm:flex flex-col gap-1.5 absolute bottom-4 right-4 z-30 pointer-events-none bg-slate-950/75 backdrop-blur-md border border-slate-700/60 px-3 py-2.5 rounded-sm shadow-xl font-mono text-[10px]">
