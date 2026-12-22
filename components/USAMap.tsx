@@ -487,24 +487,27 @@ export const USAMap: React.FC<USAMapProps> = ({
             gMissionsRef.current = gMain.append('g').attr('class', 'layer-missions');
             gTokensRef.current = gMain.append('g').attr('class', 'layer-tokens');
 
+            const computeMarkerScale = (k: number) => (1 + Math.min(0.35, Math.max(0, k - 1) * 0.08)) / k;
+
             const zoom = d3.zoom<SVGSVGElement, unknown>()
                 .scaleExtent([1, 8])
                 .on('zoom', (event) => {
                     gMain.attr('transform', event.transform.toString());
                     const k = event.transform.k;
+                    const mScale = computeMarkerScale(k);
                     setIsZoomed(k > 1.08);
 
                     svg.selectAll('.bunker').attr('transform', function () {
                         const coords = d3.select(this).attr('data-coords')?.split(',').map(Number) || [0, 0];
-                        return `translate(${coords[0]},${coords[1]}) scale(${1 / k})`;
+                        return `translate(${coords[0]},${coords[1]}) scale(${mScale})`;
                     });
 
-                    svg.selectAll('text.label').style('font-size', `${Math.max(5.5, 8.5 / k)}px`);
+                    svg.selectAll('text.label').style('font-size', `${Math.max(4.5, 8.5 / Math.pow(k, 0.85))}px`);
 
                     if (gMissionsRef.current) {
                         gMissionsRef.current.selectAll('g.mission-marker').attr('transform', function (d: any) {
                             const coords = projection(d.location.coordinates);
-                            return coords ? `translate(${coords[0]}, ${coords[1]}) scale(${1 / k})` : 'translate(-100,-100)';
+                            return coords ? `translate(${coords[0]}, ${coords[1]}) scale(${mScale})` : 'translate(-100,-100)';
                         });
                     }
 
@@ -515,7 +518,7 @@ export const USAMap: React.FC<USAMapProps> = ({
                             if (transform) {
                                 const translateMatch = transform.match(/translate\(([^)]+)\)/);
                                 if (translateMatch) {
-                                    sel.attr('transform', `${translateMatch[0]} scale(${1 / k})`);
+                                    sel.attr('transform', `${translateMatch[0]} scale(${mScale})`);
                                 }
                             }
                         });
@@ -878,6 +881,7 @@ export const USAMap: React.FC<USAMapProps> = ({
         const gTokens = gTokensRef.current;
 
         const currentZoom = d3.zoomTransform(svgRef.current).k || 1;
+        const currentMarkerScale = (1 + Math.min(0.35, Math.max(0, currentZoom - 1) * 0.08)) / currentZoom;
 
         const validMissions = missions.filter(m => {
             if (!m || !m.id || !m.location || !m.location.coordinates) return false;
@@ -887,13 +891,19 @@ export const USAMap: React.FC<USAMapProps> = ({
             return x !== 0 && y !== 0 && !isNaN(x) && !isNaN(y);
         });
 
-        const connections: { source: string, target: string }[] = [];
+        const connections: { source: string; target: string; isShieldTarget: boolean; isOptionalTarget: boolean; isBossTarget: boolean }[] = [];
         validMissions.forEach(m => {
             const prereqs = m.prereqs || (m.prereq ? [m.prereq] : []);
-            prereqs.forEach(pid => connections.push({ source: pid, target: m.id }));
+            const isShieldTarget = m.type === 'SHIELD_BASE';
+            const isOptionalTarget = (m.missionRole || 'PRIMARY') === 'OPTIONAL';
+            const isBossTarget = Boolean(m.type && (m.type === 'BOSS' || m.type.startsWith('BOSS_') || m.type === 'GALACTUS'));
+            prereqs.forEach(pid => connections.push({ source: pid, target: m.id, isShieldTarget, isOptionalTarget, isBossTarget }));
         });
 
-        // --- LÍNEAS DE CONEXIÓN ---
+        // Sort so SHIELD secondary links render underneath main golden story routes
+        connections.sort((a, b) => Number(b.isShieldTarget) - Number(a.isShieldTarget));
+
+        // --- LÍNEAS DE CONEXIÓN DIFERENCIADAS (HISTORIA DORADA vs S.H.I.E.L.D. CIAN RADAR) ---
         gMissions.selectAll('path.mission-line')
             .data(connections, (d: any) => `${d.source}-${d.target}`)
             .join(
@@ -901,6 +911,9 @@ export const USAMap: React.FC<USAMapProps> = ({
                 update => update,
                 exit => exit.remove()
             )
+            .attr('data-target', (d) => d.target)
+            .attr('vector-effect', 'non-scaling-stroke')
+            .attr('stroke-linecap', 'round')
             .attr('d', (d) => {
                 const startMission = missions.find(m => m.id === d.source);
                 const endMission = missions.find(m => m.id === d.target);
@@ -908,62 +921,79 @@ export const USAMap: React.FC<USAMapProps> = ({
                 const start = projection(startMission.location.coordinates);
                 const end = projection(endMission.location.coordinates);
                 if (!start || !end) return null;
-                const dr = Math.sqrt(Math.pow(end[0] - start[0], 2) + Math.pow(end[1] - start[1], 2));
+                const dr = Math.sqrt(Math.pow(end[0] - start[0], 2) + Math.pow(end[1] - start[1], 2)) * (d.isShieldTarget ? 1.35 : 1.0);
                 return `M${start[0]},${start[1]}A${dr},${dr} 0 0,1 ${end[0]},${end[1]}`;
             })
             .attr('fill', 'none')
-            .attr('stroke-width', (d) => {
-                const isSourceComplete = completedMissionIds.has(d.source);
-                return isSourceComplete ? 2 : 1.5;
-            })
             .each(function (d) {
                 const path = d3.select(this);
                 const isSourceComplete = completedMissionIds.has(d.source);
                 const isTargetComplete = completedMissionIds.has(d.target);
                 const routeKey = `${d.source}-${d.target}`;
 
+                if (d.isShieldTarget) {
+                    // Secondary S.H.I.E.L.D. radar link: thin cyan dotted line (low visual noise, brightens on hover)
+                    path.classed('line-flowing', false)
+                        .classed('animating', false)
+                        .attr('stroke-width', isTargetComplete ? 1.2 : 1.25)
+                        .style('stroke-dasharray', isTargetComplete ? 'none' : '2,5')
+                        .attr('stroke', isTargetComplete ? '#14b8a6' : '#38bdf8')
+                        .attr('opacity', isTargetComplete ? 0.32 : 0.38);
+                    return;
+                }
+
+                // Primary Story / Arc Boss route: bold golden/purple trajectory
                 if (isSourceComplete && isTargetComplete) {
                     path.classed('line-flowing', false)
                         .classed('animating', false)
+                        .attr('stroke-width', 2.2)
                         .style('stroke-dasharray', 'none')
                         .attr('stroke', '#10b981')
-                        .attr('opacity', 0.6);
+                        .attr('opacity', 0.72);
                 }
                 else if (isSourceComplete && !isTargetComplete) {
+                    const activeColor = d.isBossTarget ? '#c084fc' : '#fbbf24';
+                    const activeWidth = d.isBossTarget ? 2.6 : 2.3;
+                    const activeDash = d.isOptionalTarget ? '4,5' : '8,4';
+                    const activeOpacity = d.isOptionalTarget ? 0.75 : 0.96;
+
+                    path.attr('stroke-width', activeWidth);
+
                     if (!animatedRoutesRef.current.has(routeKey)) {
                         const totalLength = (this as SVGPathElement).getTotalLength();
                         path.classed('animating', true)
                             .attr('stroke-dasharray', `${totalLength} ${totalLength}`)
                             .attr('stroke-dashoffset', totalLength)
-                            .attr('opacity', 1)
-                            .attr('stroke', '#fbbf24')
+                            .attr('opacity', activeOpacity)
+                            .attr('stroke', activeColor)
                             .transition()
-                            .duration(2000)
+                            .duration(1600)
                             .ease(d3.easeLinear)
                             .attr('stroke-dashoffset', 0)
                             .on('end', () => {
                                 animatedRoutesRef.current.add(routeKey);
                                 path.classed('animating', false)
                                     .classed('line-flowing', true)
-                                    .style('stroke-dasharray', '4,4');
+                                    .style('stroke-dasharray', activeDash);
                             });
                     } else {
                         path.classed('line-flowing', true)
-                            .style('stroke-dasharray', '4,4')
-                            .attr('stroke', '#fbbf24')
-                            .attr('opacity', 1);
+                            .style('stroke-dasharray', activeDash)
+                            .attr('stroke', activeColor)
+                            .attr('opacity', activeOpacity);
                     }
                 }
                 else {
                     path.classed('line-flowing', false)
                         .classed('animating', false)
+                        .attr('stroke-width', 1.4)
                         .style('stroke-dasharray', '4,4')
                         .attr('stroke', '#475569')
-                        .attr('opacity', 0.4);
+                        .attr('opacity', 0.35);
                 }
             });
 
-        // --- GRUPOS DE MISIONES (SIMPLIFICADO) ---
+        // --- GRUPOS DE MISIONES (ICONOS GEOMÉTRICOS VECTORIALES NÍTIDOS A CUALQUIER ZOOM) ---
         const missionGroups = gMissions.selectAll('g.mission-marker')
             .data(validMissions, (d: any) => d.id)
             .join(
@@ -971,8 +1001,9 @@ export const USAMap: React.FC<USAMapProps> = ({
                     const grp = enter.append('g').attr('class', 'mission-marker cursor-pointer hover:opacity-100');
                     grp.append('circle').attr('class', 'mission-halo');
                     grp.append('circle').attr('class', 'effect-shield-pulse');
-                    grp.append('circle').attr('class', 'mission-ring');
-                    grp.append('circle').attr('class', 'mission-dot');
+                    grp.append('path').attr('class', 'mission-ring');
+                    grp.append('path').attr('class', 'mission-shape');
+                    grp.append('path').attr('class', 'mission-emblem pointer-events-none');
                     grp.append('rect').attr('class', 'mission-tag-bg pointer-events-none');
                     grp.append('text').attr('class', 'mission-tag-text pointer-events-none font-mono select-none');
                     return grp;
@@ -981,7 +1012,7 @@ export const USAMap: React.FC<USAMapProps> = ({
             .attr('class', d => `mission-marker cursor-pointer hover:opacity-100 ${(d as any).factionId === 'UNDEAD' ? 'animate-glitch' : ''}`)
             .attr('transform', (d) => {
                 const coords = projection(d.location.coordinates);
-                return coords ? `translate(${coords[0]}, ${coords[1]}) scale(${1 / currentZoom})` : 'translate(-100,-100)';
+                return coords ? `translate(${coords[0]}, ${coords[1]}) scale(${currentMarkerScale})` : 'translate(-100,-100)';
             })
             .on('click', (e, d) => {
                 e.stopPropagation();
@@ -998,108 +1029,161 @@ export const USAMap: React.FC<USAMapProps> = ({
             .on('mouseenter', (event, d) => {
                 const factionName = getFactionName(d.location.state);
                 setTooltip({ x: event.clientX, y: event.clientY, mission: d, factionName });
+                gMissions.selectAll(`path.mission-line[data-target="${d.id}"]`)
+                    .attr('opacity', 1)
+                    .attr('stroke-width', d.type === 'SHIELD_BASE' ? 2.2 : 3.2);
             })
             .on('mousemove', (event) => setTooltip(prev => prev ? { ...prev, x: event.clientX, y: event.clientY } : null))
-            .on('mouseleave', () => setTooltip(null));
+            .on('mouseleave', (_event, d) => {
+                setTooltip(null);
+                const isDone = completedMissionIds.has(d.id);
+                const isShield = d.type === 'SHIELD_BASE';
+                const isBoss = Boolean(d.type && (d.type === 'BOSS' || d.type.startsWith('BOSS_') || d.type === 'GALACTUS'));
+                gMissions.selectAll(`path.mission-line[data-target="${d.id}"]`)
+                    .attr('opacity', isShield ? (isDone ? 0.32 : 0.38) : (isDone ? 0.72 : 0.96))
+                    .attr('stroke-width', isShield ? 1.25 : (isBoss ? 2.6 : 2.3));
+            });
 
-        // --- ESTILOS DE MISIONES ---
+        // Vector icon paths (centered at 0,0)
+        const STORY_DIAMOND_PATH = 'M 0,-8.5 L 8.5,0 L 0,8.5 L -8.5,0 Z';
+        const STORY_OUTER_RING = 'M 0,-12 L 12,0 L 0,12 L -12,0 Z';
+        const SHIELD_HEX_PATH = 'M 0,-8.5 L 7,-4.5 L 7,2 L 0,8.5 L -7,2 L -7,-4.5 Z';
+        const SHIELD_OUTER_PATH = 'M 0,-11 L 9.2,-5.8 L 9.2,2.6 L 0,11 L -9.2,2.6 L -9.2,-5.8 Z';
+        const BOSS_STAR_PATH = 'M 0,-11 L 3.2,-4.2 L 10.5,-3.2 L 5.2,2 L 6.5,9.5 L 0,6 L -6.5,9.5 L -5.2,2 L -10.5,-3.2 L -3.2,-4.2 Z';
+        const BOSS_OUTER_RING = 'M 0,-14.5 A 14.5,14.5 0 1,0 0,14.5 A 14.5,14.5 0 1,0 0,-14.5 Z';
+        const CHECK_EMBLEM_PATH = 'M -3.5,0.2 L -1,2.8 L 4,-2.6';
+        const SHIELD_CROSS_PATH = 'M 0,-3.8 L 0,3.8 M -3.5,0 L 3.5,0';
+        const STORY_CORE_PATH = 'M 0,-2.8 L 2.8,0 L 0,2.8 L -2.8,0 Z';
+
+        // --- ESTILOS DE MISIONES (SILUETAS DIFERENCIADAS) ---
         missionGroups.each(function (d: any) {
             const grp = d3.select(this);
             const isCompleted = completedMissionIds.has(d.id);
             const isShield = d.type === 'SHIELD_BASE';
-            const isBoss = d.type && d.type.startsWith('BOSS');
+            const isBoss = Boolean(d.type && (d.type === 'BOSS' || d.type.startsWith('BOSS_')));
             const isGalactus = d.type === 'GALACTUS';
             const isOptional = (d.missionRole || 'PRIMARY') === 'OPTIONAL';
 
-            let dotColor = '#eab308';
-            let dotStroke = '#ca8a04';
-
-            if (isCompleted) {
-                dotColor = '#10b981';
-                dotStroke = '#059669';
-            }
-
-            if (isCompleted) {
-                dotColor = '#10b981';
-                dotStroke = '#059669';
-            } else if (isShield) {
-                dotColor = '#06b6d4';
-                dotStroke = '#0891b2';
-            } else if (isBoss || isGalactus) {
-                dotColor = '#9333ea';
-                dotStroke = '#7e22ce';
-            }
-
+            // Outer Glow Halo (Bosses & Active Main Story)
             grp.select('.mission-halo')
-                .style('display', isBoss || isGalactus ? 'block' : 'none')
-                .attr('r', isBoss || isGalactus ? 14 : 0)
-                .attr('fill', isCompleted ? '#d1fae5' : '#ffffff')
-                .attr('fill-opacity', isCompleted ? 0.14 : 0.12)
-                .attr('stroke', isCompleted ? '#34d399' : '#f5f3ff')
-                .attr('stroke-width', isBoss || isGalactus ? 2.5 : 0)
-                .style('filter', isCompleted ? 'url(#glow-hulk)' : 'url(#glow-boss)');
+                .style('display', (isBoss || isGalactus || (!isShield && !isCompleted)) ? 'block' : 'none')
+                .attr('r', isBoss || isGalactus ? 15 : 11)
+                .attr('fill', isCompleted ? '#10b981' : (isBoss || isGalactus ? '#a855f7' : '#f59e0b'))
+                .attr('fill-opacity', isBoss || isGalactus ? 0.18 : 0.14)
+                .attr('stroke', 'none')
+                .style('filter', isCompleted ? 'url(#glow-hulk)' : (isBoss || isGalactus ? 'url(#glow-boss)' : 'none'));
 
-            grp.select('.mission-dot')
-                .attr('r', isOptional ? 4 : (isShield ? 4.5 : (isBoss || isGalactus ? 5.5 : 5)))
-                .attr('fill', isCompleted ? '#10b981' : (isShield ? '#0f172a' : (isBoss || isGalactus ? '#faf5ff' : dotColor)))
-                .attr('stroke', dotStroke)
-                .attr('stroke-width', isBoss || isGalactus ? 2.5 : 2);
-
-            if (isShield || isOptional) {
+            // Outer Tactical Ring (Matches icon geometry)
+            if (isBoss || isGalactus) {
                 grp.select('.mission-ring')
                     .style('display', 'block')
-                    .attr('r', isOptional ? 7 : 8)
+                    .attr('d', BOSS_OUTER_RING)
                     .attr('fill', 'none')
-                    .attr('stroke', isOptional ? '#f59e0b' : '#06b6d4')
-                    .attr('stroke-width', 1.5)
-                    .attr('stroke-dasharray', isCompleted ? 'none' : (isOptional ? '3,2' : '2,1'));
-            } else if (isBoss || isGalactus) {
+                    .attr('stroke', isCompleted ? '#34d399' : '#e879f9')
+                    .attr('stroke-width', 1.8)
+                    .attr('stroke-dasharray', isCompleted ? 'none' : '4,2');
+            } else if (isShield) {
                 grp.select('.mission-ring')
+                    .style('display', 'block')
+                    .attr('d', SHIELD_OUTER_PATH)
+                    .attr('fill', 'none')
+                    .attr('stroke', isCompleted ? '#14b8a6' : '#22d3ee')
+                    .attr('stroke-width', 1.1)
+                    .attr('stroke-opacity', isCompleted ? 0.55 : 0.75)
+                    .attr('stroke-dasharray', isCompleted ? 'none' : '2,2');
+            } else {
+                // Main Story Diamond Outer Frame
+                grp.select('.mission-ring')
+                    .style('display', 'block')
+                    .attr('d', STORY_OUTER_RING)
+                    .attr('fill', 'none')
+                    .attr('stroke', isCompleted ? '#34d399' : '#fde047')
+                    .attr('stroke-width', 1.2)
+                    .attr('stroke-opacity', isCompleted ? 0.6 : 0.85)
+                    .attr('stroke-dasharray', isOptional && !isCompleted ? '3,2' : 'none');
+            }
+
+            // Main Vector Icon Silhouette
+            const shapePath = isBoss || isGalactus
+                ? BOSS_STAR_PATH
+                : isShield
+                    ? SHIELD_HEX_PATH
+                    : STORY_DIAMOND_PATH;
+            const shapeFill = isCompleted
+                ? '#065f46'
+                : isBoss || isGalactus
+                    ? '#581c87'
+                    : isShield
+                        ? '#082f49'
+                        : '#78350f';
+            const shapeStroke = isCompleted
+                ? '#34d399'
+                : isBoss || isGalactus
+                    ? '#f0abfc'
+                    : isShield
+                        ? '#38bdf8'
+                        : '#facc15';
+
+            grp.select('.mission-shape')
+                .attr('d', shapePath)
+                .attr('fill', shapeFill)
+                .attr('stroke', shapeStroke)
+                .attr('stroke-width', isBoss || isGalactus ? 2 : 1.8)
+                .attr('stroke-linejoin', 'round');
+
+            // Center Vector Emblem (✓ if completed, + shield cross for SHIELD, bright diamond core for Story)
+            grp.select('.mission-emblem')
+                .attr('d', isCompleted ? CHECK_EMBLEM_PATH : (isShield ? SHIELD_CROSS_PATH : STORY_CORE_PATH))
+                .attr('fill', !isCompleted && !isShield ? (isBoss || isGalactus ? '#faf5ff' : '#fef08a') : 'none')
+                .attr('stroke', isCompleted ? '#6ee7b7' : (isShield ? '#7dd3fc' : 'none'))
+                .attr('stroke-width', isCompleted ? 2 : 1.5)
+                .attr('stroke-linecap', 'round')
+                .attr('stroke-linejoin', 'round');
+
+            // Subtle pulse ring for active Bosses & uncompleted Story nodes (NO noisy pulse on 12 SHIELD bases)
+            if ((isBoss || isGalactus) && !isCompleted) {
+                grp.select('.effect-shield-pulse')
+                    .style('display', 'block')
+                    .attr('r', 13)
+                    .attr('fill', 'none')
+                    .attr('stroke', '#e879f9')
+                    .attr('class', 'effect-shield-pulse shield-pulse');
+            } else if (!isShield && !isCompleted && d.id !== 'm_intro_0') {
+                grp.select('.effect-shield-pulse')
                     .style('display', 'block')
                     .attr('r', 10)
                     .attr('fill', 'none')
-                    .attr('stroke', isCompleted ? '#34d399' : '#f5d0fe')
-                    .attr('stroke-width', 2)
-                    .attr('stroke-dasharray', 'none');
-            } else {
-                grp.select('.mission-ring').style('display', 'none');
-            }
-
-            if (isShield && !isCompleted) {
-                grp.select('.effect-shield-pulse')
-                    .style('display', 'block')
-                    .attr('r', 8)
-                    .attr('fill', 'none')
-                    .attr('stroke', '#06b6d4')
-                    .attr('class', 'effect-shield-pulse shield-pulse');
-            } else if (isBoss || isGalactus) {
-                grp.select('.effect-shield-pulse')
-                    .style('display', 'block')
-                    .attr('r', 12)
-                    .attr('fill', 'none')
-                    .attr('stroke', isCompleted ? '#34d399' : '#f5d0fe')
+                    .attr('stroke', '#fbbf24')
                     .attr('class', 'effect-shield-pulse shield-pulse');
             } else {
                 grp.select('.effect-shield-pulse').style('display', 'none');
             }
 
+            // Crisp Code Pill (Distinct colors: Gold=Story, Cyan=SHIELD Base, Purple=Boss, Emerald=Completed)
             const codeLabel = extractMissionCode(d);
             const showTag = Boolean(codeLabel) && d.id !== 'm_intro_0';
-            const tagWidth = Math.max(26, codeLabel.length * 6.2 + 8);
-            const tagY = isBoss || isGalactus ? 15 : 10;
-            const tagBorder = isCompleted
-                ? '#10b981'
+            const tagWidth = Math.max(28, codeLabel.length * 6.4 + 9);
+            const tagY = isBoss || isGalactus ? 15.5 : 12.5;
+            const tagBg = isCompleted
+                ? 'rgba(6, 78, 59, 0.92)'
                 : isBoss || isGalactus
-                    ? '#c084fc'
-                    : isOptional
-                        ? '#f59e0b'
+                    ? 'rgba(59, 7, 100, 0.94)'
+                    : isShield
+                        ? 'rgba(8, 47, 73, 0.92)'
+                        : 'rgba(15, 23, 42, 0.94)';
+            const tagBorder = isCompleted
+                ? '#34d399'
+                : isBoss || isGalactus
+                    ? '#e879f9'
+                    : isShield
+                        ? '#38bdf8'
                         : '#facc15';
             const tagText = isCompleted
-                ? '#6ee7b7'
+                ? '#a7f3d0'
                 : isBoss || isGalactus
-                    ? '#f3e8ff'
-                    : isOptional
-                        ? '#fde68a'
+                    ? '#fae8ff'
+                    : isShield
+                        ? '#bae6fd'
                         : '#fef08a';
 
             grp.select('.mission-tag-bg')
@@ -1107,20 +1191,20 @@ export const USAMap: React.FC<USAMapProps> = ({
                 .attr('x', -tagWidth / 2)
                 .attr('y', tagY)
                 .attr('width', tagWidth)
-                .attr('height', 12)
+                .attr('height', 12.5)
                 .attr('rx', 2)
-                .attr('fill', 'rgba(2, 6, 23, 0.88)')
+                .attr('fill', tagBg)
                 .attr('stroke', tagBorder)
-                .attr('stroke-width', 0.9);
+                .attr('stroke-width', isShield ? 0.9 : 1.15);
 
             grp.select('.mission-tag-text')
                 .style('display', showTag ? 'block' : 'none')
                 .attr('x', 0)
-                .attr('y', tagY + 8.5)
+                .attr('y', tagY + 9)
                 .attr('text-anchor', 'middle')
                 .attr('font-size', '7.5px')
-                .attr('font-weight', '800')
-                .attr('letter-spacing', '0.06em')
+                .attr('font-weight', '900')
+                .attr('letter-spacing', '0.07em')
                 .attr('fill', tagText)
                 .text(codeLabel);
         });
@@ -1895,14 +1979,36 @@ export const USAMap: React.FC<USAMapProps> = ({
                     />
                     <span>{playerAlignment === 'ZOMBIE' ? (language === 'es' ? 'Sector Asimilado' : 'Assimilated Sector') : (language === 'es' ? 'Sector Seguro (S.H.I.E.L.D.)' : 'Secured Sector (S.H.I.E.L.D.)')}</span>
                 </div>
-                <div className="flex items-center gap-2 text-slate-400">
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${playerAlignment === 'ZOMBIE' ? 'bg-lime-400' : 'bg-cyan-400'}`} />
-                    <span>{playerAlignment === 'ZOMBIE' ? `${t.map.hive} (Ohio)` : `${t.map.bunker} (Ohio)`}</span>
+                <div className="pt-1 mt-0.5 border-t border-slate-800/80 space-y-1 text-[9.5px]">
+                    <div className="flex items-center gap-2 text-yellow-200">
+                        <svg viewBox="-10 -10 20 20" className="w-3 h-3 shrink-0" aria-hidden="true">
+                            <path d="M 0,-8 L 8,0 L 0,8 L -8,0 Z" fill="#78350f" stroke="#facc15" strokeWidth="2" />
+                            <path d="M 0,-2.5 L 2.5,0 L 0,2.5 L -2.5,0 Z" fill="#fef08a" />
+                        </svg>
+                        <span>{language === 'es' ? 'Historia Principal' : 'Main Story'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sky-300">
+                        <svg viewBox="-10 -10 20 20" className="w-3 h-3 shrink-0" aria-hidden="true">
+                            <path d="M 0,-8 L 7,-4 L 7,2 L 0,8 L -7,2 L -7,-4 Z" fill="#082f49" stroke="#38bdf8" strokeWidth="2" />
+                            <path d="M 0,-3.5 L 0,3.5 M -3.5,0 L 3.5,0" stroke="#7dd3fc" strokeWidth="1.6" />
+                        </svg>
+                        <span>{language === 'es' ? 'Base S.H.I.E.L.D. (Opc.)' : 'S.H.I.E.L.D. Base (Opt.)'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-fuchsia-300">
+                        <svg viewBox="-12 -12 24 24" className="w-3 h-3 shrink-0" aria-hidden="true">
+                            <path d="M 0,-10 L 3,-4 L 10,-3 L 5,2 L 6,9 L 0,5.5 L -6,9 L -5,2 L -10,-3 L -3,-4 Z" fill="#581c87" stroke="#f0abfc" strokeWidth="1.8" />
+                        </svg>
+                        <span>{language === 'es' ? 'Jefe de Arco / Omega' : 'Arc / Omega Boss'}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-slate-400">
+                        <span className={`w-2 h-2 rounded-full shrink-0 ml-0.5 ${playerAlignment === 'ZOMBIE' ? 'bg-lime-400' : 'bg-cyan-400'}`} />
+                        <span>{playerAlignment === 'ZOMBIE' ? `${t.map.hive} (Ohio)` : `${t.map.bunker} (Ohio)`}</span>
+                    </div>
                 </div>
             </div>
 
             {tooltip && (
-                <div className="fixed z-50 pointer-events-none glass-panel p-4 shadow-2xl rounded-sm min-w-[260px] max-w-[320px] font-sans animate-fade-in border-cyan-500/50 bg-slate-950/92" style={{ left: Math.min(tooltip.x + 16, window.innerWidth - 335), top: Math.min(tooltip.y + 16, window.innerHeight - 190) }}>
+                <div className="fixed z-50 pointer-events-none p-4 shadow-2xl rounded-sm min-w-[260px] max-w-[320px] font-sans animate-fade-in border border-cyan-500/70 backdrop-blur-md" style={{ backgroundColor: 'rgba(2, 6, 23, 0.96)', left: Math.min(tooltip.x + 16, window.innerWidth - 335), top: Math.min(tooltip.y + 16, window.innerHeight - 190) }}>
                     <div className="flex justify-between items-start gap-2 mb-2 border-b border-cyan-500/20 pb-2">
                         <div className="text-[10px] font-mono font-black text-cyan-400 uppercase tracking-[0.18em]">{tooltip.factionName}</div>
                         <div className={`text-[9px] font-mono font-black px-2 py-0.5 rounded-sm border shrink-0 ${tooltip.mission.threatLevel?.includes('EXTREMA') ? 'bg-purple-950/60 text-purple-200 border-purple-400/60' : 'bg-amber-950/50 text-amber-300 border-amber-500/50'}`}>
@@ -1916,11 +2022,15 @@ export const USAMap: React.FC<USAMapProps> = ({
                                 ? (language === 'es' ? 'OPCIONAL' : 'OPTIONAL')
                                 : (language === 'es' ? 'PRINCIPAL' : 'MAIN')}
                         </span>
-                        {tooltip.mission.guaranteedCureVial && (
+                        {tooltip.mission.guaranteedCureVial ? (
                             <span className="text-[9px] font-mono font-black px-2 py-0.5 border border-cyan-400/60 bg-cyan-950/50 text-cyan-200 rounded-sm">
                                 {language === 'es' ? 'VIAL DE CURA' : 'CURE VIAL'}
                             </span>
-                        )}
+                        ) : (tooltip.mission.cureVialChance || 0) > 0 ? (
+                            <span className="text-[9px] font-mono font-black px-2 py-0.5 border border-amber-400/60 bg-amber-950/50 text-amber-200 rounded-sm">
+                                VIAL {tooltip.mission.cureVialChance}%
+                            </span>
+                        ) : null}
                         {tooltip.mission.type?.startsWith('BOSS') && (
                             <span className="text-[9px] font-mono font-black px-2 py-0.5 border border-purple-400/70 bg-purple-950/60 text-purple-200 rounded-sm">
                                 {language === 'es' ? 'JEFE DE ARCO' : 'ARC BOSS'}
