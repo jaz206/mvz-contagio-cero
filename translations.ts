@@ -160,7 +160,7 @@ export const translations = {
             surfer: {
                 alive: {
                     title: "LA CAÍDA DEL HERALDO",
-                    desc: "OBJETO PLATEADO ENTRÓ EN LA ATMÓSFERA Y FUE INTERCEPTADO POR HULK EN KANSAS. EL VÍDEO CONFIRMA LA INFECCIÓN: SILVER SURFER HA CAÍDO ANTE EL HAMBRE. A PARTIR DE AHORA, AÑADE A SILVER SURFER ZOMBI AL MAZO DE APARICIÓN EN TUS PRÓXIMAS MISIONES.",
+                    desc: "OBJETO PLATEADO ENTRÓ EN LA ATMÓSFERA SOBRE KANSAS Y FUE INFECTADO POR LA PLAGA GAMMA DE LAS TIERRAS BALDÍAS. EL VÍDEO CONFIRMA LA INFECCIÓN: SILVER SURFER HA CAÍDO ANTE EL HAMBRE. A PARTIR DE AHORA, AÑADE A SILVER SURFER ZOMBI AL MAZO DE APARICIÓN EN TUS PRÓXIMAS MISIONES.",
                     ack: "ACTIVAR PROTOCOLO OMEGA",
                     image: "https://i.pinimg.com/1200x/ed/22/4b/ed224b12777f7372e1a4b6ca74912cf9.jpg"
                 },
@@ -229,7 +229,7 @@ export const translations = {
             },
             fleshSleeps: {
                 title: "MH2: EL MATADERO DEL KINGPIN (LA NEVERA)",
-                description: ["El testimonio del contable rescatado en el metro nos lleva a 'La Nevera', la antigua prisión reconvertida en central frigorífica de Wilson Fisk para abastecer a Nueva Latveria y el Edén Roto.", "Dos de los nuestros siguen encerrados dentro y Kraven bloquea la retirada."],
+                description: ["El testimonio del contable rescatado en el metro nos lleva a 'La Nevera', la antigua prisión reconvertida en central frigorífica de Wilson Fisk para los envíos del pacto de la Tríada.", "Dos de los nuestros siguen encerrados dentro y Kraven bloquea la retirada."],
                 objectives: [
                     { title: "Sabotear la maquinaria", desc: "Destruir los 4 ganchos de carga y terminales de Fisk." },
                     { title: "El Dilema de la Celda Doble", desc: "Liberar a los civiles y abrir una de las dos celdas acorazadas." }
@@ -497,7 +497,7 @@ export const translations = {
             surfer: {
                 alive: {
                     title: "FALL OF THE HERALD",
-                    desc: "SILVER OBJECT ENTERED ATMOSPHERE AND WAS INTERCEPTED BY HULK IN KANSAS. FOOTAGE CONFIRMS INFECTION: SILVER SURFER HAS FALLEN TO THE HUNGER. ADD ZOMBIE SILVER SURFER TO YOUR SPAWN DECK FOR UPCOMING MISSIONS.",
+                    desc: "SILVER OBJECT ENTERED ATMOSPHERE OVER KANSAS AND WAS INFECTED BY THE BADLANDS GAMMA PLAGUE. FOOTAGE CONFIRMS INFECTION: SILVER SURFER HAS FALLEN TO THE HUNGER. ADD ZOMBIE SILVER SURFER TO YOUR SPAWN DECK FOR UPCOMING MISSIONS.",
                     ack: "ACTIVATE OMEGA PROTOCOL",
                     image: "https://i.pinimg.com/1200x/ed/22/4b/ed224b12777f7372e1a4b6ca74912cf9.jpg"
                 },
@@ -566,7 +566,7 @@ export const translations = {
             },
             fleshSleeps: {
                 title: "MH2: KINGPIN'S SLAUGHTERHOUSE (THE FRIDGE)",
-                description: ["The accountant rescued in the subway led us to 'The Fridge', an old prison turned into Wilson Fisk's cold-storage hub supplying New Latveria and Broken Eden.", "Two of our own are locked inside and Kraven is blocking the exit."],
+                description: ["The accountant rescued in the subway led us to 'The Fridge', an old prison turned into Wilson Fisk's cold-storage hub built for the Triad's supply network.", "Two of our own are locked inside and Kraven is blocking the exit."],
                 objectives: [
                     { title: "Sabotage the Machinery", desc: "Destroy the 4 loading hooks and Fisk terminals." },
                     { title: "The Twin Cell Dilemma", desc: "Rescue the civilians and open one of the two armored cells." }

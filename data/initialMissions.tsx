@@ -120,7 +120,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         missionRole: 'PRIMARY',
         status: 'PUBLISHED',
         mapPosition: { x: 300, y: 160 },
-        outcomeText: 'El eco de los disparos y los rugidos de Kraven se apagan al sellar las compuertas del Metro. Entre los rescatados, un antiguo contable de Wilson Fisk cubierto de quemaduras de frío se agarra a vuestras armaduras temblando.\n\n"Kraven solo es el recolector. Se llevan a cientos cada día a la antigua prisión estatal: La Nevera. Clasifican la carne en cámaras frigoríficas para los convoyes hacia Nueva Latveria y el Edén Roto de Magneto... y tienen a dos de los vuestros encerrados en el bloque de alta seguridad."\n\nPara derribar el Imperio de la Carne habrá que arrancar sus tres pilares en el Noreste: su logística (MH2 — La Nevera), su energía (MH3 — Alta Tensión) y sus engaños (MH4 — El Teatro de la Carne).'
+        outcomeText: 'El eco de los disparos y los rugidos de Kraven se apagan al sellar las compuertas del Metro. Entre los rescatados, un antiguo contable de Wilson Fisk cubierto de quemaduras de frío se agarra a vuestras armaduras temblando.\n\n"Kraven solo es el recolector. Se llevan a cientos cada día a la antigua prisión estatal: La Nevera. Clasifican la carne en cámaras frigoríficas según el viejo pacto de los Tres Tronos... y tienen a dos de los vuestros encerrados en el bloque de alta seguridad."\n\nPara derribar el Imperio de la Carne habrá que arrancar sus tres pilares en el Noreste: su logística (MH2 — La Nevera), su energía (MH3 — Alta Tensión) y sus engaños (MH4 — El Teatro de la Carne).'
     },
     {
         id: 'm_flesh',
@@ -295,7 +295,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         status: 'PUBLISHED',
         guaranteedCureVial: true,
         mapPosition: { x: 1080, y: 160 },
-        outcomeText: 'El gigante cae estirando una mano podrida hacia Vanessa. El Imperio de la Carne ha sido decapitado.\n\nEl Quinjet furtivo os recoge en la azotea de la Torre Fisk con Vanessa a salvo, el 3.º Vial de Cura del arco (3/3) y los servidores completos de Fisk descargados en ARGUS.\n\nLas rutas de convoyes revelan los suministros secretos que alimentaban a los otros dos tronos de la Tríada: el Edén Roto de Magneto en el Oeste y la fortaleza de Doomsberg en el Sureste.'
+        outcomeText: 'El gigante cae estirando una mano podrida hacia Vanessa. El Imperio de la Carne ha sido decapitado.\n\nEl Quinjet furtivo os recoge en la azotea de la Torre Fisk con Vanessa a salvo, el 3.º Vial de Cura del arco (3/3) y los servidores completos de Fisk descargados en ARGUS.\n\nLas rutas logísticas del Noreste quedan desmanteladas para siempre: los registros del Acuerdo de los Tres Tronos ya no volverán a abastecer a ningún otro frente de la Tríada.'
     },
 
     // =========================================================================
@@ -376,7 +376,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         status: 'PUBLISHED',
         guaranteedCureVial: true,
         mapPosition: { x: 560, y: 440 },
-        outcomeText: 'La piel de diamante de Emma Frost se resquebraja con un sonido cristalino sobre el mármol. La voz helada que oprimía vuestras sienes se apaga de golpe y los supervivientes recuperan el aliento.\n\nEl Primer Apóstol ha caído y el 1.º Vial del arco (1/3) entra en la Nevera Omega. La niebla mental sobre la frontera de California se disipa, pero ARGUS aún detecta el corredor tecnológico al este (MHM3 — Opcional) y la herida carmesí desgarrando el sur de Oregón (MHM4).'
+        outcomeText: 'La piel de diamante de Emma Frost se resquebraja con un sonido cristalino sobre el mármol. La voz helada que oprimía vuestras sienes se apaga de golpe y los supervivientes recuperan el aliento.\n\nEl Primer Apóstol ha caído y el 1.º Vial del arco (1/3) entra en la Nevera Omega. El Sello del Velo queda desactivado permanentemente, despejando la niebla mental que bloqueaba vuestro Poder en el asalto a California.'
     },
     {
         id: 'm_mhm3',
@@ -521,7 +521,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         status: 'PUBLISHED',
         guaranteedCureVial: true,
         mapPosition: { x: 1080, y: 560 },
-        outcomeText: 'El casco carmesí rueda por las escaleras del altar con un eco metálico. Antes de apagarse, Erik Lehnsherr mira hacia el techo roto y susurra un nombre que casi se pierde en el viento: «…Wanda».\n\nToda la chatarra suspendida sobre California se desploma a la vez. El Edén Roto ha terminado y el 3.º Vial del arco (3/3) queda asegurado en la Nevera Omega.\n\nEn el púlpito halláis los comunicadores cifrados del Acuerdo de los Tres Tronos: mensajes de Wilson Fisk y Victor Von Doom que confirman que Doom ya estaba construyendo algo mucho peor en el Sureste.'
+        outcomeText: 'El casco carmesí rueda por las escaleras del altar con un eco metálico. Antes de apagarse, Erik Lehnsherr mira hacia el techo roto y susurra un nombre que casi se pierde en el viento: «…Wanda».\n\nToda la chatarra suspendida sobre California se desploma a la vez. El Edén Roto ha terminado y el 3.º Vial del arco (3/3) queda asegurado en la Nevera Omega.\n\nEn el púlpito halláis los comunicadores cifrados del Acuerdo de los Tres Tronos: grabaciones del pacto original que revelan hasta qué punto Fisk y Doom despreciaban el fanatismo de Erik mientras tejían sus propios imperios.'
     },
 
     // =========================================================================
@@ -567,7 +567,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         id: 'm_mhd2',
         title: 'MHD2: LA BÓVEDA BAXTER (DOOM FASE II)',
         description: [
-            'El primer anclaje no es magia: es pura ciencia robada. Doom desmontó los laboratorios del Edificio Baxter de Reed Richards y los reconstruyó en Doomsberg. Allí guarda los últimos Viales del Suero Omega… y los servidores secuestrados del Protocolo Purga de S.H.I.E.L.D.',
+            'El primer anclaje no es magia: es pura ciencia robada. Doom desmontó los laboratorios del Edificio Baxter de Reed Richards y los reconstruyó en Doomsberg. Allí guarda una reserva sellada de Viales del Suero Omega… y los servidores secuestrados del Protocolo Purga de S.H.I.E.L.D.',
             '«Era él», confirma Natasha leyendo el pulso orbital. «Doom reprogramó nuestros satélites para limpiar el tablero. Aguantad tres rondas dentro de la bóveda mientras borro sus servidores y voláis el anclaje de Reed».'
         ],
         objectives: [
@@ -637,17 +637,17 @@ export const getInitialMissions = (t: any): Mission[] => [
         title: 'MHD4: EL DIOS DE LAS CENIZAS (DOOM FASE IV)',
         description: [
             'El Salón del Trono de Doomsberg arde bajo una tormenta imposible. Sobre la cúpula partida, la grieta multiversal ya tiene el tamaño de un estadio y a través de ella se vislumbran fragmentos de otros mundos fundidos en acero y ceniza.',
-            'Al oeste espera el verdadero Victor Von Doom con el último Vial del Suero Omega; al este, Doctor Strange lucha por mantenerse consciente detrás del último sello debilitado. «¡Arrodillaos ante el Dios Emperador… o desapareced con la Tierra-616!»'
+            'Al oeste espera el verdadero Victor Von Doom con el 4.º Vial del arco de Doomsberg; al este, Doctor Strange lucha por mantenerse consciente detrás del último sello debilitado. «¡Arrodillaos ante el Dios Emperador… o desapareced con la Tierra-616!»'
         ],
         objectives: [
             { title: '1. (Opcional Vital) Rescatar a Doctor Strange (7V)', desc: 'Gastar 3 puntos de Poder en total en la Puerta Azul de 7V en la misma ronda para liberar a Strange: se une a la batalla, ANULA el Drenaje Arcano y REDUCE la Resistencia de Doom de 5 a 4.' },
             { title: '2. Destronar al Verdadero Doctor Doom (3 Heridas)', desc: 'Infligir 3 Heridas al Verdadero Doctor Doom (Res 5 — o Res 4 con Strange libre) superando sus 4 Habilidades acumulativas.' },
-            { title: '3. Recuperar el Último Vial y Evacuar (3R)', desc: 'Recoger el 4.º Vial del arco en 5V (1 Acción) y escapar todos por EXIT en 3R. Recompensa: 4.º Vial (4/4 Arco Doom) + Fin del Protocolo Purga.' }
+            { title: '3. Recuperar el 4.º Vial de Doomsberg y Evacuar (3R)', desc: 'Recoger el 4.º Vial del arco en 5V (1 Acción) y escapar todos por EXIT en 3R. Recompensa: 4.º Vial (4/4 Arco Doom) + Fin del Protocolo Purga.' }
         ],
         setupInstructions: [
             'Losetas (2×3 — Gran Ciudadela Final): Norte 5V (rot. +90° — Salón del Trono) y 7V (rot. 180° — Prisión de Strange); Centro 1R (0°) y 6R (180°); Sur 3R (0° — START/EXIT) y 4R (0°). 100% Caja Base.',
             'Héroes (START / EXIT): Estación 3R.',
-            'El Verdadero Doctor Doom (5V) y 4.º Vial: Doom Fase IV (3 Heridas · Res 5 · Incapturable) en el Salón del Trono 5V junto al último Vial.',
+            'El Verdadero Doctor Doom (5V) y 4.º Vial: Doom Fase IV (3 Heridas · Res 5 · Incapturable) en el Salón del Trono 5V junto al 4.º Vial del arco.',
             'Rescate de Doctor Strange (7V): Strange dentro de 7V tras 1 Puerta Azul cerrada (sello final).',
             'Puntos de Aparición: Spawn Rojo 1 en Oeste (5V/1R), Spawn Rojo 2 en Este (7V/6R), Spawn Verde (5–6 jug.) en 4R Noreste.'
         ],
@@ -657,7 +657,7 @@ export const getInitialMissions = (t: any): Mission[] => [
             'Segunda Oportunidad: Aplica la regla canónica de campaña.'
         ],
         location: { state: 'Florida', coordinates: [-81.4, 28.1] },
-        threatLevel: 'EXTREMA (JEFE FINAL)',
+        threatLevel: 'EXTREMA (JEFE DE ARCO)',
         type: 'BOSS_DOOM',
         alignment: 'ALIVE',
         prereqs: ['m_mhd3'],
@@ -666,7 +666,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         status: 'PUBLISHED',
         guaranteedCureVial: true,
         mapPosition: { x: 1080, y: 840 },
-        outcomeText: 'El golpe final parte la máscara de hierro por la mitad. Con la caída de Victor Von Doom, las consolas de Doomsberg colapsan y una señal limpia recorre todo el continente: el Protocolo Purga de S.H.I.E.L.D. se ha apagado para siempre.\n\nAseguráis el 4.º Vial del arco (11/15 Viales de la campaña principal; los 4 restantes aguardan en Bases S.H.I.E.L.D. opcionales). Los tres tronos de la Tríada han caído.\n\nEPÍLOGO — SEMILLA DE TEMPORADA 2 (BATTLEWORLD): Doctor Strange se queda mirando el cielo nocturno donde acaba de cerrarse la herida verde: «Hemos salvado lo que quedaba de este mundo… pero la brecha estuvo abierta siete segundos. Lo suficiente para que algo al otro lado nos viera. Doom solo estaba llamando a la puerta de Battleworld».'
+        outcomeText: 'El golpe final parte la máscara de hierro por la mitad. Con la caída de Victor Von Doom, las consolas de Doomsberg colapsan y una señal limpia recorre todo el continente: el Protocolo Purga de S.H.I.E.L.D. se ha apagado para siempre.\n\nAseguráis el 4.º Vial de Doomsberg (4/4 del arco) y el Sureste queda libre bajo balizas ARGUS.\n\nAVISO DE DOCTOR STRANGE (SEMILLA DE BATTLEWORLD): Mientras el Quinjet despega, Doctor Strange se queda mirando el cielo nocturno donde acaba de cerrarse la herida verde: «Hemos cerrado su grieta… pero estuvo abierta siete segundos. Lo suficiente para que algo al otro lado nos viera. Aunque acabemos con todo lo que queda de la Tríada, esto no habrá terminado: Doom solo estaba llamando a la puerta de Battleworld».'
     },
 
     // =========================================================================
@@ -677,7 +677,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         title: 'MH-GAMMA: EL PACIENTE CERO (CONTENCIÓN DE HULK)',
         description: [
             'En el corazón de las Tierras Baldías resuenan los impactos sísmicos del origen de todo: Bruce Banner. Hulk Zombi no gobierna ningún imperio; es una catástrofe andante cuya sangre gamma quema cualquier dosis simple del Suero Omega.',
-            'Natasha ha localizado dos balizas de auxilio de Superhéroes Vivos atrapados en el cráter de contención mientras el coloso merodea la zona. Si reunís 3 Viales del Suero Omega en la Nevera, podéis intentar la operación más peligrosa de toda la campaña: rescatar a los 2 supervivientes y administrar las 3 dosis simultáneas a Hulk.'
+            'Natasha ha localizado dos balizas de auxilio de Superhéroes Vivos atrapados en el cráter de contención mientras el coloso merodea la zona. Si lográis rescatar a los 2 supervivientes y sedar al Paciente Cero en tres fases, podréis trasladarlo a la Cárcel de Seguridad del Búnker ARGUS para aplicarle la purificación de 3 Viales Omega.'
         ],
         objectives: [
             { title: '1. Rescatar a los 2 Superhéroes Vivos atrapados', desc: 'Despejar los 2 puntos de refugio opuestos del tablero para liberar a 2 Superhéroes Vivos (pueden ayudar en combate o evacuar; los que sobrevivan se unen al Escuadrón AESIR).' },
@@ -686,12 +686,12 @@ export const getInitialMissions = (t: any): Mission[] => [
         ],
         setupInstructions: [
             '[BORRADOR — PENDIENTE DE REVISIÓN DETALLADA DE LOSETAS Y BALANCE EN SIMULADOR]',
-            'Requisito previo en Campaña: Tener 3 Viales del Suero Omega disponibles en la Nevera Omega (se consumen al completar con éxito la curación de Hulk; no se pierden si fracasáis).',
+            'Requisitos y Purificación en el Búnker: Al completar esta misión, HULK (Z) queda encerrado automáticamente en la Cárcel de Seguridad del Búnker ARGUS. Para curarlo y unirlo al Escuadrón AESIR se requieren 3 Viales disponibles en la Nevera Omega (se consumen al ejecutar el Ritual de Cura Genética en el Búnker).',
             'Despliegue preliminar: Tablero amplio 2×3 con Hulk Zombi en la Zona Central, 2 refugios opuestos con 2 Héroes Vivos atrapados y 3 Spawns Rojos (+1 Verde en 5–6 jug.).'
         ],
         specialRules: [
-            'Paciente Cero (Hulk · Res 5 · 3 Dosis): No muere por daño convencional. Cada vez que recibe un golpe de daño suficiente o alcanza 10 fichas de Agarre, queda aturdido hasta final de fase para inyectarle 1 Dosis (1 Acción a Alcance 0).',
-            'Onda Expansiva Gamma (tras Dosis 1/3 y 2/3): Al recibir una dosis, Hulk ruge y salta 2 Zonas hacia el Héroe más cercano, infligiendo 1 Herida a todos los Héroes en la Zona de impacto.',
+            'Paciente Cero (Hulk · Res 5 · 3 Cargas Sedantes): No muere por daño convencional. Cada vez que recibe un golpe de daño suficiente o alcanza 10 fichas de Agarre, queda aturdido hasta final de fase para aplicarle 1 Carga Sedante (1 Acción a Alcance 0). Al aplicar la 3.ª carga queda inmovilizado para extracción al Búnker.',
+            'Onda Expansiva Gamma (tras Carga 1/3 y 2/3): Al recibir una carga sedante, Hulk ruge y salta 2 Zonas hacia el Héroe más cercano, infligiendo 1 Herida a todos los Héroes en la Zona de impacto.',
             'Rescate en Fuego Cruzado: Los 2 Héroes Vivos solo se incorporan al Búnker si sobreviven y evacuan por EXIT.',
             'Compatibilidad Caja Base: Si no poseéis la miniatura/carta de Hulk Vivo, Bruce Banner se une al Búnker como Científico Jefe (1 repetición gratuita de carta de Aparición por misión).'
         ],
@@ -704,7 +704,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         missionRole: 'OPTIONAL',
         status: 'PUBLISHED',
         mapPosition: { x: 560, y: 660 },
-        outcomeText: 'La tercera aguja neumática descarga el último Vial Omega en el cuello del coloso. Durante diez segundos eternos la radiación gamma amenaza con fundir el suero... hasta que el rugido se apaga en un suspiro humano.\n\nBruce Banner cae de rodillas sobre el asfalto agrietado mientras los dos Héroes rescatados aseguran el perímetro de extracción. Las Tierras Baldías quedan en silencio por primera vez desde el Día Cero. El coste ha sido enorme (-3 Viales), pero acabáis de recuperar al Paciente Cero y hasta 3 refuerzos para el Escuadrón AESIR.'
+        outcomeText: 'La tercera carga sedante tumba finalmente al coloso entre nubes de vapor gamma. Los arneses magnéticos del transporte pesado aseguran a Hulk Zombi mientras los dos Superhéroes rescatados cubren el perímetro de extracción.\n\nLas Tierras Baldías quedan en silencio por primera vez desde el Día Cero. HULK (Z) queda confinado en la Cárcel de Seguridad del Búnker ARGUS: cuando reunáis 3 Viales del Suero Omega en la Nevera, podréis activar el Ritual de Cura Genética para recuperar a Bruce Banner para el Escuadrón AESIR.'
     },
 
     // =========================================================================
@@ -731,7 +731,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         triggerStage: 'SURFER',
         title: 'MS1: LA CAÍDA DEL HERALDO',
         description: [
-            'Un cometa de plata líquida perforó la estratosfera sobre Kansas y fue derribado en pleno vuelo por Hulk Zombi. Los sensores de ARGUS confirman el peor escenario: Norrin Radd ha sido infectado por el Hambre… pero su mente cósmica aún busca emitir la baliza de llamada hacia Galactus.',
+            'Un cometa de plata líquida perforó la estratosfera sobre Kansas y fue derribado en pleno vuelo por la plaga gamma de las Tierras Baldías. Los sensores de ARGUS confirman el peor escenario: Norrin Radd ha sido infectado por el Hambre… pero su mente cósmica aún busca emitir la baliza de llamada hacia Galactus.',
             'Esta operación de intercepción opcional NO acelera el reloj de Galactus. Si conseguís repelerlo o capturarlo antes de que abandone la atmósfera, ganaréis 1 misión adicional de margen antes de la llegada del Devorador.'
         ],
         objectives: [

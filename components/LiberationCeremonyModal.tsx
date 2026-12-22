@@ -6,6 +6,7 @@ import { Language } from '../translations';
 export interface LiberationCeremonyPayload {
     zone: ZoneControlKey;
     allTriadLiberated: boolean;
+    remainingTriadZones?: ZoneControlKey[];
 }
 
 interface LiberationCeremonyModalProps {
@@ -96,9 +97,13 @@ export const LiberationCeremonyModal: React.FC<LiberationCeremonyModalProps> = (
                             ? (isEs
                                 ? 'El territorio responde ahora a la Colmena. Tus fuerzas controlan las rutas de caza de toda la región.'
                                 : 'This territory now answers to the Hive. Your forces control every hunting corridor across the region.')
-                            : (isEs
-                                ? 'Las transmisiones hostiles han caído y las balizas de ARGUS iluminan de nuevo el sector en el mapa táctico continental.'
-                                : 'Hostile broadcasts have ceased and ARGUS beacons now illuminate the liberated sector on the continental tactical map.')}
+                            : payload.allTriadLiberated
+                                ? (isEs
+                                    ? 'Los tres señores de la Tríada —Wilson Fisk, Magneto y Victor Von Doom— han sido derrotados. Las transmisiones hostiles han caído y las balizas de ARGUS iluminan de nuevo el continente.'
+                                    : 'All three lords of the Triad — Wilson Fisk, Magneto, and Victor Von Doom — have fallen. ARGUS beacons now illuminate the liberated continent.')
+                                : (isEs
+                                    ? `Las transmisiones hostiles del sector han caído y las balizas de ARGUS aseguran la región en el mapa táctico.${payload.remainingTriadZones && payload.remainingTriadZones.length > 0 ? ` Frentes de la Tríada aún activos: ${payload.remainingTriadZones.map((z) => ZONE_META[z].boss).join(' y ')}.` : ''}`
+                                    : `Hostile broadcasts in this sector have ceased and ARGUS beacons now secure the region.${payload.remainingTriadZones && payload.remainingTriadZones.length > 0 ? ` Remaining Triad fronts: ${payload.remainingTriadZones.map((z) => ZONE_META[z].boss).join(' & ')}.` : ''}`)}
                     </p>
 
                     {payload.allTriadLiberated && !isZombie && (

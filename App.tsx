@@ -107,7 +107,10 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
         prevZonesRef.current = state.controlledZones;
         if (newlyLiberated && completedMissionIds.size > 0) {
             const allTriad = state.controlledZones.kingpin && state.controlledZones.magneto && state.controlledZones.doom;
-            setLiberationPayload({ zone: newlyLiberated, allTriadLiberated: allTriad });
+            const remainingTriadZones = (['kingpin', 'magneto', 'doom'] as ZoneControlKey[]).filter(
+                (z) => !state.controlledZones[z]
+            );
+            setLiberationPayload({ zone: newlyLiberated, allTriadLiberated: allTriad, remainingTriadZones });
         }
     }, [state.controlledZones, completedMissionIds.size]);
 
@@ -665,7 +668,7 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                 <main id="guide-map-canvas" className="flex-1 relative bg-slate-950 overflow-hidden">{children}</main>
             </div>
 
-            <NewsTicker alignment={playerAlignment || 'ALIVE'} worldStage={worldStage} urgentMessage={tickerMessage} />
+            <NewsTicker alignment={playerAlignment || 'ALIVE'} worldStage={worldStage} urgentMessage={tickerMessage} controlledZones={state.controlledZones} />
         </div>
     );
 };

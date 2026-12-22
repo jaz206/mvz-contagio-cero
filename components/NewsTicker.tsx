@@ -5,15 +5,29 @@ interface NewsTickerProps {
     alignment: 'ALIVE' | 'ZOMBIE';
     worldStage: WorldStage;
     urgentMessage?: string | null;
+    controlledZones?: {
+        kingpin: boolean;
+        magneto: boolean;
+        doom: boolean;
+        hulk: boolean;
+    };
 }
 
-const NEWS_ALIVE = [
-    "⚠ ALERTA: Horda masiva detectada moviéndose hacia la Costa Este.",
-    "📡 ARGUS: Ventana de vuelo ciego del Quinjet disponible sobre la Costa Este.",
+const buildAliveNews = (zones?: NewsTickerProps['controlledZones']) => [
+    zones?.kingpin
+        ? "✓ SECTOR NORESTE ASEGURADO: Balizas ARGUS operativas tras la caída del Imperio de la Carne."
+        : "⚠ ALERTA: Horda masiva detectada moviéndose por el Imperio de la Carne (Costa Este).",
+    "📡 ARGUS: Ventana de vuelo ciego del Quinjet disponible para despliegues en mundo abierto.",
     "🧪 NEVERA OMEGA: Recuerda el límite máximo de 15 Viales del Suero Omega en toda la campaña.",
-    "🛡️ ARGUS: Se buscan reclutas con inmunidad psíquica para operación en el Edén Roto (Oregón).",
-    "⚠ URGENTE: Evacuar sector 7, Hulk ha sido avistado en las Tierras Baldías.",
-    "👁️ VIGILANCIA: Satélites del Protocolo Purga detectan anomalías en Doomsberg (Nueva Latveria).",
+    zones?.magneto
+        ? "✓ SECTOR OESTE ASEGURADO: Interferencias psíquicas y magnéticas del Edén Roto neutralizadas."
+        : "🛡️ ARGUS: Se buscan reclutas con inmunidad psíquica para operación en el Edén Roto (Oeste).",
+    zones?.hulk
+        ? "✓ TIERRAS BALDÍAS ESTABILIZADAS: Paciente Cero contenido en el Búnker ARGUS."
+        : "⚠ URGENTE: Evacuar sector central, Hulk Zombi ha sido avistado en las Tierras Baldías.",
+    zones?.doom
+        ? "✓ PROTOCOLO PURGA APAGADO: Los satélites hostiles de Doomsberg han quedado desconectados."
+        : "👁️ VIGILANCIA: Satélites del Protocolo Purga detectan anomalías en Doomsberg (Sureste).",
     "💊 SUMINISTROS: Convoy de medicinas emboscado en la Ruta 66."
 ];
 
@@ -33,7 +47,7 @@ const NEWS_ANOMALY = [
 ];
 
 const NEWS_SURFER_HUNTING = [
-    "☄ HERALDO INFECTADO: Silver Surfer fue mordido por Hulk en Kansas — AÑADE SU CARTA AL MAZO DE APARICIÓN.",
+    "☄ HERALDO INFECTADO: Silver Surfer ha caído ante la plaga gamma en Kansas — AÑADE SU CARTA AL MAZO DE APARICIÓN.",
     "⚡ PODER CÓSMICO NECRO: Estelas verde-plateadas cruzan el cielo norteamericano a Mach 42.",
     "🛡️ ARGUS: Intercepta a Silver Surfer en MS1 (Kansas) o repélelo en combate para ganar +1 misión de margen.",
     "⚠ PROTOCOLO DE CAPTURA: Agarre Res 4 (8 fichas) sobre Silver Surfer elimina al Heraldo de El Juicio Final."
@@ -59,7 +73,7 @@ const NEWS_GALACTUS_DEFEATED = [
     "🛡️ ARGUS: Reanudando operaciones contra los tronos restantes de la Tríada."
 ];
 
-export const NewsTicker: React.FC<NewsTickerProps> = ({ alignment, worldStage, urgentMessage }) => {
+export const NewsTicker: React.FC<NewsTickerProps> = ({ alignment, worldStage, urgentMessage, controlledZones }) => {
     const [displayMessage, setDisplayMessage] = useState<string | null>(null);
 
     useEffect(() => {
@@ -70,7 +84,7 @@ export const NewsTicker: React.FC<NewsTickerProps> = ({ alignment, worldStage, u
         }
     }, [urgentMessage]);
 
-    let activeNews = alignment === 'ALIVE' ? NEWS_ALIVE : NEWS_ZOMBIE;
+    let activeNews = alignment === 'ALIVE' ? buildAliveNews(controlledZones) : NEWS_ZOMBIE;
     let colorClass = alignment === 'ALIVE' ? 'text-cyan-400 bg-cyan-950/90 border-cyan-800' : 'text-lime-400 bg-lime-950/90 border-lime-800';
     let label = "EN DIRECTO";
     let dotColor = "text-red-500";
