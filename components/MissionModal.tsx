@@ -280,12 +280,17 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                     </div>
 
                     <div className="flex items-center gap-2">
-                        {mission.guaranteedCureVial && (
+                        {mission.guaranteedCureVial ? (
                             <span className="hidden sm:inline-flex items-center gap-1.5 border border-cyan-400/50 bg-cyan-950/60 px-2.5 py-1 text-[10px] font-mono font-black tracking-widest text-cyan-200 uppercase">
                                 <span className="w-1.5 h-1.5 rounded-full bg-cyan-300 animate-pulse" />
                                 {language === 'es' ? 'VIAL DE CURA' : 'CURE VIAL'}
                             </span>
-                        )}
+                        ) : vialChance > 0 ? (
+                            <span className="hidden sm:inline-flex items-center gap-1.5 border border-amber-400/50 bg-amber-950/50 px-2.5 py-1 text-[10px] font-mono font-black tracking-widest text-amber-200 uppercase" title={language === 'es' ? 'Probabilidad de hallar 1 Vial Omega (sujeto al tope 15/15)' : 'Chance to find 1 Omega Vial (subject to 15/15 cap)'}>
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-300" />
+                                {language === 'es' ? `VIAL ${vialChance}%` : `VIAL ${vialChance}%`}
+                            </span>
+                        ) : null}
                         <div className={`font-bold border px-3 py-1 text-[10px] tracking-widest font-mono uppercase ${isCompleted || reportSuccess ? 'text-emerald-300 border-emerald-500/50 bg-emerald-950/40' : 'text-red-400 border-red-500/50 bg-red-950/30'}`}>
                             {isCompleted || reportSuccess ? 'ARCHIVED' : 'TOP SECRET'}
                         </div>
@@ -501,15 +506,29 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                             <h4 className="text-[10px] font-mono font-black tracking-[0.4em] uppercase text-emerald-400 flex items-center gap-2">
                                 <span className="w-8 h-[1px] bg-emerald-500/40" /> {t.outcomeTitle}
                             </h4>
-                            {foundVialNotice && (
+                            {foundVialNotice ? (
                                 <div className="border border-emerald-400/60 bg-emerald-950/40 p-4 text-emerald-200 font-mono font-black uppercase tracking-[0.2em] text-xs md:text-sm flex items-center gap-3">
                                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)]" />
-                                    {language === 'es' ? 'HABÉIS ENCONTRADO UN VIAL DE CURA (NEVERA OMEGA)' : 'YOU HAVE FOUND A CURE VIAL (OMEGA FRIDGE)'}
+                                    {language === 'es' ? 'HABÉIS ENCONTRADO UN VIAL DE CURA (NEVERA OMEGA +1)' : 'YOU HAVE FOUND A CURE VIAL (OMEGA FRIDGE +1)'}
                                 </div>
-                            )}
+                            ) : mission.type === 'SHIELD_BASE' && vialChance > 0 ? (
+                                <div className="border border-amber-500/50 bg-amber-950/30 p-4 text-amber-200 font-mono font-black uppercase tracking-[0.16em] text-xs flex items-center gap-3">
+                                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
+                                    {!canFindMoreVials
+                                        ? (language === 'es' ? 'NEVERA OMEGA AL LÍMITE (15/15) — NO QUEDAN MÁS VIALES EN CAMPAÑA' : 'OMEGA FRIDGE AT CAP (15/15) — NO VIALS LEFT IN CAMPAIGN')
+                                        : (language === 'es' ? 'CÁPSULA CRIOGÉNICA FRACTURADA O VACÍA — 0 VIALES ENCONTRADOS EN ESTA BASE' : 'CRYO CAPSULE FRACTURED OR EMPTY — 0 VIALS FOUND AT THIS BASE')}
+                                </div>
+                            ) : null}
                             <div className="p-6 bg-emerald-950/20 border border-emerald-500/30 text-emerald-50 text-sm md:text-base leading-relaxed whitespace-pre-wrap font-medium rounded-sm">
                                 {mission.outcomeText}
                             </div>
+                            {mission.type === 'SHIELD_BASE' && (
+                                <div className="border border-cyan-500/40 bg-cyan-950/25 p-3.5 text-xs font-mono text-cyan-200 rounded-sm">
+                                    {language === 'es'
+                                        ? '📌 RECORDATORIO BÚNKER: Si rescatasteis un Superhéroe Vivo en mesa, añádelo con «+ AÑADIR» en el Escuadrón AESIR. Si capturasteis un Héroe Zombi con Agarre, regístralo con «+ CAPTURA» en la Cárcel de Seguridad.'
+                                        : '📌 BUNKER REMINDER: If you rescued a Living Hero at the table, add them via "+ ADD" in Squad AESIR. If you captured a Zombie Hero via Grab, log them via "+ CAPTURE" in Security Prison.'}
+                                </div>
+                            )}
                         </div>
                     ) : activeTab === 'OUTCOME' && mission.outcomeText ? (
                         <div className="animate-fade-in space-y-4">

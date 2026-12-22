@@ -1046,7 +1046,12 @@ export const useGameLogic = () => {
 
     const allMissions: Mission[] = useMemo(() => {
         const fallbackMissions = getInitialMissions(t);
-        const sourceMissions = customMissions.length > 0 ? customMissions : fallbackMissions;
+        const sourceMissions = customMissions.length > 0
+            ? [
+                ...customMissions,
+                ...fallbackMissions.filter((fm) => !customMissions.some((cm) => cm.id === fm.id))
+            ]
+            : fallbackMissions;
         return sourceMissions.map((mission) => {
             const [x, y] = mission.location.coordinates;
             if (x === 0 && y === 0) {

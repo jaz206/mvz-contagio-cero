@@ -128,7 +128,7 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
     const t = translations[lang];
     const alignmentKey = playerAlignment || 'ALIVE';
     const campaignMissionPool = state.allMissions.filter(
-        (m) => m.type !== 'GALACTUS' && (!m.alignment || m.alignment === 'BOTH' || m.alignment === alignmentKey)
+        (m) => m.type !== 'GALACTUS' && m.type !== 'SHIELD_BASE' && (!m.alignment || m.alignment === 'BOTH' || m.alignment === alignmentKey)
     );
     const totalMissions = campaignMissionPool.length;
     const completedCampaignCount = campaignMissionPool.filter((m) => completedMissionIds.has(m.id)).length;
@@ -622,11 +622,15 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                                                                                 </span>
                                                                             ) : <span />}
                                                                             <div className="flex items-center gap-1 shrink-0">
-                                                                                {mission.guaranteedCureVial && (
+                                                                                {mission.guaranteedCureVial ? (
                                                                                     <span className="text-[8px] font-mono font-black uppercase border border-cyan-500/60 bg-cyan-950/60 text-cyan-200 px-1 py-0.5 rounded-sm" title="Vial de Cura garantizado">
                                                                                         VIAL
                                                                                     </span>
-                                                                                )}
+                                                                                ) : (mission.cureVialChance || 0) > 0 ? (
+                                                                                    <span className="text-[8px] font-mono font-black uppercase border border-amber-500/60 bg-amber-950/50 text-amber-200 px-1 py-0.5 rounded-sm" title={`Probabilidad de Vial: ${mission.cureVialChance}%`}>
+                                                                                        {mission.cureVialChance}%
+                                                                                    </span>
+                                                                                ) : null}
                                                                                 {isBoss && (
                                                                                     <span className="text-[8px] font-mono font-black uppercase border border-purple-400/70 bg-purple-950/70 text-purple-200 px-1 py-0.5 rounded-sm">
                                                                                         JEFE
@@ -782,7 +786,7 @@ const GameContent: React.FC = () => {
     const guideCampaignContext = React.useMemo<GuideCampaignContext>(() => {
         const alignKey = effectiveAlignment || 'ALIVE';
         const pool = state.allMissions.filter(
-            (m) => m.type !== 'GALACTUS' && (!m.alignment || m.alignment === 'BOTH' || m.alignment === alignKey)
+            (m) => m.type !== 'GALACTUS' && m.type !== 'SHIELD_BASE' && (!m.alignment || m.alignment === 'BOTH' || m.alignment === alignKey)
         );
         const completedCount = pool.filter((m) => completedMissionIds.has(m.id)).length;
         const capturedCount = alignKey === 'ZOMBIE'

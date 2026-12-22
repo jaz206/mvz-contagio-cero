@@ -1,7 +1,7 @@
 import { Mission } from '../types';
 
 /**
- * Canonical Hero Mode mission IDs (Prologue + Fisk + Magneto + Doom = 17 missions).
+ * Canonical Hero Mode mission IDs (Prologue + Fisk + Magneto + Doom + Hulk Gamma + 12 Optional S.H.I.E.L.D. Bases = 30 missions).
  * Used as the single source of truth when cleaning and synchronizing Hero Mode in Firestore.
  */
 export const CANONICAL_HERO_MISSION_IDS: ReadonlySet<string> = new Set([
@@ -22,14 +22,26 @@ export const CANONICAL_HERO_MISSION_IDS: ReadonlySet<string> = new Set([
     'm_mhd2',
     'm_mhd3',
     'm_mhd4',
-    'm_hulk_gamma'
+    'm_hulk_gamma',
+    'm_sh01',
+    'm_sh02',
+    'm_sh03',
+    'm_sh04',
+    'm_sh05',
+    'm_sh06',
+    'm_sh07',
+    'm_sh08',
+    'm_sh09',
+    'm_sh10',
+    'm_sh11',
+    'm_sh12'
 ]);
 
 /**
  * Returns the canonical mission repository for Contagio Cero:
- * - 17 clean Hero Mode missions (MH0 Prologue + Fisk, Magneto, and Doom arcs with full lore, rules, and prereq graph).
+ * - 18 main/special Hero Mode missions (MH0 Prologue + Fisk, Magneto, Doom arcs + MH-GAMMA).
+ * - 12 optional S.H.I.E.L.D. Base raids (SH01–SH12, 3 per territory) for uncertain Vials (up to 15/15 cap), living hero rescues, and zombie captures.
  * - Preserved Zombie Mode starter mission and optional Galactus dynamic events.
- * Optional S.H.I.E.L.D. side missions are intentionally omitted here until their next design pass.
  */
 export const getInitialMissions = (t: any): Mission[] => [
     // =========================================================================
@@ -705,6 +717,426 @@ export const getInitialMissions = (t: any): Mission[] => [
         status: 'PUBLISHED',
         mapPosition: { x: 560, y: 660 },
         outcomeText: 'La tercera carga sedante tumba finalmente al coloso entre nubes de vapor gamma. Los arneses magnéticos del transporte pesado aseguran a Hulk Zombi mientras los dos Superhéroes rescatados cubren el perímetro de extracción.\n\nLas Tierras Baldías quedan en silencio por primera vez desde el Día Cero. HULK (Z) queda confinado en la Cárcel de Seguridad del Búnker ARGUS: cuando reunáis 3 Viales del Suero Omega en la Nevera, podréis activar el Ritual de Cura Genética para recuperar a Bruce Banner para el Escuadrón AESIR.'
+    },
+
+    // =========================================================================
+    // BASES S.H.I.E.L.D. OPCIONALES (SH01–SH12 · 3 POR TERRITORIO · NO HISTORIA)
+    // =========================================================================
+    {
+        id: 'm_sh01',
+        title: 'SH01: PUESTO ALPHA — EL REFUGIO SELLADO',
+        description: [
+            'Un búnker subterráneo de enlace de S.H.I.E.L.D. sellado desde el Día Cero emite un pulso SOS intermitente. Los sensores de ARGUS detectan 1 firma vital humana atrapada en la sala de comunicaciones rodeada de hordas.',
+            'El sistema de soporte vital falla en cinco ciclos: abrid las compuertas de seguridad y sacad al agente con vida antes de que se corte el oxígeno.'
+        ],
+        objectives: [
+            { title: '1. Romper el Sellado', desc: 'Abrir las 2 puertas de seguridad blindadas (2 Acciones o 1 Acción con 4+) antes del final de la Ronda 5.' },
+            { title: '2. Rescatar al Superhéroe Vivo', desc: 'Alcanzar al Superhéroe Vivo atrapado en la sala interior y evacuarlo junto al escuadrón por EXIT (sin enemigos).' },
+            { title: '3. Botín Posible (Base S.H.I.E.L.D.)', desc: 'Superhéroe Vivo al roster AESIR (si evacua vivo) + 25% probabilidad de Vial Omega en botiquín de emergencia.' }
+        ],
+        setupInstructions: [
+            'Losetas (2×2): 5V, 8V, 1R, 4R (100% Caja Base · ~35 min).',
+            'Héroes (START / EXIT): Extremo Sur de la avenida central.',
+            'Superhéroe Atrapado: Elige al azar 1 Superhéroe Vivo disponible de tus cajas (no bloqueado por historia) en la sala más profunda de 5V tras 2 puertas de seguridad.',
+            'Puntos de Aparición: 2 Spawns Rojos en laterales Oeste y Este (+1 Spawn Verde en 5–6 jug.).'
+        ],
+        specialRules: [
+            'Fallo de Soporte Vital (5 Rondas): Si al final de la Ronda 5 no se ha abierto la sala interior de 5V, el agente atrapado perece y se pierde el rescate (podéis evacuar igualmente).',
+            'Superhéroe Rescatado: Al abrir su sala, escoltadlo hasta EXIT como Transeúnte especial (o con su carta); si sobrevive, añádelo al Escuadrón AESIR en el Búnker.',
+            'Base S.H.I.E.L.D. Opcional: 25% de probabilidad de Vial al reportar éxito (tope global 15/15). Segunda Oportunidad activa.'
+        ],
+        location: { state: 'Connecticut', coordinates: [-72.7, 41.6] },
+        threatLevel: 'MEDIA (OPCIONAL)',
+        type: 'SHIELD_BASE',
+        alignment: 'ALIVE',
+        prereqs: ['m_intro_0'],
+        requirements: [],
+        missionRole: 'OPTIONAL',
+        status: 'PUBLISHED',
+        cureVialChance: 25,
+        mapPosition: { x: 180, y: 120 },
+        outcomeText: 'Las compuertas del Puesto Alpha se cierran tras vuestro paso mientras el Quinjet despega entre ráfagas de humo.\n\nARGUS registra el inventario recuperado del refugio. Si el Superhéroe atrapado logró evacuar con vida, regístralo en el Búnker ARGUS (+ AÑADIR) para sumarlo al Escuadrón AESIR.'
+    },
+    {
+        id: 'm_sh02',
+        title: 'SH02: CONVOY OMEGA-4 — PUENTE COLAPSADO',
+        description: [
+            'Un transporte blindado de S.H.I.E.L.D. que evacuaba muestras del Edificio Baxter quedó volcado a mitad de un viaducto atestado de Corredores.',
+            'No hay supervivientes a bordo, pero tres cajas fuertes criogénicas siguen emitiendo señal débil sobre el asfalto. Entrad, forzadas todas las que podáis y salid corriendo antes de que la horda cierre el viaducto.'
+        ],
+        objectives: [
+            { title: '1. Saquear las Cajas Fuertes', desc: 'Forzar las 3 Fichas de Objetivo Rojas repartidas a lo largo del viaducto (1 Acción cada una sin enemigos; +5 PX).' },
+            { title: '2. Regresar al Quinjet (EXIT)', desc: 'Volver a la zona START/EXIT antes de quedar cercados por el Spawn trasero.' },
+            { title: '3. Botín Posible (Base S.H.I.E.L.D.)', desc: '65% de probabilidad de hallar 1 Vial Omega intacto al abrir las 3 cajas (sin rescate de héroes).' }
+        ],
+        setupInstructions: [
+            'Losetas (Fila Recta 1×3): 1R, 4R, 3R (100% Caja Base · ~35 min).',
+            'Héroes (START / EXIT): Extremo Oeste de 1R.',
+            '3 Cajas Fuertes del Convoy: 1 Ficha Roja en cada loseta a lo largo de la avenida central.',
+            'Puntos de Aparición: 1 Spawn Rojo en extremo Este de 3R + 1 Spawn Rojo trasero en 1R que se activa al abrir la 1.ª Caja Fuerte (+ Spawn Verde en 5–6 jug.).'
+        ],
+        specialRules: [
+            'Alarma del Viaducto: En cuanto se recoge la 1.ª Caja Fuerte, se activa permanentemente el Spawn Rojo trasero a vuestra espalda.',
+            'Extracción Táctica: Si os veis superados tras recoger 1 o 2 cajas, podéis evacuar por EXIT, aunque las probabilidades de hallar un cilindro intacto caen drásticamente.',
+            'Base S.H.I.E.L.D. Opcional: 65% de probabilidad de Vial al reportar éxito (tope global 15/15). Segunda Oportunidad activa.'
+        ],
+        location: { state: 'Maryland', coordinates: [-76.6, 39.0] },
+        threatLevel: 'DIFÍCIL (OPCIONAL)',
+        type: 'SHIELD_BASE',
+        alignment: 'ALIVE',
+        prereqs: ['m_intro_0'],
+        requirements: [],
+        missionRole: 'OPTIONAL',
+        status: 'PUBLISHED',
+        cureVialChance: 65,
+        mapPosition: { x: 240, y: 210 },
+        outcomeText: 'El viaducto tiembla bajo decenas de pasos rápidos mientras la rampa del Quinjet se cierra con las cajas criogénicas a bordo.\n\nAl forzar los sellos de titanio en vuelo, Natasha inspecciona el estado térmico de los cilindros del Convoy Omega-4.'
+    },
+    {
+        id: 'm_sh03',
+        title: 'SH03: CELDA DE CONTENCIÓN B-12',
+        description: [
+            'Una instalación clandestina de contención metahumana de S.H.I.E.L.D. ha perdido la energía principal. Los pasillos interiores están a oscuras y una cámara de seguridad captó a un Héroe Zombi desorientado vagando entre los mamparos.',
+            'Aquí no hay Viales de Cura: el único objetivo es una captura quirúrgica en la oscuridad para traer un prisionero vivo a la Cárcel de Seguridad del Búnker.'
+        ],
+        objectives: [
+            { title: '1. Captura Quirúrgica (Sin Matar)', desc: 'Localizar al Héroe Zombi (Resistencia 3) dentro del complejo y capturarlo usando Agarre (6 fichas en la misma fase).' },
+            { title: '2. Extracción del Prisionero (EXIT)', desc: 'Trasladar al Héroe Zombi hasta EXIT soportando el Riesgo de Mordisco (1 en 1d6).' },
+            { title: '3. Botín Posible (Base S.H.I.E.L.D.)', desc: '1 Héroe Zombi capturado para la Cárcel del Búnker (0% Vial; si muere en combate, os vais sin captura).' }
+        ],
+        setupInstructions: [
+            'Losetas (2×2): 6V, 9V, 2R, 8V (100% Caja Base · ~40 min).',
+            'Héroes (START / EXIT): Extremo Sur de la avenida central.',
+            'Objetivo de Captura (Punto A): Sortea 1 Héroe Zombi jugable de Resistencia 3 disponible en tus cajas (no jefe de campaña) dentro del edificio Norte.',
+            'Puntos de Aparición: 2 Spawns Rojos en laterales (+1 Spawn Verde en 5–6 jug.).'
+        ],
+        specialRules: [
+            'Apagón de Emergencia: Dentro de edificios, la Línea de Visión queda reducida a 1 Zona.',
+            'Prohibido Exceso de Fuerza: Si el Héroe Zombi del Punto A muere por daño, la misión puede evacuarse igualmente, pero pierdes la captura.',
+            'Base S.H.I.E.L.D. Opcional: 0% Vial; recompensa exclusiva de captura para purificar en el Búnker. Segunda Oportunidad activa.'
+        ],
+        location: { state: 'West Virginia', coordinates: [-80.5, 38.6] },
+        threatLevel: 'MEDIA-DIFÍCIL (OPCIONAL)',
+        type: 'SHIELD_BASE',
+        alignment: 'ALIVE',
+        prereqs: ['m_intro_0'],
+        requirements: [],
+        missionRole: 'OPTIONAL',
+        status: 'PUBLISHED',
+        cureVialChance: 0,
+        mapPosition: { x: 300, y: 260 },
+        outcomeText: 'Los arneses de contención sellan la camilla mientras las puertas de B-12 ceden detrás de vosotros.\n\nSi lograsteis inmovilizar y extraer al Héroe Zombi sin abatirlo, ingrésalo ahora en la Cárcel de Seguridad del Búnker ARGUS (+ CAPTURA) para poder purificarlo con un Vial Omega.'
+    },
+    {
+        id: 'm_sh04',
+        title: 'SH04: ESTACIÓN DE RADAR «CASCADA»',
+        description: [
+            'Una estación de escucha enterrada en el desierto de Nevada conserva balizas de agentes perdidos y un compartimento criogénico bloqueado por el Protocolo Purga.',
+            'Al entrar en el perímetro se dispara el borrado automático: solo tendréis tiempo de hackear dos de las tres salas antes de que el servidor se funda por completo, sin saber de antemano qué guarda cada cámara.'
+        ],
+        objectives: [
+            { title: '1. Incursión «Caja Negra» (Máx. 2 Cámaras)', desc: 'Coloca 3 Fichas de Objetivo boca abajo en 3 edificios (1 Datos/Vacía, 1 Cápsula Criogénica, 1 Señal de Héroe Vivo). Hackead hasta 2 antes del final de la Ronda 5.' },
+            { title: '2. Evacuación antes del Colapso', desc: 'Escapar todos los Héroes vivos por EXIT antes de que el borrado cierre las compuertas.' },
+            { title: '3. Botín Posible (Base S.H.I.E.L.D.)', desc: 'Incierto según fichas reveladas: 45% Vial Omega y/o 1 Superhéroe Vivo (puede salir vacío).' }
+        ],
+        setupInstructions: [
+            'Losetas (2×2): 4V, 9V, 2V, 8V (100% Caja Base · ~35 min).',
+            'Héroes (START / EXIT): Avenida Sur.',
+            '3 Cámaras Boca Abajo: Mezcla 3 fichas de objetivo (Roja = Datos vacíos +5 PX, Azul = Cápsula Criogénica, Verde = Superhéroe Vivo atrapado) en 3 edificios distintos.',
+            'Puntos de Aparición: 2 Spawns Rojos en Oeste y Este (+1 Spawn Verde en 5–6 jug.).'
+        ],
+        specialRules: [
+            'Borrado Automático (Ronda 5): Al final de la Ronda 5 todas las cámaras no abiertas se bloquean permanentemente.',
+            'Resolución de Fichas: Si reveláis la ficha Verde, aparece 1 Superhéroe Vivo que debéis escoltar hasta EXIT. Si reveláis la Azul, recogéis el contenedor criogénico para analizarlo en el Búnker.',
+            'Base S.H.I.E.L.D. Opcional: 45% de probabilidad de Vial al reportar éxito (tope global 15/15). Segunda Oportunidad activa.'
+        ],
+        location: { state: 'Nevada', coordinates: [-116.8, 39.3] },
+        threatLevel: 'MEDIA (OPCIONAL)',
+        type: 'SHIELD_BASE',
+        alignment: 'ALIVE',
+        prereqs: ['m_intro_0'],
+        requirements: [],
+        missionRole: 'OPTIONAL',
+        status: 'PUBLISHED',
+        cureVialChance: 45,
+        mapPosition: { x: 180, y: 520 },
+        outcomeText: 'Las antenas parabólicas de Cascada se apagan en una columna de humo eléctrico mientras despegáis sobre el desierto.\n\nSolo ahora, lejos de las hordas, comprobáis si las cámaras elegidas ocultaban un premio real o simples discos calcinados.'
+    },
+    {
+        id: 'm_sh05',
+        title: 'SH05: HANGAR DE PRUEBAS «ÍCARO»',
+        description: [
+            'Un hangar aeronáutico de S.H.I.E.L.D. en Arizona donde dos agentes intentaron despegar un Quinjet averiado. Uno sigue resistiendo en la torre de control; el otro cayó infectado en la pista opuesta.',
+            'Dos Spawns Rojos parten el hangar por la mitad: rescatar a uno es arriesgado; intentar sacar a ambos a la vez es una maniobra límite.'
+        ],
+        objectives: [
+            { title: '1. Torre de Control (Superhéroe Vivo)', desc: 'Abrir la torre en el ala Oeste y escoltar al Superhéroe Vivo hasta EXIT (se añade al roster AESIR si sobrevive).' },
+            { title: '2. Pista Este (Héroe Zombi Capturable)', desc: 'Opcional: aplicar Agarre (Res × 2) al Héroe Zombi (Res 3–4) de la pista Este y extraerlo a la Cárcel del Búnker.' },
+            { title: '3. Botín Posible (Base S.H.I.E.L.D.)', desc: 'Hasta 1 Superhéroe Vivo y/o 1 Héroe Zombi capturable (0% Vial; podéis elegir solo 1 objetivo).' }
+        ],
+        setupInstructions: [
+            'Losetas (2×2): 1V, 5V, 3R, 6V (100% Caja Base · ~45 min).',
+            'Héroes (START / EXIT): Extremo Sur de la avenida central.',
+            'Dilema del Hangar: Coloca 1 Superhéroe Vivo al azar en el edificio Oeste (1V) y 1 Héroe Zombi jugable (Res 3–4) en el hangar Este (5V/6V).',
+            'Puntos de Aparición: 2 Spawns Rojos en el cruce central Norte y lateral Este (+1 Spawn Verde en 5–6 jug.).'
+        ],
+        specialRules: [
+            'Extracción Flexible: Podéis completar la misión tras asegurar solo 1 de los dos objetivos si la presión zombi os impide cruzar todo el hangar.',
+            'Héroe Zombi en Pista: Si muere por daño, se pierde su captura pero el escuadrón sigue operando.',
+            'Base S.H.I.E.L.D. Opcional: 0% Vial; enfocada a ampliar el roster vivo y/o la Cárcel del Búnker. Segunda Oportunidad activa.'
+        ],
+        location: { state: 'Arizona', coordinates: [-111.7, 34.2] },
+        threatLevel: 'DIFÍCIL (OPCIONAL)',
+        type: 'SHIELD_BASE',
+        alignment: 'ALIVE',
+        prereqs: ['m_intro_0'],
+        requirements: [],
+        missionRole: 'OPTIONAL',
+        status: 'PUBLISHED',
+        cureVialChance: 0,
+        mapPosition: { x: 240, y: 640 },
+        outcomeText: 'Las compuertas del Hangar Ícaro retumban tras el despegue.\n\nRegistra en el Búnker ARGUS al Superhéroe Vivo que logró subir al Quinjet (+ AÑADIR) y/o al Héroe Zombi inmovilizado en la pista (+ CAPTURA).'
+    },
+    {
+        id: 'm_sh06',
+        title: 'SH06: CRIPTA MÉDICA DELTA',
+        description: [
+            'Un laboratorio de cuarentena excavado en las montañas de Montana fue diseñado para conservar contramedidas biológicas. Sus válvulas de gas paralizante siguen disparándose en ciclos regulares.',
+            'La cámara criogénica central permanece sellada, pero nadie sabe si el suministro eléctrico mantuvo intacto el Suero Omega.'
+        ],
+        objectives: [
+            { title: '1. Alcanzar la Cámara Fría', desc: 'Atravesar el laboratorio gestionando puertas para esquivar las fugas de gas y forzar la cámara central (1 Acción, 4+).' },
+            { title: '2. Extraer el Contenedor (EXIT)', desc: 'Volver con el contenedor criogénico por EXIT Sur.' },
+            { title: '3. Botín Posible (Base S.H.I.E.L.D.)', desc: '55% de probabilidad de Vial Omega intacto (sin rescate de héroes).' }
+        ],
+        setupInstructions: [
+            'Losetas (2×2): 8V, 3V, 2R, 4R (100% Caja Base · ~35 min).',
+            'Héroes (START / EXIT): Calle Sur.',
+            'Cámara Fría: Ficha de Objetivo Azul en la sala más profunda de 3V tras puerta cerrada.',
+            'Puntos de Aparición: 2 Spawns Rojos en laterales Norte y Este (+1 Spawn Verde en 5–6 jug.).'
+        ],
+        specialRules: [
+            'Ciclo de Gas Paralizante (Rondas Pares): Al final de cada ronda par, cualquier Superhéroe que se encuentre en una habitación con al menos 1 puerta abierta sufre 1 Herida (cerrar una puerta cuesta 1 Acción; estar en calle protege).',
+            'Cerradura Criogénica: Abrir la Cámara Fría requiere 4+ (1–3 genera 1 Corredor en el Spawn más cercano).',
+            'Base S.H.I.E.L.D. Opcional: 55% de probabilidad de Vial al reportar éxito (tope global 15/15). Segunda Oportunidad activa.'
+        ],
+        location: { state: 'Montana', coordinates: [-109.6, 46.9] },
+        threatLevel: 'MEDIA (OPCIONAL)',
+        type: 'SHIELD_BASE',
+        alignment: 'ALIVE',
+        prereqs: ['m_intro_0'],
+        requirements: [],
+        missionRole: 'OPTIONAL',
+        status: 'PUBLISHED',
+        cureVialChance: 55,
+        mapPosition: { x: 240, y: 440 },
+        outcomeText: 'El aire helado de las montañas limpia el rastro químico de vuestros trajes cuando salís de Cripta Delta.\n\nEn el compartimento de carga del Quinjet comprobáis la presión interna del cilindro médico recuperado.'
+    },
+    {
+        id: 'm_sh07',
+        title: 'SH07: SUBESTACIÓN ORBITAL «VIGÍA»',
+        description: [
+            'Un nodo terrestre de S.H.I.E.L.D. en Carolina del Sur sigue custodiado por torretas automáticas del Protocolo Purga que barren la avenida central contra todo lo que se mueva.',
+            'Bajo la sala de servidores se esconde una caja médica de emergencia de acceso Omega.'
+        ],
+        objectives: [
+            { title: '1. Apagar las Torretas', desc: 'Alcanzar la consola de seguridad (Ficha Roja) moviéndoos por interiores para desactivar el barrido de la avenida (+5 PX).' },
+            { title: '2. Extraer la Cápsula Omega', desc: 'Recoger la cápsula médica del sótano (Ficha Azul) y evacuar por EXIT.' },
+            { title: '3. Botín Posible (Base S.H.I.E.L.D.)', desc: '60% de probabilidad de Vial Omega intacto (sin rescate de héroes).' }
+        ],
+        setupInstructions: [
+            'Losetas (2×2): 5R, 6R, 1R, 9V (100% Caja Base · ~40 min).',
+            'Héroes (START / EXIT): Extremo Sur de la avenida central.',
+            'Consola de Torretas y Cápsula: Ficha Roja (torretas) en edificio Oeste; Ficha Azul (cápsula) en edificio Noreste.',
+            'Puntos de Aparición: 2 Spawns Rojos en Norte y Este (+1 Spawn Verde en 5–6 jug.).'
+        ],
+        specialRules: [
+            'Fuego Cruzado de Torretas: Mientras la consola Roja siga activa, al final de cada Fase de Enemigos las torretas barren la avenida central: cada Héroe en calle sufre 1 Herida y se eliminan 2 Caminantes de la calle.',
+            'Base S.H.I.E.L.D. Opcional: 60% de probabilidad de Vial al reportar éxito (tope global 15/15). Segunda Oportunidad activa.'
+        ],
+        location: { state: 'South Carolina', coordinates: [-80.9, 33.9] },
+        threatLevel: 'DIFÍCIL (OPCIONAL)',
+        type: 'SHIELD_BASE',
+        alignment: 'ALIVE',
+        prereqs: ['m_intro_0'],
+        requirements: [],
+        missionRole: 'OPTIONAL',
+        status: 'PUBLISHED',
+        cureVialChance: 60,
+        mapPosition: { x: 420, y: 780 },
+        outcomeText: 'Los cañones automáticos de Vigía se inclinan humeantes hacia el asfalto mientras escapáis con el maletín blindado.\n\nARGUS analiza en directo si el sello térmico de la cápsula sobrevivió al corte de red.'
+    },
+    {
+        id: 'm_sh08',
+        title: 'SH08: BARRACÓN FANTASMA «SIERRA»',
+        description: [
+            'Un cuartel secundario de reclutas de S.H.I.E.L.D. parece completamente silencioso desde el aire. En cuanto se abre la primera puerta, el silencio se rompe en una emboscada cerrada.',
+            'En el patio interior merodea un Héroe Zombi aislado (Resistencia 3) cerca de un armario médico de campaña.'
+        ],
+        objectives: [
+            { title: '1. Capturar al Objetivo (Opcional)', desc: 'Inmovilizar con Agarre (6 fichas) al Héroe Zombi del patio interior sin matarlo y escoltarlo hasta EXIT.' },
+            { title: '2. Registrar el Armario Médico y Evacuar', desc: 'Recoger la Ficha Roja del armario médico (1 Acción) y evacuar todos por EXIT.' },
+            { title: '3. Botín Posible (Base S.H.I.E.L.D.)', desc: '1 Héroe Zombi para la Cárcel del Búnker (si se extrae vivo) + 30% de probabilidad de Vial Omega.' }
+        ],
+        setupInstructions: [
+            'Losetas (2×2): 2V, 7R, 8R, 4V (100% Caja Base · ~35 min).',
+            'Héroes (START / EXIT): Avenida Oeste.',
+            'Objetivo y Armario: 1 Héroe Zombi jugable de Resistencia 3 en el patio Este + 1 Ficha Roja (armario médico) en el edificio Norte.',
+            'Puntos de Aparición: 2 Spawns Rojos en Norte y Sur (+1 Spawn Verde en 5–6 jug.).'
+        ],
+        specialRules: [
+            'Emboscada Cerrada: El primer edificio que abráis en la partida roba 2 cartas de Aparición en lugar de 1 (tensión inmediata).',
+            'Base S.H.I.E.L.D. Opcional: 30% de probabilidad de Vial al reportar éxito (tope global 15/15) + captura de Héroe Zombi si sobrevivió al Agarre. Segunda Oportunidad activa.'
+        ],
+        location: { state: 'Mississippi', coordinates: [-89.7, 32.7] },
+        threatLevel: 'MEDIA (OPCIONAL)',
+        type: 'SHIELD_BASE',
+        alignment: 'ALIVE',
+        prereqs: ['m_intro_0'],
+        requirements: [],
+        missionRole: 'OPTIONAL',
+        status: 'PUBLISHED',
+        cureVialChance: 30,
+        mapPosition: { x: 480, y: 900 },
+        outcomeText: 'El Barracón Sierra queda atrás envuelto en polvo y casquillos.\n\nSi lograsteis extraer vivo al Héroe Zombi del patio, ingrésalo en la Cárcel de Seguridad del Búnker (+ CAPTURA).'
+    },
+    {
+        id: 'm_sh09',
+        title: 'SH09: REFUGIO COSTERO «TRIDENTE»',
+        description: [
+            'Un puesto portuario de S.H.I.E.L.D. parcialmente anegado en Luisiana emite una señal de bengala azul: un Superhéroe Vivo sin munición resiste en el edificio del muelle sin vía de escape por tierra.',
+            'El Quinjet solo puede descender cuando despejéis el helipuerto y aguantéis tres rondas de aproximación.'
+        ],
+        objectives: [
+            { title: '1. Enlazar con el Superhéroe Vivo', desc: 'Alcanzar el edificio del muelle y recoger al Superhéroe Vivo sitiado.' },
+            { title: '2. Defensa del Helipuerto (3 Rondas)', desc: 'Mantener al Superhéroe rescatado y al menos 1 agente en la Zona EXIT (sin enemigos al final de la Fase de Jugadores) durante 3 Rondas.' },
+            { title: '3. Botín Posible (Base S.H.I.E.L.D.)', desc: '1 Superhéroe Vivo al Escuadrón AESIR (si sobrevive las 3 rondas) + 20% de probabilidad de Vial Omega.' }
+        ],
+        setupInstructions: [
+            'Losetas (2×2): 6V, 9R, 1V, 2R (100% Caja Base · ~40 min).',
+            'Héroes (START / EXIT): Helipuerto en el cruce central Sur.',
+            'Superhéroe Sitiado: 1 Superhéroe Vivo al azar de tus cajas en el edificio Norte (6V/1V).',
+            'Puntos de Aparición: 2 Spawns Rojos en extremos Oeste y Este (+1 Spawn Verde en 5–6 jug.).'
+        ],
+        specialRules: [
+            'Aproximación del Quinjet (3 Rondas): El contador solo avanza tras haber enlazado con el Superhéroe sitiado. Si el Superhéroe rescatado cae a 0 Salud, se pierde el reclutamiento.',
+            'Base S.H.I.E.L.D. Opcional: 20% de probabilidad de Vial al reportar éxito (tope global 15/15). Segunda Oportunidad activa.'
+        ],
+        location: { state: 'Louisiana', coordinates: [-92.0, 31.0] },
+        threatLevel: 'MEDIA-DIFÍCIL (OPCIONAL)',
+        type: 'SHIELD_BASE',
+        alignment: 'ALIVE',
+        prereqs: ['m_intro_0'],
+        requirements: [],
+        missionRole: 'OPTIONAL',
+        status: 'PUBLISHED',
+        cureVialChance: 20,
+        mapPosition: { x: 420, y: 940 },
+        outcomeText: 'Los motores del Quinjet levantan una cortina de agua sucia sobre el muelle de Tridente mientras izáis la rampa.\n\nSi el Superhéroe del muelle sobrevivió a las tres rondas de extracción, añádelo al Escuadrón AESIR en el Búnker (+ AÑADIR).'
+    },
+    {
+        id: 'm_sh10',
+        title: 'SH10: LABORATORIO MÓVIL DE REED',
+        description: [
+            'Un convoy científico blindado que Reed Richards envió hacia el centro del país antes de la caída de Nueva York quedó varado en las llanuras de Nebraska con el reactor auxiliar en llamas.',
+            'Solo queda energía suficiente para abrir UNA de las dos alas acorazadas antes de que el fuego selle la otra para siempre: la Cámara Criogénica o la Cámara de Estasis.'
+        ],
+        objectives: [
+            { title: '1. Restaurar Energía Auxiliar', desc: 'Activar los 2 Terminales Rojos perimetrales (1 Acción cada uno sin enemigos) para desbloquear el selector de alas.' },
+            { title: '2. Decisión de Doble Cámara (Solo 1 Ala)', desc: 'Elegir abrir (A) CÁMARA CRIOGÉNICA (70% Vial Omega) o (B) CÁMARA DE ESTASIS (libera 1 Héroe Zombi Res 4 capturable con Agarre = 8 fichas).' },
+            { title: '3. Evacuar por EXIT', desc: 'Extraer por EXIT con el contenedor o con el prisionero inmovilizado.' }
+        ],
+        setupInstructions: [
+            'Losetas (2×2): 3V, 6V, 4R, 8V (100% Caja Base · ~45 min).',
+            'Héroes (START / EXIT): Avenida Sur.',
+            'Doble Cámara: Puerta Azul en 3V (Cámara Criogénica) y Puerta Verde en 6V (Cámara de Estasis con 1 Héroe Zombi Res 4 de tus cajas). 2 Terminales Rojos en 4R y 8V.',
+            'Puntos de Aparición: 2 Spawns Rojos en Oeste y Este (+1 Spawn Verde en 5–6 jug.).'
+        ],
+        specialRules: [
+            'Bloqueo Mutuo por Incendio: Al abrir la Puerta Azul o la Puerta Verde, la puerta opuesta queda soldada permanentemente y no puede abrirse en esta misión.',
+            'Nota de Recompensa en Web: Si elegisteis el Ala B (Estasis) en lugar de la Criogénica, ignorad el posible Vial o utilizadlo solo si abristeis el Ala A (70% Vial).',
+            'Base S.H.I.E.L.D. Opcional: Elección entre alta probabilidad de Vial (70%) o captura de Héroe Zombi Res 4. Segunda Oportunidad activa.'
+        ],
+        location: { state: 'Nebraska', coordinates: [-99.8, 41.5] },
+        threatLevel: 'DIFÍCIL (OPCIONAL)',
+        type: 'SHIELD_BASE',
+        alignment: 'ALIVE',
+        prereqs: ['m_intro_0'],
+        requirements: [],
+        missionRole: 'OPTIONAL',
+        status: 'PUBLISHED',
+        cureVialChance: 70,
+        mapPosition: { x: 520, y: 540 },
+        outcomeText: 'El ala descartada del laboratorio móvil estalla en llamas azules al despegar.\n\nSi elegisteis abrir la Cámara de Estasis y extrajisteis vivo al Héroe Zombi, regístralo en la Cárcel del Búnker (+ CAPTURA); si elegisteis la Cámara Criogénica, ARGUS verifica el estado del cilindro de Reed.'
+    },
+    {
+        id: 'm_sh11',
+        title: 'SH11: BÚNKER DE RESERVA «VALKIRIA»',
+        description: [
+            'El puesto de avanzada más cercano al Búnker ARGUS de Ohio. Sus compuertas se cerraron automáticamente cuando la primera gran horda cruzó el Medio Oeste, dejando a un Superhéroe Vivo atrapado dentro de la armería.',
+            'Es una incursión relámpago de treinta minutos… siempre que consigáis salir vivos cuando salte la alarma sonora de la armería.'
+        ],
+        objectives: [
+            { title: '1. Abrir la Armería', desc: 'Alcanzar la habitación blindada (Puerta Azul) y liberar al Superhéroe Vivo atrapado.' },
+            { title: '2. Fuga bajo Alarma Sonora', desc: 'Abrir paso hasta EXIT con el Superhéroe rescatado mientras todos los zombis del tablero convergen en la armería.' },
+            { title: '3. Botín Posible (Base S.H.I.E.L.D.)', desc: '1 Superhéroe Vivo al Escuadrón AESIR (si evacua vivo) + 15% de probabilidad de Vial Omega.' }
+        ],
+        setupInstructions: [
+            'Losetas (2×2): 1R, 2R, 5V, 9V (100% Caja Base · ~30 min).',
+            'Héroes (START / EXIT): Avenida Este.',
+            'Armería (5V): Coloca 1 Superhéroe Vivo al azar tras Puerta Azul cerrada.',
+            'Puntos de Aparición: 2 Spawns Rojos en Norte y Sur (SIN Spawn Verde — incursión rápida).'
+        ],
+        specialRules: [
+            'Alarma Sonora de Valkiria: En cuanto se abre la Puerta Azul de la armería, coloca 3 fichas de Ruido permanentes en esa sala y roba inmediatamente 1 carta de Aparición extra en el Spawn más cercano.',
+            'Base S.H.I.E.L.D. Opcional: 15% de probabilidad de Vial al reportar éxito (tope global 15/15). Segunda Oportunidad activa.'
+        ],
+        location: { state: 'Iowa', coordinates: [-93.5, 42.0] },
+        threatLevel: 'MEDIA (OPCIONAL)',
+        type: 'SHIELD_BASE',
+        alignment: 'ALIVE',
+        prereqs: ['m_intro_0'],
+        requirements: [],
+        missionRole: 'OPTIONAL',
+        status: 'PUBLISHED',
+        cureVialChance: 15,
+        mapPosition: { x: 600, y: 540 },
+        outcomeText: 'El ruido ensordecedor de las sirenas de Valkiria se desvanece bajo el rugido del Quinjet rumbo a Ohio.\n\nSi el Superhéroe de la armería llegó vivo hasta EXIT, añádelo al Escuadrón AESIR en el Búnker (+ AÑADIR).'
+    },
+    {
+        id: 'm_sh12',
+        title: 'SH12: SILO CRIOGÉNICO «OMEGA-CERO»',
+        description: [
+            'Un silo militar abandonado en Texas almacena contenedores de cuarentena Nivel 5. Los sensores de largo alcance de ARGUS confirman a la vez energía criogénica activa y una firma hostil de Resistencia 4 custodiando la compuerta.',
+            'Máximo riesgo, máxima recompensa: tres Spawns Rojos activos desde la Ronda 1 y la opción de abatir al guardián o arriesgarlo todo para capturarlo vivo junto al contenedor.'
+        ],
+        objectives: [
+            { title: '1. Superar al Guardián (Matar o Capturar)', desc: 'Neutralizar al Héroe Zombi Guardián (Resistencia 4): eliminarlo despeja la compuerta; capturarlo con Agarre (8 fichas) permite llevarlo a la Cárcel del Búnker.' },
+            { title: '2. Extraer el Contenedor Nivel 5 (EXIT)', desc: 'Recoger la Ficha Azul del silo central (1 Acción sin enemigos) y evacuar todos por EXIT.' },
+            { title: '3. Botín Posible (Base S.H.I.E.L.D.)', desc: '75% de probabilidad de Vial Omega + 1 Héroe Zombi Res 4 capturable (si sobrevive al Agarre).' }
+        ],
+        setupInstructions: [
+            'Losetas (2×2): 3R, 6R, 7V, 9R (100% Caja Base · ~45 min).',
+            'Héroes (START / EXIT): Avenida Sur.',
+            'Silo Central (7V/9R): Ficha Azul (Contenedor Criogénico) custodiada por 1 Héroe Zombi jugable de Resistencia 4 (no jefe de campaña).',
+            'Puntos de Aparición: 3 Spawns Rojos activos desde Ronda 1 (Norte, Oeste y Este) + 1 Spawn Verde en 5–6 jug.'
+        ],
+        specialRules: [
+            'Cuarentena Nivel 5 (Presión Extrema): Los 3 Spawns Rojos están activos desde el inicio; la nivelación mínima pasa a AMARILLO al recoger el Contenedor Azul.',
+            'Doble Premio Épico: Si lográis aplicar 8 fichas de Agarre al Guardián y sacarlo junto al contenedor, obtenéis a la vez la tirada de Vial (75%) y el prisionero en el Búnker.',
+            'Base S.H.I.E.L.D. Opcional: 75% de probabilidad de Vial al reportar éxito (tope global 15/15). Segunda Oportunidad activa.'
+        ],
+        location: { state: 'Texas', coordinates: [-99.3, 31.5] },
+        threatLevel: 'EXTREMA (OPCIONAL)',
+        type: 'SHIELD_BASE',
+        alignment: 'ALIVE',
+        prereqs: ['m_intro_0'],
+        requirements: [],
+        missionRole: 'OPTIONAL',
+        status: 'PUBLISHED',
+        cureVialChance: 75,
+        mapPosition: { x: 540, y: 760 },
+        outcomeText: 'El Silo Omega-Cero retumba bajo una marea de cadáveres mientras el Quinjet asciende en vertical con el contenedor Nivel 5 asegurado.\n\nSi lograsteis capturar vivo al Guardián Zombi de Resistencia 4, regístralo en la Cárcel del Búnker (+ CAPTURA) mientras Natasha abre la cápsula criogénica.'
     },
 
     // =========================================================================
