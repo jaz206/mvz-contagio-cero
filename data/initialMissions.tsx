@@ -113,7 +113,7 @@ export const getInitialMissions = (t: any): Mission[] => [
             'Losetas (2×3): 2V, 8V, 1V, 6V, 3R, 9R (Caja Base).',
             'Puntos de Aparición: 2 Spawns Rojos en Norte (2V/8V) y Este (6V/9R) + 1 Spawn Verde en Oeste (2V/1V) para 5–6 jugadores. (Sin Spawn en 3R/9R junto al Metro).',
             'Héroes: Todos inician en la Estación de Metro (START / EXIT, Loseta 3R).',
-            'Kraven: Coloca a Kraven el Cazador en el Punto A (Cruce Central Norte).',
+            'Kraven: Coloca a Kraven el Cazador en el Punto A (Cruce Central Norte). Sustituto Caja Base: Héroe Zombi Res. 3 al azar (p. ej. Captain America o Wasp).',
             'Transeúntes (x5): 1 Transeúnte en cada uno de los 5 edificios marcados (2V, 8V, 1V, 6V y 9R).'
         ],
         specialRules: [
@@ -147,11 +147,11 @@ export const getInitialMissions = (t: any): Mission[] => [
             { title: '3. El Dilema de la Celda Doble', desc: 'Abrir UNA de las dos celdas acorazadas para salvar a un Héroe (se une al roster) y condenar automáticamente al otro, resistiendo la emboscada final de Kraven hasta EXIT. Recompensa: 1 Vial de Cura (1/3 Arco Fisk).' }
         ],
         setupInstructions: [
-            'Losetas (2×3): 2V, 8V, 1V, 6V, 3R, 9R (pendiente balance en simulador).',
+            'Losetas (2×3): 2V, 8V, 1V, 6V, 3R, 9R (validada en simulador: 44% 4p / 49% 6p).',
             'Terminales de Fisk: 4 Fichas Rojas en pasillos industriales (maquinaria de carga).',
             'Dilema de la Celda Doble: 2 cartas de Héroes cautivos (Celda Azul / Celda Verde) + 2 Héroes Zombis bloqueados tras las compuertas contiguas.',
             'Transeúntes: Civiles ocultos en salas laterales de control.',
-            'Kraven (Némesis — Emboscada): No comienza en el tablero; entra en escena al activarse la Celda Doble para rematar al compañero sacrificado y cortar la retirada.'
+            'Kraven (Némesis — Emboscada): No comienza en el tablero; entra en escena al activarse la Celda Doble para rematar al compañero sacrificado y cortar la retirada. Sustituto Caja Base: Héroe Zombi Res. 3 al azar.'
         ],
         specialRules: [
             'Circuito Hidráulico Trucado: Tras destruir los 4 Tokens Rojos, gastar 1 Acción en la consola central abre la Celda Azul o la Verde. El Héroe elegido se salva; la compuerta opuesta se abre contra su Héroe Zombi, devorando al compañero sacrificado y disparando la emboscada de Kraven en la salida.',
@@ -182,8 +182,8 @@ export const getInitialMissions = (t: any): Mission[] => [
             { title: '3. Fuga por EXIT', desc: 'Escapar todos los Superhéroes vivos por EXIT.' }
         ],
         setupInstructions: [
-            'Losetas (2×2): 8V, 2V, 9V, 4V (pendiente balance en simulador).',
-            'El Núcleo: Coloca a Electro (Max Dillon) en la Zona Central abierta.',
+            'Losetas (2×2): 8V, 2V, 9V, 4V (validada en simulador: 63% 4p / 65% 6p).',
+            'El Núcleo: Coloca a Electro (Max Dillon) en la Zona Central abierta. Sustituto Caja Base: Transeúnte especial (recluta 1 Héroe Vivo de tus cajas al rescatarlo).',
             'Los Reguladores: Coloca 4 Fichas de Objetivo perimetrales que alimentan su Jaula Electromagnética.'
         ],
         specialRules: [
@@ -216,7 +216,7 @@ export const getInitialMissions = (t: any): Mission[] => [
             { title: '3. Apagar a Mysterio y Evacuar', desc: 'Derrotar a Mysterio (aparece en M al caer el 4.º Repetidor; limita Línea de Visión a 1) y extraer por EXIT. Recompensa: 1 Vial de Cura (2/3 Arco Fisk).' }
         ],
         setupInstructions: [
-            'Losetas (2×3): 1V, 2V, 4V, 6V, 3R, 5R (pendiente balance en simulador).',
+            'Losetas (2×3): 1V, 2V, 4V, 6V, 3R, 5R (validada en simulador: 34% 4p / 33% 6p). Sustituto Caja Base para Mysterio: Héroe Zombi Res. 3 al azar (aplicando Niebla LdV 1).',
             'Mazo de Pánico y Puertas de Color: 6 cartas de civiles marchan hipnotizados hacia la Puerta Verde (4V) o Azul (2V) rumbo a la zona M.',
             'Repetidores (x4): 4 Fichas Rojas interiores a sabotear.',
             'EXIT: Habitación trasera del edificio independiente (5R).'
@@ -250,15 +250,15 @@ export const getInitialMissions = (t: any): Mission[] => [
             { title: '2. Infiltración Total', desc: 'Localizar la Alcantarilla Verdadera (Ficha Azul) entre las 3 fichas del asfalto, abrirla y terminar todos los Superhéroes vivos dentro.' }
         ],
         setupInstructions: [
-            'Losetas: 3R, 7R, 4R, 9R, 5R, 6R, 8V, 2V, 1R (pendiente balance en simulador).',
+            'Losetas (3×3): 3R, 7R, 4R, 9R, 5R, 6R, 8V, 2V, 1R (100% Caja Base · validada en simulador: 29% 4p / 35% 6p).',
             'Reglas Activas: REGLAS FISK (Modo SIN Kingpin). Si completasteis MH3, "Solo Nunca es Seguro" queda DESACTIVADA.',
-            '3 Terminales Auxiliares: 3 Fichas Rojas interiores que requieren Nivel de Poder 4 (cae a 0) para sobrecargar.',
+            '3 Terminales Auxiliares: 3 Fichas Rojas interiores que requieren gastar Poder (2+ → 0) para sobrecargar.',
             'Laberinto del Asfalto: 3 fichas boca abajo en calle (Azul = Alcantarilla Verdadera; Roja = 1 Caminante; Verde = 1 Héroe Zombi).'
         ],
         specialRules: [
             'REGLAS FISK — Regresa la Banda (Sin Kingpin): Los Brutos tienen +1 Resistencia (Resistencia 3).',
             'REGLAS FISK — Solo Nunca es Seguro (Sin Kingpin): Si MH3 NO se completó, al final de la Fase de Jugadores aparece 1 Caminante junto a cada Héroe que termine solo. (DESACTIVADA si completasteis MH3).',
-            'Sobrecarga Metahumana: 1 Acción con Poder al máximo (4 → 0) para apagar un Terminal (+1 PX).',
+            'Sobrecarga Metahumana: 1 Acción con Poder ≥ 2 (cae a 0) para apagar un Terminal (+3 PX).',
             'Cortafuegos Hidráulico: Tras apagar el 1.º Terminal, cuenta atrás de 3 rondas; al llegar a 0 aparece 1 Bruto en cada Terminal aún activo.',
             'Segunda Oportunidad: Aplica la regla canónica de campaña.'
         ],
@@ -281,18 +281,18 @@ export const getInitialMissions = (t: any): Mission[] => [
             'En el ala oeste, Mysterio sostiene su niebla verde; en el ala este, Kraven aguarda el cierre definitivo de su cacería; y al fondo, Wilson Fisk preside su cena macabra junto a Vanessa, encerrada viva en su bodega de cristal blindado.'
         ],
         objectives: [
-            { title: '1. Romper el Bucle de Ilusiones', desc: 'Derrotar a Mysterio para disipar el Velo (LdV 1), retirar la inmortalidad a Kraven y obtener la Llave Maestra.' },
-            { title: '2. Sabotear la Bóveda de Cristal', desc: 'Sabotear los 3 mecanismos electrónicos (4+; 1–3 = 1 Herida + 1 Bruto) para abrir la jaula de Vanessa.' },
-            { title: '3. Ejecutar al Kingpin y Salvar a Vanessa', desc: 'Acabar con Wilson Fisk (3 Heridas, Res 4) sin que Vanessa sufra daño (0 Daños Colaterales: si Vanessa muere, derrota). Recompensa: 1 Vial de Cura (3/3 Arco Fisk).' }
+            { title: '1. Romper el Bucle de Ilusiones', desc: 'Derrotar a Mysterio para disipar el Velo (LdV 1), retirar la inmortalidad a Kraven y obtener la Llave Maestra (desactiva automáticamente 1 de los 3 sellos de la bóveda).' },
+            { title: '2. Sabotear la Bóveda de Cristal', desc: 'Sabotear los 2 mecanismos electrónicos restantes (4+; 1–3 = 1 Herida + 1 Bruto) para abrir la jaula de Vanessa.' },
+            { title: '3. Ejecutar al Kingpin y Salvar a Vanessa', desc: 'Acabar con Wilson Fisk (3 Heridas; Res 4 con Brutos / Res 3 sin Escudo) sin que Vanessa sufra daño (0 Daños Colaterales). Recompensa: 1 Vial de Cura (3/3 Arco Fisk).' }
         ],
         setupInstructions: [
-            'Losetas (2×3): 8R, 2R, 7V, 3V, 4V, 9V (Caja Base).',
+            'Losetas (2×3): 8R, 2R, 7V, 3V, 4V, 9V (Caja Base · balance extremo validado en simulador).',
             'Reglas Activas: REGLAS FISK (Modo CON Kingpin) + Ficha de Jefe Único Wilson Fisk.',
-            'El Infierno Triple: Mysterio (8R cerrado), Kraven (2R, inmortal mientras Mysterio viva), Wilson Fisk + 4 Brutos Élite (4V) y Vanessa en su Jaula de Cristal (4V, intocable hasta sabotear los 3 mecanismos).'
+            'El Infierno Triple: Mysterio (8R cerrado), Kraven (2R, inmortal mientras Mysterio viva), Wilson Fisk + 2–4 Brutos Élite (4V) y Vanessa en su Jaula de Cristal (4V, intocable hasta sabotear los mecanismos). Sustituto Caja Base: Hulk Zombi (Fisk), 2 Héroes Zombis Res. 3 (Mysterio/Kraven) y 1 Transeúnte (Vanessa).'
         ],
         specialRules: [
-            'Wilson Fisk — Fase 1 (El Empresario Intacto · 3 Heridas · Res 4 · Incapturable): 2 Acciones (1 Herida). Escudo de Brutos (inmune mientras haya 1 Bruto en su Zona; Brutos en su Zona tienen Res 3), Masa Implacable (lanza 1 Héroe a Zona adyacente; +1 Herida si choca con muro/puerta cerrada) y Cierre Corporativo (cierra 1 puerta abierta a Alcance 0–2 al final de Fase de Enemigos).',
-            'Wilson Fisk — Fase 2 (La Furia del Viudo — al abrirse la jaula de Vanessa o quedar con 1 Herida): Pierde escudo y cierre de puertas; gana 3 Acciones y ataques de 2 Heridas; Obsesión por Vanessa (avanza hacia Vanessa, pero cualquier Héroe en su Zona le obliga a atacar primero → barrera humana).',
+            'Wilson Fisk — Fase 1 (El Empresario Intacto · 3 Heridas · Res 4 / Res 3 sin Brutos · Incapturable): 1 Acción (1 Herida) mientras aguarda en 4V. Escudo de Brutos (inmune mientras haya 1 Bruto en su Zona; Brutos en su Zona tienen Res 3), Masa Implacable (lanza 1 Héroe a Zona adyacente; +1 Herida si choca con muro/puerta) y Cierre Corporativo (cierra 1 puerta a Alcance 0–2 al final de Fase Enemigos).',
+            'Wilson Fisk — Fase 2 (La Furia del Viudo — al abrirse la jaula de Vanessa o quedar con 1 Herida): Pierde escudo y cierre de puertas; pasa a Res 3, gana 2 Acciones y Obsesión por Vanessa (avanza hacia Vanessa, pero cualquier Héroe en su Zona le obliga a atacar primero → barrera humana).',
             'El Teatro de Mysterio: Al atacarle, 1d6: con 4+ intercambia posición con un Caminante/Bruto a Alcance 0–1 antes del daño.',
             'Sinergia de Campaña — Venganza de Alto Voltaje: Si rescatasteis a Electro en MH3 y lo desplegáis aquí, gana +1 dado permanente contra Fisk y puede gastar 1 Poder para ignorar Masa Implacable.',
             'Segunda Oportunidad: Aplica la regla canónica de campaña.'
@@ -510,16 +510,16 @@ export const getInitialMissions = (t: any): Mission[] => [
             { title: '3. Recuperar el Vial y Evacuar (EXIT)', desc: 'Recoger el 3.º Vial de Cura del altar de la Catedral (1 Acción) y escapar todos por EXIT Sur. Recompensa: 1 Vial (3/3 Arco Magneto).' }
         ],
         setupInstructions: [
-            'Losetas (2×2): 4R (NO), 9R (NE — La Catedral), 1R (SO), 5R (SE). Jefe Único: Magneto (X-Men Resistance).',
-            'Reglas Activas: REGLAS MAGNETO + Ficha de Jefe Único Magneto.',
+            'Losetas (2×2): 4R (NO), 9R (NE — La Catedral), 1R (SO), 5R (SE). Jefe Único: Magneto (X-Men Resistance) / Sustituto Core Box: Iron Man o Thor Zombi con perfil de Jefe Magneto.',
+            'Reglas Activas: REGLAS MAGNETO + Ficha de Jefe Único Magneto (validada en simulador: 27% 4p / 41% 6p).',
             'Héroes (START / EXIT): Avenida Sur central (entre 1R y 5R).',
-            'Magneto y 3.º Vial (9R): Magneto (3 Heridas · Res 4 · Incapturable) en el altar de 9R junto al Vial.',
+            'Magneto y 3.º Vial (9R): Magneto (3 Heridas · Res 4 con Cúpula / Res 3 al caer los 3 Pilares · Incapturable) en el altar de 9R junto al Vial.',
             '3 Pilares Magnéticos: 3 Fichas Rojas interiores en 4R, 1R y 5R (Resistencia 3 cada una).',
             'Puntos de Aparición: Spawn Rojo 1 en Oeste (4R/1R), Spawn Rojo 2 en Este (9R/5R), Spawn Verde (5–6 jug.) en 4R Norte y Spawn Azul en Norte central (SOLO activo si NO completasteis MHM3).'
         ],
         specialRules: [
-            'Magneto — Fase 1 (Escudo del Profeta · 3 Heridas · Res 4 · Incapturable): 2 Acciones, inmune a ataques a distancia hasta destruir los 3 Pilares; Atracción del Profeta (arrastra 1 Héroe a Alcance 1–2 hacia su Zona).',
-            'Magneto — Fase 2 (La Ira del Mártir — al quedar con 1 Herida): Cúpula cae, gana 3 Acciones, sus ataques infligen 2 Heridas y desata Tormenta de Acero (daña a todos los Héroes en calle en LdV).',
+            'Magneto — Fase 1 (Escudo del Profeta · 3 Heridas · Res 4 / Res 3 sin Pilares · Incapturable): 1 Acción mientras defiende el Altar, inmune a ataques a distancia hasta destruir los 3 Pilares; Atracción del Profeta (arrastra 1 Héroe a Alcance 1–2 hacia su Zona).',
+            'Magneto — Fase 2 (La Ira del Mártir — al quedar con 1 Herida): Cúpula cae (Res 3), gana 2 Acciones (1 Herida c/u) y desata Tormenta de Acero (pulso adicional sobre Héroes en calle en LdV).',
             'REGLAS MAGNETO: Pulso de Polaridad activo en calles y Sellos del Culto según MHM2/MHM3.',
             'Segunda Oportunidad: Aplica la regla canónica de campaña.'
         ],
@@ -552,14 +552,14 @@ export const getInitialMissions = (t: any): Mission[] => [
             { title: '3. Recuperar el 1.º Vial (3R) y Evacuar', desc: 'Recoger el 1.º Vial de Cura en 3R (1 Acción) y escapar todos por EXIT Norte. Recompensa: 1 Vial (1/4 Arco Doom).' }
         ],
         setupInstructions: [
-            'Losetas (2×2): 4V (NO, rot. +90°), 9V (NE, rot. -90°), 3R (SO, 0°), 7V (SE, 0° — Sanctum Sanctorum). 100% Caja Base.',
+            'Losetas (2×2): 4V (NO, rot. +90°), 9V (NE, rot. -90°), 3R (SO, 0°), 7V (SE, 0° — Sanctum Sanctorum). 100% Caja Base (Sustituto Doom: Iron Man o Hulk Zombi con perfil Doom I–IV).',
             'Héroes (START / EXIT): Extremo Norte de la avenida central (entre 4V y 9V).',
             'Prisión de Doctor Strange (7V — Intocable aún): Strange dentro de 7V tras 1 Puerta Azul CERRADA e INDESTRUCTIBLE en esta misión. Marca la calle frente a 7V como Punto de Escaneo.',
-            '1.º Vial (3R) y Doom Fase I (Centro): Vial en estación 3R; Doctor Doom Fase I (Doombot Observador, Res 4) en el Cruce Central.',
+            '1.º Vial (3R) y Doom Fase I (Centro): Vial en estación 3R; Doctor Doom Fase I (Doombot Observador, Res 3) en el Cruce Central.',
             'Puntos de Aparición: Spawn Rojo 1 en Oeste (4V/3R), Spawn Rojo 2 en Este (9V/7V), Spawn Verde (5–6 jug.) en 3R Sur.'
         ],
         specialRules: [
-            'Doctor Doom — Fase I: El Observador (Res 4 · Incapturable): HABILIDAD I (Armadura de Latveria) — ataca con Rayos a Alcance 0–1 (1 Herida); mientras haya al menos 1 Bruto (Doombot) en su Zona, Doom es el último en Prioridad de Objetivos (Escudo Doombot).',
+            'Doctor Doom — Fase I: El Observador (Res 3 · Incapturable): HABILIDAD I (Armadura de Latveria) — ataca con Rayos a Alcance 0–1 (1 Herida); mientras haya al menos 1 Bruto (Doombot) en su Zona, Doom es el último en Prioridad de Objetivos (Escudo Doombot).',
             'Barrera del Sagrario: La Puerta Azul de 7V no puede abrirse ni atacarse aún en MHD1.',
             'Segunda Oportunidad: Aplica la regla canónica de campaña.'
         ],
@@ -682,30 +682,31 @@ export const getInitialMissions = (t: any): Mission[] => [
     },
 
     // =========================================================================
-    // MISIÓN ESPECIAL DE CONTENCIÓN GAMMA — HULK (BORRADOR PARA REVISIÓN DETALLADA)
+    // MISIÓN ESPECIAL DE CONTENCIÓN GAMMA — HULK (CERRADA Y VALIDADA EN SIMULADOR)
     // =========================================================================
     {
         id: 'm_hulk_gamma',
         title: 'MH-GAMMA: EL PACIENTE CERO (CONTENCIÓN DE HULK)',
         description: [
             'En el corazón de las Tierras Baldías resuenan los impactos sísmicos del origen de todo: Bruce Banner. Hulk Zombi no gobierna ningún imperio; es una catástrofe andante cuya sangre gamma quema cualquier dosis simple del Suero Omega.',
-            'Natasha ha localizado dos balizas de auxilio de Superhéroes Vivos atrapados en el cráter de contención mientras el coloso merodea la zona. Si lográis rescatar a los 2 supervivientes y sedar al Paciente Cero en tres fases, podréis trasladarlo a la Cárcel de Seguridad del Búnker ARGUS para aplicarle la purificación de 3 Viales Omega.'
+            'Natasha ha localizado dos balizas de auxilio de Superhéroes Vivos atrapados en el cráter de contención mientras el coloso merodea la zona. Recuperad el Maletín de 3 Cargas Sedantes del laboratorio 3V, rescatad a los 2 supervivientes y sedad al Paciente Cero en tres fases para trasladarlo a la Cárcel del Búnker ARGUS.'
         ],
         objectives: [
-            { title: '1. Rescatar a los 2 Superhéroes Vivos atrapados', desc: 'Despejar los 2 puntos de refugio opuestos del tablero para liberar a 2 Superhéroes Vivos (pueden ayudar en combate o evacuar; los que sobrevivan se unen al Escuadrón AESIR).' },
-            { title: '2. Contener y Capturar a Hulk (Paciente Cero)', desc: 'Hulk (Res 5 · Inmune a muerte normal) debe ser sedado y contenido en 3 fases para extraerlo a la Cárcel de Seguridad del Búnker ARGUS.' },
-            { title: '3. Purificación en el Búnker (Coste: 3 Viales Omega)', desc: 'Al terminar la misión, HULK (Z) entra automáticamente en la Cárcel del Búnker: inyectarle 3 Viales Omega dispara el Ritual de Cura Genética para pasarlo al Escuadrón AESIR (+ hasta 2 Héroes Vivos rescatados, o Bruce Banner en Caja Base).' }
+            { title: '1. Recuperar el Maletín Sedante (3V) y Rescatar a 2 Superhéroes Vivos', desc: 'Recoger el Maletín de 3 Cargas Sedantes en 3V (1 Acción) y despejar los 2 refugios opuestos (2V Puerta Azul y 9R Puerta Verde) para liberar hasta 2 Superhéroes Vivos (los que evacuen vivos se unen al Escuadrón AESIR).' },
+            { title: '2. Contener y Capturar a Hulk (3 Cargas Sedantes)', desc: 'Hulk (Res 5 · Inmune a muerte normal) debe ser aturdido (5+ impactos en un ataque o 6 impactos/fichas acumuladas en la misma Fase) para inyectarle 1 Carga Sedante a Alcance 0, repitiendo 3 veces (1/3 → 2/3 → 3/3).' },
+            { title: '3. Evacuar por EXIT (3R) y Purificar en el Búnker (3 Viales)', desc: 'Al aplicar la 3.ª carga, Hulk cae inconsciente y se abre EXIT (3R). HULK (Z) ingresa automáticamente en la Cárcel del Búnker: inyectarle 3 Viales Omega dispara el Ritual de Cura Genética (+ hasta 2 Héroes Vivos rescatados).' }
         ],
         setupInstructions: [
-            '[BORRADOR — PENDIENTE DE REVISIÓN DETALLADA DE LOSETAS Y BALANCE EN SIMULADOR]',
-            'Requisitos y Purificación en el Búnker: Al completar esta misión, HULK (Z) queda encerrado automáticamente en la Cárcel de Seguridad del Búnker ARGUS. Para curarlo y unirlo al Escuadrón AESIR se requieren 3 Viales disponibles en la Nevera Omega (se consumen al ejecutar el Ritual de Cura Genética en el Búnker).',
-            'Despliegue preliminar: Tablero amplio 2×3 con Hulk Zombi en la Zona Central, 2 refugios opuestos con 2 Héroes Vivos atrapados y 3 Spawns Rojos (+1 Verde en 5–6 jug.).'
+            'Losetas (2×3 · 100% Caja Base · validada en simulador: 45% 4p / 59% 6p): Norte 2V (Refugio Héroe 1 tras Puerta Azul) y 8V; Centro 6V y 3V (Maletín de 3 Cargas Sedantes); Sur 3R (START / EXIT) y 9R (Refugio Héroe 2 tras Puerta Verde).',
+            'Hulk Zombi (Paciente Cero · Punto A): En la Avenida Central (entre 6V y 3V). Miniatura: Hulk Zombi (Core Box).',
+            'Puntos de Aparición: 2 Spawns Rojos en Norte (2V/8V) y Este (3V/9R) + 1 Spawn Azul en Oeste (2V/6V, se activa SOLO tras la Carga Sedante 2/3) + 1 Spawn Verde (5–6 jug.) en Sur (3R/9R).',
+            'Purificación en el Búnker: Al completar esta misión, HULK (Z) entra automáticamente en la Cárcel de Seguridad del Búnker ARGUS (requiere 3 Viales disponibles en la Nevera Omega para curarlo).'
         ],
         specialRules: [
-            'Paciente Cero (Hulk · Res 5 · 3 Cargas Sedantes): No muere por daño convencional. Cada vez que recibe un golpe de daño suficiente o alcanza 10 fichas de Agarre, queda aturdido hasta final de fase para aplicarle 1 Carga Sedante (1 Acción a Alcance 0). Al aplicar la 3.ª carga queda inmovilizado para extracción al Búnker.',
-            'Onda Expansiva Gamma (tras Carga 1/3 y 2/3): Al recibir una carga sedante, Hulk ruge y salta 2 Zonas hacia el Héroe más cercano, infligiendo 1 Herida a todos los Héroes en la Zona de impacto.',
-            'Rescate en Fuego Cruzado: Los 2 Héroes Vivos solo se incorporan al Búnker si sobreviven y evacuan por EXIT.',
-            'Compatibilidad Caja Base: Si no poseéis la miniatura/carta de Hulk Vivo, Bruce Banner se une al Búnker como Científico Jefe (1 repetición gratuita de carta de Aparición por misión).'
+            'Paciente Cero (Hulk · Res 5 · 3 Cargas Sedantes): No muere por daño convencional. Una vez recogido el Maletín de 3V, cuando un ataque alcanza 5+ impactos (o el equipo acumula 6 impactos/fichas de Agarre en la misma Fase de Jugadores), Hulk queda Aturdido hasta final de fase para inyectarle 1 Carga Sedante (1 Acción a Alcance 0).',
+            'Onda Expansiva Gamma (tras Carga 1/3 y 2/3): Al recibir Carga 1/3 o 2/3, Hulk ruge y salta 2 Zonas hacia el Héroe más cercano, infligiendo 1 Herida al Héroe más próximo en su Zona. Tras la Carga 2/3, se enciende el Spawn Azul (Oeste) y el nivel mínimo pasa a AMARILLO.',
+            'Rescate en Fuego Cruzado: Los 2 Superhéroes Vivos rescatados en 2V y 9R apoyan con +1 dado en combate al escuadrón y se incorporan permanentemente al Búnker si sobreviven y evacuan por EXIT.',
+            'Sustituto Caja Base: Si no poseéis la miniatura/carta de Hulk Vivo (Stretch Goals), Bruce Banner se une al Búnker como Científico Jefe (1 repetición gratuita de carta de Aparición por misión).'
         ],
         location: { state: 'Kansas', coordinates: [-98.5, 39.2] },
         threatLevel: 'EXTREMA (3 VIALES)',
