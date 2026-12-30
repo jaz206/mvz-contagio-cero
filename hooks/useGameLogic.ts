@@ -1037,6 +1037,8 @@ export const useGameLogic = () => {
                 setHeroes(profile.heroes);
                 setCompletedMissionIds(new Set(profile.completedMissionIds));
                 setOmegaCylinders(Math.max(0, Math.min(MAX_OMEGA_CYLINDERS, profile.resources.omegaCylinders)));
+                setTotalVialsFound(Math.max(0, Math.min(MAX_OMEGA_CYLINDERS, profile.totalVialsFound ?? profile.resources.omegaCylinders)));
+                setPermanentlyZombifiedAliases(Array.isArray(profile.permanentlyZombifiedAliases) ? profile.permanentlyZombifiedAliases : []);
                 setCosmicArc(normalizeCosmicArc(profile.cosmicArc, profile.completedMissionIds, readGalactusEventPlan(user.uid)));
             });
         }
@@ -1224,10 +1226,35 @@ export const useGameLogic = () => {
             setSelectedMission(null);
         }
 
-        const canClaimVial = totalVialsFound < MAX_OMEGA_CYLINDERS;
+        // Canon 29/12 Vial Budget: 11 max from Story (MH0 + 3 Fisk + 3 Magneto + 4 Doom) + 4 max from SHIELD Bases (SH01–SH12).
+        // Reserve remaining uncompleted guaranteed story Vials so early SH01–SH12 runs can NEVER steal Story Vials.
+        const STORY_VIAL_WEIGHTS: Record<string, number> = {
+            m_intro_0: 1,
+            m_flesh: 1,
+            m_mh4: 1,
+            m_mhk2: 1,
+            m_mhm2: 1,
+            m_mhm3: 1,
+            m_mhmm2: 1,
+            m_mhd1: 1,
+            m_mhd2: 2,
+            m_mhd4: 1
+        };
+        const isShieldBase = id.startsWith('m_sh');
+        const reservedStoryVials = isShieldBase
+            ? Object.entries(STORY_VIAL_WEIGHTS).reduce(
+                (acc, [storyId, weight]) => acc + (nextSet.has(storyId) ? 0 : weight),
+                0
+            )
+            : 0;
+        const effectiveVialCap = isShieldBase
+            ? Math.max(0, MAX_OMEGA_CYLINDERS - reservedStoryVials)
+            : MAX_OMEGA_CYLINDERS;
+
+        const canClaimVial = totalVialsFound < effectiveVialCap;
         const foundCureVial = reward?.foundCureVial === true && canClaimVial;
         const vialGrantAmount = foundCureVial
-            ? Math.min(MAX_OMEGA_CYLINDERS - totalVialsFound, id === 'm_mhd2' ? 2 : 1)
+            ? Math.min(effectiveVialCap - totalVialsFound, id === 'm_mhd2' ? 2 : 1)
             : 0;
         const nextCylinders = Math.max(
             0,
@@ -1275,21 +1302,30 @@ export const useGameLogic = () => {
             setTotalVialsFound(nextTotalVials);
             handleTickerUpdate(
                 lang === 'es'
-                    ? `HABÉIS ENCONTRADO UN VIAL DE CURA (${nextTotalVials}/${MAX_OMEGA_CYLINDERS} DE CAMPAÑA).`
-                    : `YOU HAVE FOUND A CURE VIAL (${nextTotalVials}/${MAX_OMEGA_CYLINDERS} CAMPAIGN TOTAL).`
+                    ? (vialGrantAmount === 2
+                        ? `HABÉIS ENCONTRADO 2 VIALES DE CURA (${nextTotalVials}/${MAX_OMEGA_CYLINDERS} DE CAMPAÑA).`
+                        : `HABÉIS ENCONTRADO UN VIAL DE CURA (${nextTotalVials}/${MAX_OMEGA_CYLINDERS} DE CAMPAÑA).`)
+                    : (vialGrantAmount === 2
+                        ? `YOU HAVE FOUND 2 CURE VIALS (${nextTotalVials}/${MAX_OMEGA_CYLINDERS} CAMPAIGN TOTAL).`
+                        : `YOU HAVE FOUND A CURE VIAL (${nextTotalVials}/${MAX_OMEGA_CYLINDERS} CAMPAIGN TOTAL).`)
             );
         } else if (reward?.foundCureVial === true && !canClaimVial) {
             handleTickerUpdate(
                 lang === 'es'
-                    ? 'NEVERA OMEGA: LÍMITE DE 15 VIALES DE CAMPAÑA ALCANZADO.'
-                    : 'OMEGA VAULT: CAMPAIGN LIMIT OF 15 CURE VIALS REACHED.'
+                    ? (isShieldBase
+                        ? 'BASES S.H.I.E.L.D.: TOPE DE 4 VIALES OPCIONALES ALCANZADO (LOS 11 DE HISTORIA SIGUEN RESERVADOS).'
+                        : 'NEVERA OMEGA: LÍMITE DE 15 VIALES DE CAMPAÑA ALCANZADO.')
+                    : (isShieldBase
+                        ? 'S.H.I.E.L.D. BASES: 4 OPTIONAL VIAL CAP REACHED (11 STORY VIALS REMAIN RESERVED).'
+                        : 'OMEGA VAULT: CAMPAIGN LIMIT OF 15 CURE VIALS REACHED.')
             );
         }
 
-        // Auto-rescue Doctor Strange into Squad Aesir upon completing MHD4 (El Dios de las Cenizas)
+        // Auto-rescue Doctor Strange into Squad Aesir upon completing MHD4 (never resurrecting if permanently zombified)
         if (id === 'm_mhd4' && playerAlignment === 'ALIVE') {
+            const strangePermanentlyFallen = permanentlyZombifiedAliases.includes('doctorstrange');
             const alreadyHasStrange = nextHeroesList.some((h) => normalizeHeroAliasKey(h.alias) === 'doctorstrange');
-            if (!alreadyHasStrange) {
+            if (!alreadyHasStrange && !strangePermanentlyFallen) {
                 const coreBox = GAME_EXPANSIONS.find((exp) => exp.id === 'core_box');
                 const strangeTemplate = coreBox?.heroes.find((h) => h.id === 'h_strange');
                 if (strangeTemplate) {
@@ -1306,32 +1342,37 @@ export const useGameLogic = () => {
                     setHeroes(nextHeroesList);
                 }
             }
-            dispatchArgusToast({
-                type: 'success',
-                title: lang === 'es' ? '¡DOCTOR STRANGE RESCATADO!' : 'DOCTOR STRANGE RESCUED!',
-                message: lang === 'es'
-                    ? 'Stephen Strange se ha unido al Escuadrón AESIR tras romper el último sello de Doomsberg.'
-                    : 'Stephen Strange has joined Squad AESIR after shattering Doomsberg\'s final seal.'
-            });
+            if (!strangePermanentlyFallen) {
+                dispatchArgusToast({
+                    type: 'success',
+                    title: lang === 'es' ? '¡DOCTOR STRANGE LIBERADO!' : 'DOCTOR STRANGE FREED!',
+                    message: lang === 'es'
+                        ? 'Stephen Strange queda libre al caer el sistema de Doomsberg y se une al Escuadrón AESIR.'
+                        : 'Stephen Strange is freed as Doomsberg collapses and joins Squad AESIR.'
+                });
+            }
         }
 
-        // Notify progressive lieutenant unlocks in the Bunker
+        // Notify progressive lieutenant unlocks in the Bunker (Canon 29/12: Mysterio, Kraven & Wanda require valid capture, never auto-unlocked on defeat)
         if (playerAlignment === 'ALIVE') {
-            const unlockMap: Record<string, { name: string; mission: string }> = {
-                m_mh3: { name: 'ELECTRO', mission: 'MH3' },
-                m_mh4: { name: 'MYSTERIO', mission: 'MH4' },
+            const unlockMap: Record<string, { name: string; mission: string; noteEs?: string; noteEn?: string }> = {
+                m_mh3: {
+                    name: 'ELECTRO',
+                    mission: 'MH3',
+                    noteEs: 'Si lograsteis evacuar con vida a Max Dillon en MH3, ya puedes añadir a ELECTRO al Escuadrón AESIR.',
+                    noteEn: 'If you evacuated Max Dillon alive in MH3, you can now add ELECTRO to Squad AESIR.'
+                },
                 m_mhm2: { name: 'EMMA FROST', mission: 'MHM2' },
-                m_mhm3: { name: 'BEAST', mission: 'MHM3' },
-                m_mhm4: { name: 'SCARLET WITCH', mission: 'MHM4' }
+                m_mhm3: { name: 'BEAST', mission: 'MHM3' }
             };
             const unlocked = unlockMap[id];
             if (unlocked) {
                 dispatchArgusToast({
                     type: 'info',
-                    title: lang === 'es' ? `ACTIVO DESBLOQUEADO: ${unlocked.name}` : `ASSET UNLOCKED: ${unlocked.name}`,
+                    title: lang === 'es' ? `ACTIVO DISPONIBLE: ${unlocked.name}` : `ASSET AVAILABLE: ${unlocked.name}`,
                     message: lang === 'es'
-                        ? `Tras completar ${unlocked.mission}, ${unlocked.name} ya puede reclutarse o capturarse en el Búnker ARGUS.`
-                        : `After completing ${unlocked.mission}, ${unlocked.name} can now be recruited or captured in the ARGUS Bunker.`
+                        ? (unlocked.noteEs || `Tras completar ${unlocked.mission}, ${unlocked.name} queda disponible para registro en el Búnker ARGUS.`)
+                        : (unlocked.noteEn || `After completing ${unlocked.mission}, ${unlocked.name} is now available in the ARGUS Bunker.`)
                 });
             }
         }

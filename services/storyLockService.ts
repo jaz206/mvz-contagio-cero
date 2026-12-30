@@ -26,6 +26,8 @@ export interface CampaignLockContext {
     playerAlignment?: 'ALIVE' | 'ZOMBIE' | null;
     ownedExpansions?: Set<string>;
     completedMissionIds?: Set<string>;
+    /** True when Silver Surfer was captured during the cosmic arc (even outside MS1). */
+    surferCaptured?: boolean;
     /** Allows capturing a locked lieutenant as a Zombie prisoner in the Bunker once appropriate. */
     mode?: 'SETUP' | 'RECRUIT' | 'CAPTURE';
 }
@@ -61,7 +63,7 @@ export const getCampaignHeroLockStatus = (
     const completed = context.completedMissionIds || new Set<string>();
     const mode = context.mode || 'SETUP';
 
-    // Tier 1: Permanent Triad bosses & Patient Zero Hulk
+    // Tier 1: Permanent Triad bosses (locked in both modes)
     if (key === 'KINGPIN' || key === 'MAGNETO' || key === 'DOCTORDOOM' || key === 'DOOM') {
         return {
             locked: true,
@@ -70,6 +72,11 @@ export const getCampaignHeroLockStatus = (
             subtitleEs: 'AMENAZA DE LA TRÍADA',
             subtitleEn: 'TRIAD CAMPAIGN BOSS'
         };
+    }
+
+    // In Zombie Mode, Hero Mode lieutenants/captives and Zombie Hulk are playable
+    if (alignment === 'ZOMBIE') {
+        return { locked: false, badgeEs: '', badgeEn: '', subtitleEs: '', subtitleEn: '' };
     }
 
     if (key === 'HULK') {
@@ -83,19 +90,16 @@ export const getCampaignHeroLockStatus = (
         };
     }
 
-    // In Zombie Mode, Hero Mode lieutenants/captives are not locked
-    if (alignment === 'ZOMBIE') {
-        return { locked: false, badgeEs: '', badgeEn: '', subtitleEs: '', subtitleEn: '' };
-    }
-
     // Tier 2: Expansion Lieutenants & Cosmic Herald (only appear when player owns their expansion)
+    // Canon 29/12: Defeating Kraven or Mysterio does NOT auto-unlock them; requires valid registered capture + survival.
     if (key === 'KRAVEN') {
         return {
-            locked: true,
+            locked: mode !== 'CAPTURE' || !completed.has('m_mhk2'),
             badgeEs: 'LUGARTENIENTE',
             badgeEn: 'LIEUTENANT',
-            subtitleEs: 'NÉMESIS DE FISK (MH1–MH2)',
-            subtitleEn: 'FISK NEMESIS (MH1–MH2)'
+            subtitleEs: 'SOLO CAPTURA VÁLIDA (ARCO FISK)',
+            subtitleEn: 'VALID CAPTURE ONLY (FISK ARC)',
+            unlockMissionId: 'm_mhk2'
         };
     }
 
@@ -104,20 +108,20 @@ export const getCampaignHeroLockStatus = (
             locked: mode !== 'CAPTURE',
             badgeEs: 'LUGARTENIENTE (MH3)',
             badgeEn: 'LIEUTENANT (MH3)',
-            subtitleEs: 'DESBLOQUEO: COMPLETAR MH3',
-            subtitleEn: 'UNLOCK: COMPLETE MH3',
+            subtitleEs: 'RESCATE EN MH3 (OPCIONAL)',
+            subtitleEn: 'RESCUE IN MH3 (OPTIONAL)',
             unlockMissionId: 'm_mh3'
         };
     }
 
-    if (key === 'MYSTERIO' && !completed.has('m_mh4')) {
+    if (key === 'MYSTERIO') {
         return {
-            locked: mode !== 'CAPTURE',
-            badgeEs: 'LUGARTENIENTE (MH4)',
-            badgeEn: 'LIEUTENANT (MH4)',
-            subtitleEs: 'DESBLOQUEO: COMPLETAR MH4',
-            subtitleEn: 'UNLOCK: COMPLETE MH4',
-            unlockMissionId: 'm_mh4'
+            locked: mode !== 'CAPTURE' || !completed.has('m_mhk2'),
+            badgeEs: 'LUGARTENIENTE (MH4–MHK2)',
+            badgeEn: 'LIEUTENANT (MH4–MHK2)',
+            subtitleEs: 'SOLO CAPTURA VÁLIDA (ARCO FISK)',
+            subtitleEn: 'VALID CAPTURE ONLY (FISK ARC)',
+            unlockMissionId: 'm_mhk2'
         };
     }
 
@@ -143,7 +147,7 @@ export const getCampaignHeroLockStatus = (
         };
     }
 
-    if (key === 'SILVERSURFER' && (!owned || owned.has('galactus')) && !completed.has('m_surfer')) {
+    if (key === 'SILVERSURFER' && (!owned || owned.has('galactus')) && !completed.has('m_surfer') && !context.surferCaptured) {
         return {
             locked: true,
             badgeEs: 'EVENTO CÓSMICO',
@@ -181,7 +185,8 @@ export const getCampaignHeroLockStatus = (
         };
     }
 
-    if (key === 'SCARLETWITCH' && !completed.has('m_mhm4')) {
+    // Canon 29/12: Wanda (MHM4) is NOT auto-unlocked on defeat; she joins only if captured alive in MHM4 and cured with 1 Vial.
+    if (key === 'SCARLETWITCH') {
         if (!hasExtraLivingExpansions) {
             return {
                 locked: false,
@@ -197,8 +202,8 @@ export const getCampaignHeroLockStatus = (
             locked: mode !== 'CAPTURE',
             badgeEs: 'APÓSTOL (MHM4)',
             badgeEn: 'APOSTLE (MHM4)',
-            subtitleEs: 'DESBLOQUEO: COMPLETAR MHM4',
-            subtitleEn: 'UNLOCK: COMPLETE MHM4',
+            subtitleEs: 'SOLO CAPTURA EN MHM4 + 1 VIAL',
+            subtitleEn: 'CAPTURE IN MHM4 + 1 VIAL ONLY',
             unlockMissionId: 'm_mhm4'
         };
     }

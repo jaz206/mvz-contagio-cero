@@ -110,12 +110,12 @@ const GUIDE_STEPS: GuideStepDef[] = [
         bodyEs: 'Aquí aparecen agrupadas por territorio todas las misiones desbloqueadas actualmente. Al completar una misión, se despliegan automáticamente las siguientes de su rama.',
         bodyEn: 'All currently unlocked missions are grouped by territory here. Completing a mission automatically unlocks the next links in its branch.',
         bulletsEs: [
-            'Etiqueta PR = misión principal de historia. Etiqueta VIAL = otorga 1 Vial Omega garantizado.',
-            'Cuando reúnas 3 Viales disponibles, puedes pulsar el icono verde de Hulk para lanzar MH-GAMMA (Paciente Cero).'
+            'Etiqueta PR = misión principal de historia. Etiqueta VIAL = otorga Vial Omega garantizado (MHD2 otorga +2).',
+            'Puedes lanzar MH-GAMMA (icono verde de Hulk) tras MH0 para capturarlo; necesitarás 3 Viales Omega en la Nevera para purificarlo en el Búnker.'
         ],
         bulletsEn: [
-            'PR badge = primary story mission. VIAL badge = guaranteed Omega Vial reward.',
-            'Once you hold 3 available Vials, click the green Hulk token to launch MH-GAMMA (Patient Zero).'
+            'PR badge = primary story mission. VIAL badge = guaranteed Omega Vial reward (MHD2 grants +2).',
+            'You can launch MH-GAMMA (green Hulk icon) after MH0 to capture him; you will need 3 Omega Vials in the Fridge to cure him in the Bunker.'
         ]
     },
     {

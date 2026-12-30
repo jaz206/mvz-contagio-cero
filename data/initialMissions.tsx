@@ -68,7 +68,7 @@ export const getInitialMissions = (t: any): Mission[] => [
             'Héroes y Black Widow: Todos los Superhéroes y Black Widow (Transeúnte de Combate, 3 Salud) inician en START.',
             'Generadores (x3): Coloca los 3 Generadores Rojos en 1R, 9V y 3R.',
             'El Búnker (5V): Coloca Panel de Mando (Objetivo Azul), EXIT, Puertas Rojas cerradas y Puerta Azul cerrada.',
-            'Compañero Caído (Punto A): Elige al azar 1 Héroe Zombi jugable de Resistencia 3 (p. ej. Iceman, Hawkeye, Falcon, Cyclops o Mysterio) en el Punto A.',
+            'Compañero Caído (Punto A): Elige al azar 1 Héroe Zombi jugable de Resistencia 3 disponible en tus cajas (Caja Base: Captain America, Deadpool o Wasp; nunca un jefe o lugarteniente de campaña) en el Punto A.',
             'El Bloqueo (Punto B): Roba 1 carta de Aparición (Nivel Azul) y colócala en el Punto B.',
             'Puntos de Aparición: 2 Spawns Rojos (8V y 9V/3R) + Spawn Verde (1R) solo con 5–6 jugadores.'
         ],
@@ -91,7 +91,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         guaranteedCureVial: true,
         pdfUrl: '/docs/mh0-cadenas-rotas.docx',
         mapPosition: { x: 40, y: 420 },
-        outcomeText: 'El pesado portón blindado choca contra el marco y los cerrojos encajan con un ruido sordo. El silencio que sigue es ensordecedor. Ya no hay gruñidos, solo vuestra propia respiración agitada y el hedor a sudor y sangre reseca.\n\nBlack Widow no lo celebra. Camina hacia la consola central, dejando marcas de sangre en el teclado al conectar un cable desde su muñequera.\n\n"La red principal lleva días corrupta bajo el Protocolo Purga", escupe, tecleando a toda velocidad. "Pero este búnker está aislado en circuito cerrado. Voy a forzar el arranque."\n\nUna voz sintética, desprovista de cualquier calidez, inunda el búnker:\n\n"Protocolo de Sucesión de Emergencia. Escaneando biometría... Director Fury: baja confirmada. Subdirectora Hill: baja confirmada. Cadena de mando destruida. Identidad reconocida: Natasha Romanoff. Sistema ARGUS en línea. Bienvenida al Proyecto Lázaro."\n\nEl centro de la sala cobra vida. Un inmenso mapa holográfico tiñe vuestros rostros de un rojo enfermizo. No hay puntos de resistencia. El mundo entero es de la Tríada.\n\nJunto a la consola, una compuerta criogénica se ilumina con un zumbido eléctrico: la Nevera Omega. En su interior brilla vuestro 1.º Vial de Cura azul (1/15) —el prototipo del Suero Omega sellado por Reed Richards—, listo para purificar al Compañero Caído del Punto A.\n\n"A partir de hoy, vosotros sois los Aesir. Limpiaos la sangre y recargad las armas. Elegid vuestro primer frente en el mapa: Fisk en el Noreste, Magneto en el Oeste o Doctor Doom en el Sureste."'
+        outcomeText: 'El pesado portón blindado choca contra el marco y los cerrojos encajan con un ruido sordo. El silencio que sigue es ensordecedor. Ya no hay gruñidos, solo vuestra propia respiración agitada y el hedor a sudor y sangre reseca.\n\nBlack Widow no lo celebra. Camina hacia la consola central, dejando marcas de sangre en el teclado al conectar un cable desde su muñequera.\n\n"La red principal lleva semanas corrupta bajo el Protocolo Purga", escupe, tecleando a toda velocidad. "Pero este búnker está aislado en circuito cerrado. Voy a forzar el arranque."\n\nUna voz sintética, desprovista de cualquier calidez, inunda el búnker:\n\n"Protocolo de Sucesión de Emergencia. Escaneando biometría... Director Fury: baja confirmada. Subdirectora Hill: baja confirmada. Cadena de mando destruida. Identidad reconocida: Natasha Romanoff. Sistema ARGUS en línea. Bienvenida al Proyecto Lázaro."\n\nEl centro de la sala cobra vida. Un inmenso mapa holográfico tiñe vuestros rostros de un rojo enfermizo. Tres alertas parpadean a la vez: un transporte idéntico al vuestro entrando en un matadero del Noreste; tres asentamientos del Oeste vacíos sin una sola gota de sangre; y una baliza arcana de Stephen Strange rodeada de drones de S.H.I.E.L.D. en el Sureste.\n\nJunto a la consola, la Nevera Omega se ilumina con vuestro 1.º Vial de Cura azul (1/15) —sellado por Reed Richards—, listo para purificar al Compañero Caído del Punto A.\n\n"A partir de hoy, vosotros sois los Aesir. Limpiaos la sangre, tocad la cicatriz del collar si necesitáis recordar por qué lucháis, y elegid vuestro primer frente: Fisk, Magneto o Doctor Doom."'
     },
 
     // =========================================================================
@@ -144,14 +144,14 @@ export const getInitialMissions = (t: any): Mission[] => [
         objectives: [
             { title: '1. Sabotear la Maquinaria', desc: 'Destruir los 4 ganchos y terminales de carga de Fisk (4 Fichas Rojas).' },
             { title: '2. Liberar a los Civiles', desc: 'Rescatar a los Transeúntes ocultos en las salas laterales de control.' },
-            { title: '3. El Dilema de la Celda Doble', desc: 'Abrir UNA de las dos celdas acorazadas para salvar a un Héroe (se une al roster) y condenar automáticamente al otro, resistiendo la emboscada final de Kraven hasta EXIT. Recompensa: 1 Vial de Cura (1/3 Arco Fisk).' }
+            { title: '3. El Dilema de la Celda Doble', desc: 'Abrir UNA de las dos celdas acorazadas para salvar a un Héroe (se une al roster) y condenar automáticamente al otro, resistiendo la emboscada final de Kraven hasta EXIT. Recompensa: 1 Vial de Cura (Reserva Arco Fisk).' }
         ],
         setupInstructions: [
             'Losetas (2×3): 2V, 8V, 1V, 6V, 3R, 9R (validada en simulador: 44% 4p / 49% 6p).',
             'Terminales de Fisk: 4 Fichas Rojas en pasillos industriales (maquinaria de carga).',
             'Dilema de la Celda Doble: 2 cartas de Héroes cautivos (Celda Azul / Celda Verde) + 2 Héroes Zombis bloqueados tras las compuertas contiguas.',
             'Transeúntes: Civiles ocultos en salas laterales de control.',
-            'Kraven (Némesis — Emboscada): No comienza en el tablero; entra en escena al activarse la Celda Doble para rematar al compañero sacrificado y cortar la retirada. Sustituto Caja Base: Héroe Zombi Res. 3 al azar.'
+            'Kraven (Némesis — Emboscada): No comienza en el tablero; entra en escena al activarse la Celda Doble para rematar al compañero sacrificado y cortar la retirada (si cae abatido aquí, huye malherido hacia la Torre Fisk). Sustituto Caja Base: Héroe Zombi Res. 3 al azar.'
         ],
         specialRules: [
             'Circuito Hidráulico Trucado: Tras destruir los 4 Tokens Rojos, gastar 1 Acción en la consola central abre la Celda Azul o la Verde. El Héroe elegido se salva; la compuerta opuesta se abre contra su Héroe Zombi, devorando al compañero sacrificado y disparando la emboscada de Kraven en la salida.',
@@ -189,19 +189,19 @@ export const getInitialMissions = (t: any): Mission[] => [
         specialRules: [
             'Jaula Electromagnética: Mientras quede 1 Regulador activo, Max es intocable y entrar en su Zona inflige 1 Herida inevitable al final de la activación.',
             'Batería Agotada & Doble Desenlace: Al caer el 4.º Regulador, Max pasa a Transeúnte sin combate. Si muere, la misión NO fracasa pero pierdes la oportunidad de reclutar a Electro.',
-            'Impacto en Campaña: Completar MH3 desactiva permanentemente la regla "Solo Nunca es Seguro" en MHK1.',
+            'Impacto en Campaña (Misión Opcional): Completar MH3 desactiva permanentemente la regla "Solo Nunca es Seguro" en MHK1 y permite reclutar a Electro si evacua con vida.',
             'Segunda Oportunidad: Aplica la regla canónica de campaña.'
         ],
         location: { state: 'New York', coordinates: [-75.8, 43.1] },
-        threatLevel: 'INTERMEDIA',
+        threatLevel: 'INTERMEDIA (OPCIONAL)',
         type: 'STANDARD',
         alignment: 'ALIVE',
         prereqs: ['m_kraven'],
         requirements: [],
-        missionRole: 'PRIMARY',
+        missionRole: 'OPTIONAL',
         status: 'PUBLISHED',
         mapPosition: { x: 560, y: 160 },
-        outcomeText: 'Las detonaciones C4 apagan el distrito entero y ciegan las cámaras de vigilancia de Fisk en un chispazo azul.\n\nPISTA HACIA MHK1: Al caer Manhattan a oscuras, los sensores orbitales de ARGUS detectan una única manzana que NO se apaga gracias a generadores subterráneos privados: acabáis de triangular el Barrio Fantasma (MHK1) alrededor de la Torre Fisk.'
+        outcomeText: 'Las detonaciones C4 apagan el distrito entero y ciegan las cámaras de vigilancia de Fisk en un chispazo azul.\n\nSi lograsteis evacuar con vida a Max Dillon, Electro abandona la central entre chispas azules con una deuda saldada hacia los Aesir; si cayó durante el asalto, su último arco voltaico funde definitivamente los condensadores de Fisk.\n\nPISTA HACIA MHK1: Al caer Manhattan a oscuras, los sensores orbitales de ARGUS detectan una única manzana que NO se apaga gracias a generadores subterráneos privados: el Barrio Fantasma (MHK1) alrededor de la Torre Fisk queda al descubierto y sin vigilancia electrónica.'
     },
     {
         id: 'm_mh4',
@@ -213,7 +213,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         objectives: [
             { title: '1. Romper la Ilusión', desc: 'Sabotear los 4 Repetidores de frecuencia interiores (+5 PX cada uno).' },
             { title: '2. Contener la Picadora', desc: 'Despertar (1 Acc.) y asegurar hasta EXIT al menos 3 Transeúntes (derrota si 3 entran en la zona M).' },
-            { title: '3. Apagar a Mysterio y Evacuar', desc: 'Derrotar a Mysterio (aparece en M al caer el 4.º Repetidor; limita Línea de Visión a 1) y extraer por EXIT. Recompensa: 1 Vial de Cura (2/3 Arco Fisk).' }
+            { title: '3. Apagar a Mysterio y Evacuar', desc: 'Derrotar a Mysterio (aparece en M al caer el 4.º Repetidor; limita Línea de Visión a 1) y extraer por EXIT. Recompensa: 1 Vial de Cura (Reserva Arco Fisk).' }
         ],
         setupInstructions: [
             'Losetas (2×3): 1V, 2V, 4V, 6V, 3R, 5R (validada en simulador: 34% 4p / 33% 6p). Sustituto Caja Base para Mysterio: Héroe Zombi Res. 3 al azar (aplicando Niebla LdV 1).',
@@ -236,13 +236,13 @@ export const getInitialMissions = (t: any): Mission[] => [
         status: 'PUBLISHED',
         guaranteedCureVial: true,
         mapPosition: { x: 560, y: 280 },
-        outcomeText: 'El casco de Mysterio se agrieta entre chispas verdes y Quentin Beck escapa malherido hacia los niveles inferiores rumbo a la Torre Fisk.\n\nPISTA HACIA MHK2: De sus proyectores rotos recuperáis una grabación holográfica residual y un Vial de Cura intacto: en la imagen se distingue un salón de cena de aniversario y la voz rota de Vanessa suplicando que la maten antes de que el Kingpin la obligue a "cenar" de nuevo.'
+        outcomeText: 'El casco de Mysterio se agrieta entre chispas verdes y Quentin Beck escapa malherido hacia los niveles inferiores rumbo a la Torre Fisk.\n\nPISTA HACIA MHK1 Y MHK2: La telemetría residual de su visor fracturado triangula el corredor privado hacia el Barrio Fantasma (MHK1) alrededor de la Torre Fisk —incluso si omitisteis Alta Tensión—. Además, de sus proyectores rotos recuperáis un Vial de Cura intacto y una grabación holográfica: un salón de cena de aniversario y la voz rota de Vanessa suplicando que la maten antes de que el Kingpin la obligue a "cenar" de nuevo.'
     },
     {
         id: 'm_mhk1',
         title: 'MHK1: EL BARRIO FANTASMA',
         description: [
-            'El perímetro silencioso y militarizado que oculta la Torre Fisk, triangulado tras el apagón de MH3. Las calles vacías zumban con energía subterránea mientras patrullas de Brutos protegen cada cruce.',
+            'El perímetro silencioso y militarizado que oculta la Torre Fisk, localizado mediante la telemetría de Mysterio (MH4) o el apagón eléctrico (MH3). Las calles vacías zumban con energía subterránea mientras patrullas de Brutos protegen cada cruce.',
             'Sus generadores de respaldo sostienen el bloqueo electrónico que sella la alcantarilla privada hacia el patio interior blindado de la base de la Torre Fisk.'
         ],
         objectives: [
@@ -266,7 +266,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         threatLevel: 'DIFÍCIL',
         type: 'STANDARD',
         alignment: 'ALIVE',
-        prereqs: ['m_flesh', 'm_mh3', 'm_mh4'],
+        prereqs: ['m_flesh', 'm_mh4'],
         requirements: [],
         missionRole: 'PRIMARY',
         status: 'PUBLISHED',
@@ -291,8 +291,8 @@ export const getInitialMissions = (t: any): Mission[] => [
             'El Infierno Triple: Mysterio (8R cerrado), Kraven (2R, inmortal mientras Mysterio viva), Wilson Fisk + 2–4 Brutos Élite (4V) y Vanessa en su Jaula de Cristal (4V, intocable hasta sabotear los mecanismos). Sustituto Caja Base: Hulk Zombi (Fisk), 2 Héroes Zombis Res. 3 (Mysterio/Kraven) y 1 Transeúnte (Vanessa).'
         ],
         specialRules: [
-            'Wilson Fisk — Fase 1 (El Empresario Intacto · 3 Heridas · Res 4 / Res 3 sin Brutos · Incapturable): 1 Acción (1 Herida) mientras aguarda en 4V. Escudo de Brutos (inmune mientras haya 1 Bruto en su Zona; Brutos en su Zona tienen Res 3), Masa Implacable (lanza 1 Héroe a Zona adyacente; +1 Herida si choca con muro/puerta) y Cierre Corporativo (cierra 1 puerta a Alcance 0–2 al final de Fase Enemigos).',
-            'Wilson Fisk — Fase 2 (La Furia del Viudo — al abrirse la jaula de Vanessa o quedar con 1 Herida): Pierde escudo y cierre de puertas; pasa a Res 3, gana 2 Acciones y Obsesión por Vanessa (avanza hacia Vanessa, pero cualquier Héroe en su Zona le obliga a atacar primero → barrera humana).',
+            'Wilson Fisk — Fase 1 (El Empresario Intacto · 3 Heridas · Res 4 / Res 3 sin Brutos · Incapturable): 2 Acciones (1 Herida) mientras aguarda en 4V. Escudo de Brutos (inmune mientras haya 1 Bruto en su Zona; Brutos en su Zona tienen Res 3), Masa Implacable (lanza 1 Héroe a Zona adyacente; +1 Herida si choca con muro/puerta) y Cierre Corporativo (cierra 1 puerta a Alcance 0–2 al final de Fase Enemigos).',
+            'Wilson Fisk — Fase 2 (La Furia del Viudo — al abrirse la jaula de Vanessa o quedar con 1 Herida): Pierde escudo y cierre de puertas; pasa a Res 3, gana 3 Acciones con ataques de 2 Heridas y Obsesión por Vanessa (avanza hacia Vanessa, pero cualquier Héroe en su Zona le obliga a atacar primero → barrera humana).',
             'El Teatro de Mysterio: Al atacarle, 1d6: con 4+ intercambia posición con un Caminante/Bruto a Alcance 0–1 antes del daño.',
             'Sinergia de Campaña — Venganza de Alto Voltaje: Si rescatasteis a Electro en MH3 y lo desplegáis aquí, gana +1 dado permanente contra Fisk y puede gastar 1 Poder para ignorar Masa Implacable.',
             'Segunda Oportunidad: Aplica la regla canónica de campaña.'
@@ -307,7 +307,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         status: 'PUBLISHED',
         guaranteedCureVial: true,
         mapPosition: { x: 1080, y: 160 },
-        outcomeText: 'El gigante cae estirando una mano podrida hacia Vanessa. El Imperio de la Carne ha sido decapitado.\n\nEl Quinjet furtivo os recoge en la azotea de la Torre Fisk con Vanessa a salvo, el 3.º Vial de Cura del arco (3/3) y los servidores completos de Fisk descargados en ARGUS.\n\nLas rutas logísticas del Noreste quedan desmanteladas para siempre: los registros del Acuerdo de los Tres Tronos ya no volverán a abastecer a ningún otro frente de la Tríada.'
+        outcomeText: 'El gigante cae estirando una mano podrida hacia Vanessa. El mismo imperio que os llevaba encadenados al matadero ha sido decapitado.\n\nAl abrirse la jaula blindada, Vanessa no llora ni da las gracias; mira el cadáver de Fisk y susurra con la voz vacía: «No me habéis salvado. Solo habéis cambiado la jaula». El Quinjet furtivo os recoge en la azotea con Vanessa bajo custodia médica, el Vial de Cura de la Torre y los servidores completos descargados en ARGUS.\n\nLas rutas logísticas del Noreste quedan desmanteladas para siempre: el pilar económico del Acuerdo de los Tres Tronos ha caído. (Nota: abatir a Kraven o Mysterio aquí no los desbloquea automáticamente; solo una captura válida registrada permite reclutarlos).'
     },
 
     // =========================================================================
@@ -337,7 +337,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         specialRules: [
             'El Éxodo Silencioso: Al final de cada Fase de Jugadores, si el Reclutador no ha sido apresado, avanza 1 Zona hacia el Norte (EXIT), ignorando y siendo ignorado por zombis.',
             'Apresar al Reclutador: 1 Acción de Interactuar en su Zona (+2 PX; sin tirada de Agarre). Traslado con riesgo de forcejeo (1 en 1d6 al inicio de Fase de Enemigos → 1 Herida). Si escapa por el Umbral abierto, la misión NO fracasa pero pierdes su ventaja en MHM2.',
-            'El Despertar del Umbral y El Heraldo: Al recoger el 4.º Objetivo Rojo, EXIT se activa y brota El Heraldo (1 Héroe Zombi Mutante en 1–4 jug.; 2 en 5–6 jug.) en el marcador Azul del Norte.',
+            'El Despertar del Umbral y El Heraldo: Al recoger el 4.º Objetivo Rojo, EXIT se activa y brota El Heraldo (1 Héroe Zombi Mutante en 1–4 jug.; 2 en 5–6 jug. — Sustituto Caja Base: Héroe Zombi que NO esté en AESIR ni curado en el Búnker) en el marcador Azul del Norte.',
             'Marea del Umbral: Con el Umbral abierto, el nivel mínimo de Aparición pasa a ser AMARILLO.',
             'Segunda Oportunidad: Aplica la regla canónica de campaña.'
         ],
@@ -361,10 +361,10 @@ export const getInitialMissions = (t: any): Mission[] => [
         ],
         objectives: [
             { title: '1. Quebrar a la Reina Blanca (3 Heridas)', desc: 'Infligir 3 Heridas a Emma Frost (Res 3, incapturable) explotando el ciclo Telepatía (Impares) ↔ Diamante (Pares). Al caer suelta el Vial.' },
-            { title: '2. Recuperar el Suero y Evacuar (EXIT)', desc: 'Recoger el Vial de Cura donde cayó Emma (1 Acción sin enemigos) y evacuar todos los Héroes vivos por EXIT Sur. Recompensa: 1 Vial (1/3 Arco Magneto).' }
+            { title: '2. Recuperar el Suero y Evacuar (EXIT)', desc: 'Recoger el Vial de Cura donde cayó Emma (1 Acción sin enemigos) y evacuar todos los Héroes vivos por EXIT Sur. Recompensa: 1 Vial (Reserva Arco Magneto).' }
         ],
         setupInstructions: [
-            'Losetas (2×2): 1V (NO), 5V (NE), 2R (SO), 9V rot. 180° (SE). Apóstol: Emma Frost (SG) / Sustituto Caja Base: Mystique (X-Men Resistance).',
+            'Losetas (2×2): 1V (NO), 5V (NE), 2R (SO), 9V rot. 180° (SE). Apóstol: Emma Frost (SG) / Sustituto Caja Base: Wasp o Captain Marvel Zombi con perfil de Emma Frost.',
             'Héroes (START / EXIT): Extremo Sur de la avenida central (entre 2R y 9V).',
             'Puntos de Aparición: Spawn Rojo 1 en brazo Oeste (2R), Spawn Rojo 2 en brazo Este (9V), Spawn Verde (5–6 jug.) en extremo Norte (1V/5V).',
             'Emma Frost (3 Heridas): En la avenida Norte (1V/5V) con ficha de dos caras (Telepatía Impares / Diamante Pares).',
@@ -375,7 +375,7 @@ export const getInitialMissions = (t: any): Mission[] => [
             'Doble Naturaleza — Rondas Impares (REINA TELEPÁTICA): Vulnerable normal (Res 3), pero en Línea de Visión bloquea el gasto de Poder y en su activación ejecuta Control Mental (fuerza a un Héroe en LdV a moverse o atacar a un aliado).',
             'Doble Naturaleza — Rondas Pares (FORMA DE DIAMANTE): Telepatía apagada (Poder libre), pero inmune a ataques ordinarios: solo recibe 1 Herida si el ataque gasta ≥2 Poder o si 2 Héroes distintos logran 3+ impactos en la misma Fase de Jugadores.',
             'Peones del Velo (Escudo Humano): Avanzan 1 Zona/ronda hacia Emma. Si hay un Peón en su Zona, absorbe la Herida de Emma. 1 Acción en su Zona despierta y evacua al Peón (+3 PX).',
-            'Impacto en Campaña: Completar MHM2 desactiva el Sello del Velo (sin esta misión, el Poder máximo en MHMM1/MHMM2 queda limitado a 3).',
+            'Impacto en Campaña (Casa Obligatoria): Completar MHM2 desactiva el Sello del Velo y despeja la ruta hacia California (junto con MHM4).',
             'Segunda Oportunidad: Aplica la regla canónica de campaña.'
         ],
         location: { state: 'Oregon', coordinates: [-122.6, 44.3] },
@@ -388,7 +388,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         status: 'PUBLISHED',
         guaranteedCureVial: true,
         mapPosition: { x: 560, y: 440 },
-        outcomeText: 'La piel de diamante de Emma Frost se resquebraja con un sonido cristalino sobre el mármol. La voz helada que oprimía vuestras sienes se apaga de golpe y los supervivientes recuperan el aliento.\n\nEl Primer Apóstol ha caído y el 1.º Vial del arco (1/3) entra en la Nevera Omega. El Sello del Velo queda desactivado permanentemente, despejando la niebla mental que bloqueaba vuestro Poder en el asalto a California.'
+        outcomeText: 'La piel de diamante de Emma Frost se resquebraja con un sonido cristalino sobre el mármol. La voz helada que oprimía vuestras sienes se apaga de golpe y los supervivientes recuperan el aliento.\n\nEl Primer Apóstol ha caído y el Vial del santuario entra en la Nevera Omega. El Sello del Velo queda desactivado permanentemente, despejando la niebla mental hacia California.'
     },
     {
         id: 'm_mhm3',
@@ -399,11 +399,11 @@ export const getInitialMissions = (t: any): Mission[] => [
         ],
         objectives: [
             { title: '1. Romper las 2 Compuertas Blindadas', desc: 'Derribar en combate las 2 Puertas Rojas (Resistencia 3 y Resistencia 4) para abrir brecha hasta la Bóveda 6V.' },
-            { title: '2. Abatir a Bestia Oscura y Recuperar el Vial', desc: 'Derrotar a Bestia Oscura (Res 3, incapturable) para apagar los Portales y recoger el 2.º Vial de Cura en 6V (1 Acción). Recompensa: 1 Vial (2/3 Arco Magneto).' },
+            { title: '2. Abatir a Bestia Oscura y Recuperar el Vial', desc: 'Derrotar a Bestia Oscura (Res 3, incapturable) para apagar los Portales y recoger el Vial de Cura en 6V (1 Acción). Recompensa: 1 Vial (Opcional Arco Magneto).' },
             { title: '3. Escapar por EXIT (6V)', desc: 'Evacuar todos los Superhéroes vivos por EXIT (6V, sin enemigos).' }
         ],
         setupInstructions: [
-            'Losetas (Fila Recta 1×4 — Formato Único): 1R (rot. -90°), 4R (0°), 3V (0°), 6V (rot. -90°). Apóstol: Bestia Zombi (SG) / Sustituto Caja Base: Héroe Zombi Mutante al azar.',
+            'Losetas (Fila Recta 1×4 — Formato Único): 1R (rot. -90°), 4R (0°), 3V (0°), 6V (rot. -90°). Apóstol: Bestia Zombi (SG) / Sustituto Caja Base: Deadpool o Captain America Zombi con perfil de Bestia Oscura.',
             'Héroes (START): Avenida Norte de 1R.',
             'Spawn Móvil Perseguidor: Primer Spawn Rojo (1) en borde Oeste de 1R (a vuestra espalda) + Spawn Verde (5–6 jug.) en calle Sur de 4R.',
             'Compuertas Blindadas: Puerta Roja 1 (Res 3) entre 3V y 6V; Puerta Roja 2 (Res 4) sellando la Bóveda 6V.',
@@ -413,10 +413,10 @@ export const getInitialMissions = (t: any): Mission[] => [
             'La Marea del Umbral (Colapso cada 2 Rondas): Al final de R2, R4 y R6 colapsa la loseta más atrasada (1R → 4R → 3V) y el Spawn Rojo avanza al nuevo borde Oeste. Héroes atrapados sufren 1 Herida inevitable y son empujados hacia delante; enemigos pasan al nuevo Spawn.',
             'Compuertas Blindadas (Combate): Las 2 Puertas Rojas NO se abren con Interactuar; deben ser atacadas desde Zona adyacente logrando 3 impactos (Compuerta 1) o 4 impactos (Compuerta 2) en un ataque.',
             'Bestia Oscura — Agilidad Bestial (Res 3 · Incapturable): Ataques a Alcance 0 sufren -1 a los dados; si sobrevive a un ataque salta gratis 1 Zona adyacente dentro de 6V. Mientras viva, EXIT permanece bloqueado.',
-            'Impacto en Campaña (Misión Opcional — Sello del Umbral): Completar MHM3 otorga 1 Vial (2/3) y APAGA permanentemente el Spawn Azul de refuerzo en MHMM1 y MHMM2.',
+            'Impacto en Campaña (Misión Opcional — Sello del Umbral): Completar MHM3 otorga 1 Vial (Opcional Arco Magneto) y APAGA permanentemente el Spawn Azul de refuerzo en MHMM1 y MHMM2.',
             'Segunda Oportunidad: Aplica la regla canónica de campaña.'
         ],
-        location: { state: 'Idaho', coordinates: [-115.0, 44.4] },
+        location: { state: 'Oregon', coordinates: [-120.8, 43.9] },
         threatLevel: 'INTERMEDIA (OPCIONAL)',
         type: 'STANDARD',
         alignment: 'ALIVE',
@@ -426,21 +426,21 @@ export const getInitialMissions = (t: any): Mission[] => [
         status: 'PUBLISHED',
         guaranteedCureVial: true,
         mapPosition: { x: 560, y: 560 },
-        outcomeText: 'Las turbinas de los laboratorios estallan en una lluvia de chispas azules mientras Bestia Oscura cae sobre la consola. Con el 2.º Vial asegurado, saltáis al Quinjet justo cuando el túnel entero se hunde en el vacío magnético.\n\nARGUS confirma la desconexión: los portales de refuerzo de California (Spawn Azul en MHMM1 y MHMM2) se han apagado permanentemente.'
+        outcomeText: 'Las turbinas de los laboratorios estallan en una lluvia de chispas azules mientras Bestia Oscura cae sobre la consola. Con el Vial de la bóveda asegurado, saltáis al Quinjet justo cuando el túnel entero se hunde en el vacío magnético.\n\nARGUS confirma la desconexión: los portales de refuerzo de California (Spawn Azul en MHMM1 y MHMM2) se han apagado permanentemente.'
     },
     {
         id: 'm_mhm4',
         title: 'MHM4: LA CASA DEL CAOS (SCARLET WITCH)',
         description: [
             'El cielo sobre el sur de Oregón sangra luz magenta. Los tejados parecen respirar y las puertas se abren y cierran solas como si el barrio entero estuviera atrapado en una pesadilla.',
-            'Dentro del Sanctum Sanctorum arde el corazón del resplandor rosado que abría los portales en Washington: Wanda Maximoff, la propia hija de Magneto, llorando lágrimas negras mientras desgarra la realidad para proteger el Edén de su padre.'
+            'Dentro de la Mansión de la Grieta arde el corazón del resplandor rosado que abría los portales en Washington: Wanda Maximoff, la propia hija de Magneto, llorando lágrimas negras mientras desgarra la realidad para proteger el Edén de su padre.'
         ],
         objectives: [
-            { title: '1. Cerrar la Grieta Escarlata (Doble Vía)', desc: 'Dentro del Sanctum (7V): (A) COMBATE — infligir 3 Heridas (Res 3) a Scarlet Witch; o (B) SALVAR A WANDA — capturarla viva con Agarre (Res 3 = 6 fichas en la misma fase) y escoltarla a EXIT.' },
+            { title: '1. Cerrar la Grieta Escarlata (Doble Vía)', desc: 'Dentro de la Mansión de la Grieta (7V): (A) COMBATE — infligir 3 Heridas (Res 3) a Scarlet Witch (si muere, NO se desbloquea); o (B) SALVAR A WANDA — capturarla viva con Agarre (Res 3 = 6 fichas en la misma fase) y escoltarla a EXIT para ingresarla en la Cárcel ARGUS (curable con 1 Vial).' },
             { title: '2. Evacuar por EXIT (Norte)', desc: 'Con Scarlet Witch caída o apresada, terminar una ronda con todos los Superhéroes vivos en EXIT Norte (sin enemigos) para abrir el acceso a California.' }
         ],
         setupInstructions: [
-            'Losetas (2×2): 4V (NO, rot. +90°), 9V (NE, rot. -90°), 2R (SO, 0°), 7V (SE, 0° — Sanctum Sanctorum). Apóstol: Scarlet Witch (Core Box; si está en tu equipo, sustituir por Dark Phoenix o Sabretooth).',
+            'Losetas (2×2): 4V (NO, rot. +90°), 9V (NE, rot. -90°), 2R (SO, 0°), 7V (SE, 0° — Mansión de la Grieta). Apóstol: Scarlet Witch Zombi (SG) / Sustituto Caja Base: Captain Marvel o Wasp Zombi con perfil de Wanda.',
             'Héroes (START / EXIT): Extremo Norte de la avenida central (entre 4V y 9V).',
             'Puntos de Aparición: Spawn Rojo 1 en Oeste (4V/2R), Spawn Rojo 2 en Este (9V/7V), Spawn Verde (5–6 jug.) en calle Sur junto a 2R.',
             'Scarlet Witch: En la escalinata central de 7V sosteniendo la Grieta Escarlata.'
@@ -460,7 +460,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         missionRole: 'PRIMARY',
         status: 'PUBLISHED',
         mapPosition: { x: 560, y: 680 },
-        outcomeText: 'Al romperse el hechizo de Wanda, el resplandor rosado del cielo se parte en mil fragmentos silenciosos. Por primera vez desde Washington, el horizonte hacia California aparece despejado… aunque teñido del rojo oxidado de miles de toneladas de acero flotando sobre la costa.\n\nEl camino hacia el Profeta está abierto: MHMM1 — El Bosque de Chatarra.'
+        outcomeText: 'Al romperse el hechizo de Wanda, el resplandor rosado del cielo se parte en mil fragmentos silenciosos. Si lograsteis inmovilizarla viva, los arneses de contención sellan la grieta mientras el Quinjet traslada a Wanda a la Cárcel de Seguridad del Búnker ARGUS (+ CAPTURA · 1 Vial para purificarla); si no hubo otra salida que abatirla, el silencio que queda sobre Oregón pesa como una sentencia.\n\nPor primera vez desde Washington, el horizonte hacia California aparece despejado, teñido del rojo oxidado de miles de toneladas de acero flotando sobre la costa. El camino hacia el Profeta está abierto: MHMM1 — El Bosque de Chatarra.'
     },
     {
         id: 'm_mhmm1',
@@ -483,7 +483,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         ],
         specialRules: [
             'Pulso de Polaridad: Al final de cada Fase de Enemigos, 1d6 afecta a Héroes en CALLE: 1–3 atrae 1 Zona al centro; 4–6 repele 1 Zona al borde (1 Herida si choca contra pared/borde). Estar dentro de edificios protege completamente.',
-            'Los Sellos del Culto: Sin MHM2 → Poder máximo limitado a 3. Sin MHM3 → Spawn Azul central activo desde Ronda 1.',
+            'Sello del Umbral (MHM3 Opcional): Si omitisteis MHM3, el Spawn Azul central permanece activo desde Ronda 1 (MHM2 es obligatoria y su sello ya está desactivado).',
             'Segunda Oportunidad: Aplica la regla canónica de campaña.'
         ],
         location: { state: 'California', coordinates: [-121.3, 38.4] },
@@ -507,10 +507,10 @@ export const getInitialMissions = (t: any): Mission[] => [
         objectives: [
             { title: '1. Derribar los 3 Pilares Magnéticos (Combate)', desc: 'Destruir en combate los 3 Pilares (Resistencia 3 cada uno, +3 PX c/u) en 4R, 1R y 5R para colapsar la Cúpula de Magneto.' },
             { title: '2. Abatir al Profeta del Metal (3 Heridas · Res 4)', desc: 'Infligir 3 Heridas a Magneto atravesando Fase 1 (Escudo del Profeta) y Fase 2 (La Ira del Mártir).' },
-            { title: '3. Recuperar el Vial y Evacuar (EXIT)', desc: 'Recoger el 3.º Vial de Cura del altar de la Catedral (1 Acción) y escapar todos por EXIT Sur. Recompensa: 1 Vial (3/3 Arco Magneto).' }
+            { title: '3. Recuperar el Vial y Evacuar (EXIT)', desc: 'Recoger el Vial de Cura del altar de la Catedral (1 Acción) y escapar todos por EXIT Sur. Recompensa: 1 Vial (Cierre Arco Magneto).' }
         ],
         setupInstructions: [
-            'Losetas (2×2): 4R (NO), 9R (NE — La Catedral), 1R (SO), 5R (SE). Jefe Único: Magneto (X-Men Resistance) / Sustituto Core Box: Iron Man o Thor Zombi con perfil de Jefe Magneto.',
+            'Losetas (2×2): 4R (NO), 9R (NE — La Catedral), 1R (SO), 5R (SE). Jefe Único: Magneto (X-Men Resistance) / Sustituto Core Box: Iron Man o Hulk Zombi con perfil de Jefe Magneto.',
             'Reglas Activas: REGLAS MAGNETO + Ficha de Jefe Único Magneto (validada en simulador: 27% 4p / 41% 6p).',
             'Héroes (START / EXIT): Avenida Sur central (entre 1R y 5R).',
             'Magneto y 3.º Vial (9R): Magneto (3 Heridas · Res 4 con Cúpula / Res 3 al caer los 3 Pilares · Incapturable) en el altar de 9R junto al Vial.',
@@ -518,9 +518,9 @@ export const getInitialMissions = (t: any): Mission[] => [
             'Puntos de Aparición: Spawn Rojo 1 en Oeste (4R/1R), Spawn Rojo 2 en Este (9R/5R), Spawn Verde (5–6 jug.) en 4R Norte y Spawn Azul en Norte central (SOLO activo si NO completasteis MHM3).'
         ],
         specialRules: [
-            'Magneto — Fase 1 (Escudo del Profeta · 3 Heridas · Res 4 / Res 3 sin Pilares · Incapturable): 1 Acción mientras defiende el Altar, inmune a ataques a distancia hasta destruir los 3 Pilares; Atracción del Profeta (arrastra 1 Héroe a Alcance 1–2 hacia su Zona).',
-            'Magneto — Fase 2 (La Ira del Mártir — al quedar con 1 Herida): Cúpula cae (Res 3), gana 2 Acciones (1 Herida c/u) y desata Tormenta de Acero (pulso adicional sobre Héroes en calle en LdV).',
-            'REGLAS MAGNETO: Pulso de Polaridad activo en calles y Sellos del Culto según MHM2/MHM3.',
+            'Magneto — Fase 1 (Escudo del Profeta · 3 Heridas · Res 4 / Res 3 sin Pilares · Incapturable): 2 Acciones mientras defiende el Altar, inmune a ataques a distancia hasta destruir los 3 Pilares; Atracción del Profeta (arrastra 1 Héroe a Alcance 1–2 hacia su Zona).',
+            'Magneto — Fase 2 (La Ira del Mártir — al quedar con 1 Herida): Cúpula cae (Res 3), gana 3 Acciones (2 Heridas c/u) y desata Tormenta de Acero (pulso adicional sobre Héroes en calle en LdV).',
+            'REGLAS MAGNETO: Pulso de Polaridad activo en calles y Sello del Umbral según si se completó MHM3.',
             'Segunda Oportunidad: Aplica la regla canónica de campaña.'
         ],
         location: { state: 'California', coordinates: [-117.6, 34.0] },
@@ -533,7 +533,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         status: 'PUBLISHED',
         guaranteedCureVial: true,
         mapPosition: { x: 1080, y: 560 },
-        outcomeText: 'El casco carmesí rueda por las escaleras del altar con un eco metálico. Antes de apagarse, Erik Lehnsherr mira hacia el techo roto y susurra un nombre que casi se pierde en el viento: «…Wanda».\n\nToda la chatarra suspendida sobre California se desploma a la vez. El Edén Roto ha terminado y el 3.º Vial del arco (3/3) queda asegurado en la Nevera Omega.\n\nEn el púlpito halláis los comunicadores cifrados del Acuerdo de los Tres Tronos: grabaciones del pacto original que revelan hasta qué punto Fisk y Doom despreciaban el fanatismo de Erik mientras tejían sus propios imperios.'
+        outcomeText: 'El casco carmesí rueda por las escaleras del altar con un eco metálico. Antes de apagarse, Erik Lehnsherr alza la vista hacia el techo roto: si Wanda fue capturada o purificada, exhala un alivio casi humano («…al menos ella vive…»); si cayó en Oregón, su último susurro se quiebra en culpa («…perdóname, Wanda»).\n\nToda la chatarra suspendida sobre California se desploma a la vez. El Edén Roto ha terminado y el Vial del altar queda asegurado en la Nevera Omega.\n\nEn el púlpito halláis los comunicadores cifrados del Acuerdo de los Tres Tronos: grabaciones del pacto original que revelan hasta qué punto Fisk y Doom despreciaban el fanatismo de Erik mientras tejían sus propios imperios.'
     },
 
     // =========================================================================
@@ -555,11 +555,11 @@ export const getInitialMissions = (t: any): Mission[] => [
             'Losetas (2×2): 4V (NO, rot. +90°), 9V (NE, rot. -90°), 3R (SO, 0°), 7V (SE, 0° — Sanctum Sanctorum). 100% Caja Base (Sustituto Doom: Iron Man o Hulk Zombi con perfil Doom I–IV).',
             'Héroes (START / EXIT): Extremo Norte de la avenida central (entre 4V y 9V).',
             'Prisión de Doctor Strange (7V — Intocable aún): Strange dentro de 7V tras 1 Puerta Azul CERRADA e INDESTRUCTIBLE en esta misión. Marca la calle frente a 7V como Punto de Escaneo.',
-            '1.º Vial (3R) y Doom Fase I (Centro): Vial en estación 3R; Doctor Doom Fase I (Doombot Observador, Res 3) en el Cruce Central.',
+            '1.º Vial (3R) y Doom Fase I (Centro): Vial en estación 3R; Doctor Doom Fase I (Doombot Observador, Res 4) en el Cruce Central.',
             'Puntos de Aparición: Spawn Rojo 1 en Oeste (4V/3R), Spawn Rojo 2 en Este (9V/7V), Spawn Verde (5–6 jug.) en 3R Sur.'
         ],
         specialRules: [
-            'Doctor Doom — Fase I: El Observador (Res 3 · Incapturable): HABILIDAD I (Armadura de Latveria) — ataca con Rayos a Alcance 0–1 (1 Herida); mientras haya al menos 1 Bruto (Doombot) en su Zona, Doom es el último en Prioridad de Objetivos (Escudo Doombot).',
+            'Doctor Doom — Fase I: El Observador (Res 4 · Incapturable): HABILIDAD I (Armadura de Latveria) — ataca con Rayos a Alcance 0–1 (1 Herida); mientras haya al menos 1 Bruto (Doombot) en su Zona, Doom es el último en Prioridad de Objetivos (Escudo Doombot).',
             'Barrera del Sagrario: La Puerta Azul de 7V no puede abrirse ni atacarse aún en MHD1.',
             'Segunda Oportunidad: Aplica la regla canónica de campaña.'
         ],
@@ -585,7 +585,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         objectives: [
             { title: '1. Destruir el 1.º Anclaje Tecnológico (3V)', desc: 'Derribar en combate el Anclaje interior de 3V (Resistencia 4; +5 PX) para debilitar la prisión de Strange y desbloquear la Puerta Azul de la Bóveda 6V.' },
             { title: '2. Aguantar la Bóveda ("Hold the Vault" — 3 Rondas)', desc: 'Mantener al menos 1 Superhéroe dentro de la Bóveda 6V (con 0 enemigos al final de la Fase de Jugadores) durante 3 Rondas para sabotear el Protocolo Purga y extraer 2 Viales de Cura.' },
-            { title: '3. Escapar por EXIT (Sur)', desc: 'Evacuar todos los Héroes vivos por EXIT Sur (sin enemigos). Recompensa: 2 Viales de Cura (3/4 Arco Doom; añadir el 2.º Vial en Nevera Omega).' }
+            { title: '3. Escapar por EXIT (Sur)', desc: 'Evacuar todos los Héroes vivos por EXIT Sur (sin enemigos). Recompensa: +2 Viales de Cura (se añaden automáticamente a la Nevera Omega en una sola concesión).' }
         ],
         setupInstructions: [
             'Losetas (2×2): 3V (NO, rot. 180° — Laboratorios Baxter), 6V (NE, rot. +90° — La Bóveda), 1R (SO, 0°), 5R (SE, 0°). Opcional: Ascensor Baxter (F4) / Base: Puerta Azul.',
@@ -608,7 +608,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         status: 'PUBLISHED',
         guaranteedCureVial: true,
         mapPosition: { x: 560, y: 840 },
-        outcomeText: 'El último servidor del Protocolo Purga arde en humo negro y la red satelital cae a modo local. En vuestras manos brillan dos Viales intactos del Suero Omega —el mayor botín de toda la campaña.\n\nEntre las ruinas de 3V halláis una grabación final de Reed Richards: «Victor no quiere curar la Tierra… quiere desgarrar la membrana entre realidades usando a Stephen Strange para convertirse en dios de un mundo remendado. Detened el Nexo Arcano». Próximo objetivo: MHD3 — El Nexo Arcano.'
+        outcomeText: 'El servidor local del Protocolo Purga en la Bóveda Baxter arde en humo negro; la red satelital pasa a modo de emergencia obedeciendo únicamente a la señal maestra del Salón del Trono de Doom. En vuestras manos brillan dos Viales intactos del Suero Omega —el mayor botín de toda la campaña.\n\nEntre las ruinas de 3V halláis una grabación final de Reed Richards: «Victor no quiere curar la Tierra… quiere desgarrar la membrana entre realidades usando a Stephen Strange para convertirse en dios de un mundo remendado. Detened el Nexo Arcano». Próximo objetivo: MHD3 — El Nexo Arcano.'
     },
     {
         id: 'm_mhd3',
@@ -625,11 +625,11 @@ export const getInitialMissions = (t: any): Mission[] => [
             'Losetas (2×2): 7V (NO, rot. 180° — Nexo Oeste), 1V (NE, rot. -90° — Nexo Este), 2R (SO, 0°), 8V (SE, rot. +90°). 100% Caja Base.',
             'Héroes (START / EXIT): Extremo Sur de la avenida central (entre 2R y 8V).',
             '2 Salas del Nexo: Sala central de 7V y salón principal de 1V (sobrecarga simultánea obligatoria).',
-            'Doom Fase III (Centro): Doctor Doom Fase III (El Hechicero de Hierro, Res 5) en el Cruce Central.',
+            'Doom Fase III (Centro): Armadura Arcana de Doom — Fase III (Proyección Remota del Hechicero de Hierro, Res 5) en el Cruce Central.',
             'Puntos de Aparición: Spawn Rojo 1 en Oeste (7V/2R), Spawn Rojo 2 en Este (1V/8V), Spawn Verde (5–6 jug.) en calle Sur junto a START.'
         ],
         specialRules: [
-            'Doctor Doom — Fase III: El Hechicero de Hierro (Res 5 · Incapturable): Conserva HABILIDAD I (Rayos 0–1 + Escudo Doombot) y HABILIDAD II (Doombots explosivos 5–6 + Activaciones Extra recicladas) y SUMA HABILIDAD III (Drenaje Arcano): al inicio de su activación, cada Héroe a Alcance 0–1 pierde 1 Poder y el grupo de zombis más cercano en Zona adyacente avanza gratis 1 Zona hacia Doom.',
+            'Doctor Doom — Fase III: Armadura Arcana Remota (Res 5 · Incapturable): Proyección arcana pilotada a distancia desde la Ciudadela (sin cuerpo físico dentro). Conserva HABILIDAD I (Rayos 0–1 + Escudo Doombot) y HABILIDAD II (Doombots explosivos 5–6 + Activaciones Extra recicladas) y SUMA HABILIDAD III (Drenaje Arcano): al inicio de su activación, cada Héroe a Alcance 0–1 pierde 1 Poder y el grupo de zombis más cercano en Zona adyacente avanza gratis 1 Zona hacia Doom.',
             'Reinicio si falla la Sincronización: Si solo 1 sala realiza la Acción sin la opuesta en la misma Fase de Jugadores, el circuito se regenera al final de la ronda.',
             'Segunda Oportunidad: Aplica la regla canónica de campaña.'
         ],
@@ -642,7 +642,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         missionRole: 'PRIMARY',
         status: 'PUBLISHED',
         mapPosition: { x: 820, y: 840 },
-        outcomeText: 'Las dos torres estallan al unísono en un relámpago verde. La armadura de Doom absorbe el retroceso humeante antes de teletransportarse hacia la ciudadela interior: «Suficiente. Habéis ganado el honor de morir ante el verdadero Victor Von Doom».\n\nEn el cielo, los sellos alrededor de Doctor Strange caen uno tras otro. Todo termina en el Salón del Trono: MHD4 — El Dios de las Cenizas.'
+        outcomeText: 'Las dos torres estallan al unísono en un relámpago verde. La Armadura Arcana vacía se desintegra en una onda de retroceso mientras la voz real de Victor retumba desde la ciudadela interior: «Suficiente. Habéis ganado el honor de morir ante el verdadero Victor Von Doom».\n\nEn el cielo, los sellos alrededor de Doctor Strange caen uno tras otro. Todo termina en el Salón del Trono: MHD4 — El Dios de las Cenizas.'
     },
     {
         id: 'm_mhd4',
@@ -678,7 +678,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         status: 'PUBLISHED',
         guaranteedCureVial: true,
         mapPosition: { x: 1080, y: 840 },
-        outcomeText: 'El golpe final parte la máscara de hierro por la mitad. Con la caída de Victor Von Doom, las consolas de Doomsberg colapsan y una señal limpia recorre todo el continente: el Protocolo Purga de S.H.I.E.L.D. se ha apagado para siempre.\n\nAseguráis el 4.º Vial de Doomsberg (4/4 del arco) y el Sureste queda libre bajo balizas ARGUS.\n\nAVISO DE DOCTOR STRANGE (SEMILLA DE BATTLEWORLD): Mientras el Quinjet despega, Doctor Strange se queda mirando el cielo nocturno donde acaba de cerrarse la herida verde: «Hemos cerrado su grieta… pero estuvo abierta siete segundos. Lo suficiente para que algo al otro lado nos viera. Aunque acabemos con todo lo que queda de la Tríada, esto no habrá terminado: Doom solo estaba llamando a la puerta de Battleworld».'
+        outcomeText: 'El golpe final parte la máscara de hierro por la mitad. Con la caída de Victor Von Doom, las consolas de Doomsberg colapsan y una señal limpia recorre todo el continente: el Protocolo Purga global de S.H.I.E.L.D. se ha apagado para siempre (solo quedarán subrutinas locales desconectadas en bases aisladas).\n\nAseguráis el 4.º Vial de Doomsberg (4/4 del arco) y el Sureste queda libre bajo balizas ARGUS.\n\nAVISO DE DOCTOR STRANGE (SEMILLA DE BATTLEWORLD): Mientras el Quinjet despega, Doctor Strange contempla el cielo nocturno donde acaba de cerrarse la herida verde: «Hemos cerrado su grieta… pero estuvo abierta siete segundos. Lo suficiente para que algo al otro lado nos viera. Caiga o no el resto de la Tríada, esto no habrá terminado: Doom solo estaba llamando a la puerta de Battleworld».'
     },
 
     // =========================================================================
@@ -832,7 +832,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         id: 'm_sh04',
         title: 'SH04: ESTACIÓN DE RADAR «CASCADA»',
         description: [
-            'Una estación de escucha enterrada en el desierto de Nevada conserva balizas de agentes perdidos y un compartimento criogénico bloqueado por el Protocolo Purga.',
+            'Una estación de escucha enterrada en el desierto de Nevada conserva balizas de agentes perdidos y un compartimento criogénico bloqueado por una subrutina local desconectada del Protocolo Purga.',
             'Al entrar en el perímetro se dispara el borrado automático: solo tendréis tiempo de hackear dos de las tres salas antes de que el servidor se funda por completo, sin saber de antemano qué guarda cada cámara.'
         ],
         objectives: [
@@ -937,7 +937,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         id: 'm_sh07',
         title: 'SH07: SUBESTACIÓN ORBITAL «VIGÍA»',
         description: [
-            'Un nodo terrestre de S.H.I.E.L.D. en Carolina del Sur sigue custodiado por torretas automáticas del Protocolo Purga que barren la avenida central contra todo lo que se mueva.',
+            'Un nodo terrestre de S.H.I.E.L.D. en Carolina del Sur sigue custodiado por torretas automáticas en bucle local (subrutina aislada del antiguo Protocolo Purga) que barren la avenida central contra todo lo que se mueva.',
             'Bajo la sala de servidores se esconde una caja médica de emergencia de acceso Omega.'
         ],
         objectives: [
@@ -1074,7 +1074,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         id: 'm_sh11',
         title: 'SH11: BÚNKER DE RESERVA «VALKIRIA»',
         description: [
-            'El puesto de avanzada más cercano al Búnker ARGUS de Ohio. Sus compuertas se cerraron automáticamente cuando la primera gran horda cruzó el Medio Oeste, dejando a un Superhéroe Vivo atrapado dentro de la armería.',
+            'Un puesto de reserva del Medio Oeste conectado por línea directa con el Búnker ARGUS de Ohio. Sus compuertas se cerraron automáticamente cuando la primera gran horda cruzó las llanuras, dejando a un Superhéroe Vivo atrapado dentro de la armería.',
             'Es una incursión relámpago de treinta minutos… siempre que consigáis salir vivos cuando salte la alarma sonora de la armería.'
         ],
         objectives: [
@@ -1190,7 +1190,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         missionRole: 'OPTIONAL',
         status: 'PUBLISHED',
         mapPosition: { x: 560, y: 1020 },
-        outcomeText: 'El destello plateado desgarra las nubes sobre las llanuras de Kansas. Con un aullido mezcla de angustia y hambre, la señal cósmica se dispara hacia el espacio profundo. Silver Surfer ya no acecha vuestras calles —retirad su carta del Mazo de Aparición—, pero el cielo al norte empieza a teñirse de púrpura: el Devorador ha escuchado la llamada.'
+        outcomeText: '(Si fue repelido) El destello plateado desgarra las nubes sobre Kansas: Silver Surfer abandona la atmósfera —retirad su carta del Mazo de Aparición— y su llamada resuena en el vacío, pero habéis ganado 1 misión adicional de margen antes de que llegue el Devorador.\n\n(Si fue capturado con Agarre) Los arneses de contención sellan a Norrin Radd en la bodega del Quinjet antes de que complete su transmisión: retirad su carta del Mazo de Aparición, Galactus descenderá sin su Heraldo y Silver Surfer queda disponible en la Cárcel del Búnker (1 Vial Omega para purificarlo).'
     },
     {
         id: 'boss-galactus',

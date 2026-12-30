@@ -509,7 +509,9 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                             {foundVialNotice ? (
                                 <div className="border border-emerald-400/60 bg-emerald-950/40 p-4 text-emerald-200 font-mono font-black uppercase tracking-[0.2em] text-xs md:text-sm flex items-center gap-3">
                                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)]" />
-                                    {language === 'es' ? 'HABÉIS ENCONTRADO UN VIAL DE CURA (NEVERA OMEGA +1)' : 'YOU HAVE FOUND A CURE VIAL (OMEGA FRIDGE +1)'}
+                                    {mission.id === 'm_mhd2'
+                                        ? (language === 'es' ? 'HABÉIS ENCONTRADO 2 VIALES DE CURA (NEVERA OMEGA +2)' : 'YOU HAVE FOUND 2 CURE VIALS (OMEGA FRIDGE +2)')
+                                        : (language === 'es' ? 'HABÉIS ENCONTRADO UN VIAL DE CURA (NEVERA OMEGA +1)' : 'YOU HAVE FOUND A CURE VIAL (OMEGA FRIDGE +1)')}
                                 </div>
                             ) : mission.type === 'SHIELD_BASE' && vialChance > 0 ? (
                                 <div className="border border-amber-500/50 bg-amber-950/30 p-4 text-amber-200 font-mono font-black uppercase tracking-[0.16em] text-xs flex items-center gap-3">

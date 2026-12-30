@@ -70,7 +70,7 @@ const NEWS_GALACTUS = [
 const NEWS_GALACTUS_DEFEATED = [
     "✨ ÓRBITA DESPEJADA: Galactus ha sido repelido — el cielo vuelve a brillar sobre Kansas.",
     "⚡ PODER CÓSMICO RESIDUAL: Bonificación de campaña activa durante las próximas 3 misiones.",
-    "🛡️ ARGUS: Reanudando operaciones contra los tronos restantes de la Tríada."
+    "🛡️ ARGUS: Operaciones de campaña reanudadas en el mapa táctico."
 ];
 
 export const NewsTicker: React.FC<NewsTickerProps> = ({ alignment, worldStage, urgentMessage, controlledZones }) => {

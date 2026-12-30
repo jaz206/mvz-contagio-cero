@@ -181,7 +181,7 @@ export const RulesQuickRefModal: React.FC<RulesQuickRefModalProps> = ({
                                 </h3>
                                 <ul className="space-y-2 text-xs text-slate-300 leading-relaxed">
                                     <li><strong className="text-white">Pulso de Polaridad (fin Fase Enemigos — solo en CALLE):</strong> Lanza <span className="font-mono text-red-300">1d6</span> → <strong>1–3</strong> atrae 1 Zona al centro; <strong>4–6</strong> repele 1 Zona al borde (1 Herida si choca). Estar en interiores protege totalmente.</li>
-                                    <li><strong className="text-white">Sellos del Culto:</strong> Si saltasteis <strong>MHM2</strong> → Poder máximo limitado a 3. Si saltasteis <strong>MHM3</strong> (Opcional) → Spawn Azul activo desde Ronda 1.</li>
+                                    <li><strong className="text-white">Sello del Umbral (MHM3 Opcional):</strong> MHM2 y MHM4 son obligatorias; si saltasteis <strong>MHM3</strong> (Opcional) → Spawn Azul de refuerzo activo desde Ronda 1 en MHMM1 y MHMM2.</li>
                                 </ul>
                             </div>
                             <div className="p-4 bg-slate-900/70 border border-red-900/50 rounded-sm">
