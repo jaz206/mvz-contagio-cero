@@ -614,17 +614,20 @@ export const DossierFlipBook = forwardRef<DossierFlipBookHandle, DossierFlipBook
                     transform: scale(1.03);
                 }
 
-                /* LEFT PAGE: EVIDENCE PHOTO (Inner surface so StPageFlip controls .stf__item display:none cleanly) */
+                /* LEFT PAGE: EVIDENCE PHOTO ON ARCHIVAL MANILA CARDSTOCK */
                 .argus-page-photo {
                     width: 100%;
                     height: 100%;
-                    background: radial-gradient(circle at 45% 45%, #162238 0%, #0a1220 85%);
+                    background:
+                        radial-gradient(circle at 38% 35%, rgba(255, 250, 236, 0.35) 0%, transparent 62%),
+                        linear-gradient(145deg, #e4d8bd 0%, #d8c8a5 65%, #cbb891 100%);
+                    box-shadow: inset 0 0 54px rgba(92, 62, 26, 0.24);
                     position: relative;
                     display: flex;
                     flex-direction: column;
                     justify-content: space-between;
                     padding: 18px 22px;
-                    border-right: 1px solid #1e293b;
+                    border-right: 1px solid rgba(92, 62, 26, 0.28);
                     box-sizing: border-box;
                     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
                 }
@@ -633,8 +636,8 @@ export const DossierFlipBook = forwardRef<DossierFlipBookHandle, DossierFlipBook
                     top: 0;
                     bottom: 0;
                     right: 0;
-                    width: 28px;
-                    background: linear-gradient(to left, rgba(0,0,0,0.58), transparent);
+                    width: 30px;
+                    background: linear-gradient(to left, rgba(46, 30, 12, 0.34), rgba(46, 30, 12, 0.08) 45%, transparent);
                     pointer-events: none;
                     z-index: 4;
                 }
@@ -644,10 +647,13 @@ export const DossierFlipBook = forwardRef<DossierFlipBookHandle, DossierFlipBook
                     font-size: 9px;
                     font-weight: 800;
                     letter-spacing: 0.18em;
-                    color: #fbbf24;
-                    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+                    color: #5c3d22;
+                    border-bottom: 1px solid rgba(92, 62, 26, 0.28);
                     padding-bottom: 8px;
                     z-index: 2;
+                }
+                .argus-photo-header span:last-child {
+                    color: #991b1b;
                 }
                 .argus-photo-stage {
                     flex: 1;
@@ -659,9 +665,10 @@ export const DossierFlipBook = forwardRef<DossierFlipBookHandle, DossierFlipBook
                 }
                 .argus-polaroid {
                     position: relative;
-                    background: #f5f0e4;
+                    background: #faf6ec;
+                    border: 1px solid rgba(92, 62, 26, 0.18);
                     padding: 10px 10px 22px 10px;
-                    box-shadow: 0 18px 36px rgba(0, 0, 0, 0.72);
+                    box-shadow: 0 14px 28px rgba(45, 30, 12, 0.38), 0 2px 6px rgba(45, 30, 12, 0.22);
                     max-width: 94%;
                     max-height: 100%;
                     display: flex;
@@ -671,17 +678,18 @@ export const DossierFlipBook = forwardRef<DossierFlipBookHandle, DossierFlipBook
                 .argus-polaroid-right { transform: rotate(1.1deg); }
                 .argus-tape {
                     position: absolute;
-                    width: 44px;
-                    height: 12px;
-                    background: rgba(241, 232, 200, 0.52);
-                    border: 1px solid rgba(180, 165, 130, 0.35);
+                    width: 46px;
+                    height: 13px;
+                    background: rgba(252, 245, 224, 0.72);
+                    border: 1px solid rgba(148, 124, 86, 0.35);
+                    box-shadow: 0 1px 2px rgba(45, 30, 12, 0.16);
                     z-index: 5;
                 }
                 .argus-tape-tl { top: -5px; left: 10px; transform: rotate(-16deg); }
                 .argus-tape-tr { top: -5px; right: 10px; transform: rotate(14deg); }
                 .argus-polaroid-frame {
-                    background: #000;
-                    border: 1px solid #cbd5e1;
+                    background: #0f172a;
+                    border: 1px solid rgba(92, 62, 26, 0.22);
                     overflow: hidden;
                     display: flex;
                     align-items: center;
@@ -699,10 +707,10 @@ export const DossierFlipBook = forwardRef<DossierFlipBookHandle, DossierFlipBook
                     justify-content: space-between;
                     align-items: baseline;
                     font-size: 10px;
-                    color: #475569;
+                    color: #5c4a35;
                 }
                 .argus-polaroid-caption strong {
-                    color: #0f172a;
+                    color: #1e293b;
                     font-size: 11px;
                 }
                 .argus-photo-footer {
@@ -711,8 +719,8 @@ export const DossierFlipBook = forwardRef<DossierFlipBookHandle, DossierFlipBook
                     font-size: 9px;
                     font-weight: 700;
                     letter-spacing: 0.14em;
-                    color: #64748b;
-                    border-top: 1px solid rgba(148, 163, 184, 0.16);
+                    color: #6b563c;
+                    border-top: 1px solid rgba(92, 62, 26, 0.24);
                     padding-top: 8px;
                     z-index: 2;
                 }
