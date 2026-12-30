@@ -623,15 +623,10 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                                     <span className={`w-2 h-2 rounded-full ${biometricAssignment?.deployed ? 'bg-emerald-400 animate-pulse' : 'bg-cyan-400'}`} />
                                     {language === 'es' ? 'ESCÁNER BIOMÉTRICO ARGUS // FIRMAS EN ZONA' : 'ARGUS BIOMETRIC SCANNER // SIGNATURES'}
                                 </span>
-                                {biometricAssignment?.deployed && onDeployBiometrics && (
-                                    <button
-                                        type="button"
-                                        onClick={() => onDeployBiometrics(mission.id, true)}
-                                        title={language === 'es' ? 'Re-sortear solo si no tienes esta miniatura disponible en mesa' : 'Re-roll only if you do not have this miniature at hand'}
-                                        className="px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-cyan-400 hover:text-cyan-200 rounded-sm"
-                                    >
-                                        ↻ {language === 'es' ? 'CAMBIAR MINIATURA' : 'SWAP MINI'}
-                                    </button>
+                                {biometricAssignment?.deployed && (
+                                    <span className="px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider border border-emerald-700/60 bg-emerald-950/35 text-emerald-300 rounded-sm">
+                                        🔒 {language === 'es' ? 'FIRMA BLOQUEADA' : 'SIGNATURE LOCKED'}
+                                    </span>
                                 )}
                             </div>
 
