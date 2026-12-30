@@ -246,7 +246,7 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                     cosmicArc={cosmicArc}
                     playerAlignment={playerAlignment}
                     campaignChoices={state.campaignChoices}
-                    squadAliases={heroes.filter((h) => h.status !== 'CAPTURED').map((h) => h.alias)}
+                    squadAliases={(state.heroes || []).filter((h) => h.status !== 'CAPTURED').map((h) => h.alias)}
                     isEditorMode={state.isEditorMode && !publishedPreviewMode}
                     onEdit={canEditMissions ? (mission) => {
                         actions.setMissionToEdit(mission);

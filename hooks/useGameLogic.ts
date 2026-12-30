@@ -509,6 +509,10 @@ export const useGameLogic = () => {
                 setIsFullAdmin(false);
                 if (!guestSessionRef.current) {
                     navigate('/');
+                } else {
+                    // Restore Guest/Local session alignment on F5 so cached squad & progress hydrate without forcing re-login
+                    const storedGuestAlignment = getStoredAlignment() || 'ALIVE';
+                    setPlayerAlignment((prev) => prev || storedGuestAlignment);
                 }
                 setLoading(false);
                 return;
@@ -932,6 +936,24 @@ export const useGameLogic = () => {
         }
         setIsGuest(true);
         setIsStartingCampaign(false);
+
+        const existingAlignment = getStoredAlignment() || 'ALIVE';
+        const existingCache = readCampaignCache(undefined, existingAlignment);
+        if (existingCache && existingCache.heroes.length > 0 && localStorage.getItem(getSetupDoneKey()) === '1') {
+            setPlayerAlignment(existingAlignment);
+            setHeroes(existingCache.heroes);
+            setCompletedMissionIds(new Set(existingCache.completedMissionIds));
+            setOmegaCylinders(existingCache.omegaCylinders);
+            setTotalVialsFound(existingCache.totalVialsFound);
+            setPermanentlyZombifiedAliases(existingCache.permanentlyZombifiedAliases);
+            setCosmicArc(normalizeCosmicArc(existingCache.cosmicArc, existingCache.completedMissionIds, readGalactusEventPlan(undefined)));
+            isDataLoadedRef.current = true;
+            setShowStory(false);
+            setStartStoryAtChoice(false);
+            navigate('/map');
+            return;
+        }
+
         clearFlowStep();
         localStorage.removeItem(getSetupDoneKey());
         setPlayerAlignment('ALIVE');
