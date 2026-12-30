@@ -85,9 +85,7 @@ export const USAMap: React.FC<USAMapProps> = ({
     const galactusEmergence = useMemo(() => {
         if (cosmicArc) return computeGalactusEmergence(cosmicArc);
         if (worldStage === 'GALACTUS') return 1.0;
-        if (worldStage === 'SURFER_DEPARTED') return 0.72;
-        if (worldStage === 'SURFER_HUNTING') return surferTurnCount >= 1 ? 0.48 : 0.30;
-        if (worldStage === 'ANOMALY') return 0.16;
+        if (worldStage === 'SURFER_DEPARTED') return 0.35;
         return 0;
     }, [cosmicArc, worldStage, surferTurnCount]);
 
@@ -392,12 +390,14 @@ export const USAMap: React.FC<USAMapProps> = ({
             return fallback || [dimensions.width * 0.5, dimensions.height * 0.5];
         };
 
+        let roamInterval: ReturnType<typeof setInterval> | null = null;
+
         if (worldStage === 'SURFER_HUNTING') {
             if (surferTurnCount === 0) {
-                // Act 1: Pure liquid chrome entry from upper-left sky -> Act 2: Collision with Hulk -> Mutation to infected!
+                // Act 1: Pure liquid chrome entry from upper sky -> Act 2: Collision & clash with Hulk -> Mutation to infected silver-violet -> Continuous comic surfing!
                 meetingInProgressRef.current = true;
                 surferInfectedRef.current = false;
-                const entryPx: [number, number] = [dimensions.width * 0.08, -42];
+                const entryPx: [number, number] = [dimensions.width * 0.12, -42];
                 const hulkPx = projection(hulkCurrentLocRef.current) || [dimensions.width * 0.5, dimensions.height * 0.52];
                 setSurferTarget({ px: entryPx, infected: false });
 
@@ -408,13 +408,19 @@ export const USAMap: React.FC<USAMapProps> = ({
                         meetingInProgressRef.current = false;
                         surferInfectedRef.current = true;
                         setSurferTarget({ px: getRandomStatePx(), infected: true });
-                    }, 5200);
+                        roamInterval = setInterval(() => {
+                            setSurferTarget({ px: getRandomStatePx(), infected: true });
+                        }, 6800);
+                    }, 4600);
                 }, 420);
             } else {
-                // Act 3: Infected Surfer roaming the U.S.A. while active in Spawn Deck
+                // Act 3: Infected Surfer continuously surfing across the U.S.A. during the 3 hunting missions
                 meetingInProgressRef.current = false;
                 surferInfectedRef.current = true;
                 setSurferTarget({ px: getRandomStatePx(), infected: true });
+                roamInterval = setInterval(() => {
+                    setSurferTarget({ px: getRandomStatePx(), infected: true });
+                }, 6800);
             }
         } else if (worldStage === 'SURFER_DEPARTED') {
             // Act 4: Infected Surfer launches skyward to summon Galactus
@@ -442,6 +448,7 @@ export const USAMap: React.FC<USAMapProps> = ({
         return () => {
             if (surferTimerRef.current) clearTimeout(surferTimerRef.current);
             if (surferFollowupTimerRef.current) clearTimeout(surferFollowupTimerRef.current);
+            if (roamInterval) clearInterval(roamInterval);
         };
     }, [worldStage, surferTurnCount, revealEpoch, usData, pathGenerator, projection, dimensions.width, dimensions.height]);
 
@@ -1398,13 +1405,62 @@ export const USAMap: React.FC<USAMapProps> = ({
             gTokens.selectAll('.hulk-token').remove();
         }
 
+        // --- PERMANENT DAY ZERO GROUND ZERO CRATER (MANHATTAN, NY) ---
+        const groundZeroPx = projection([-74.0, 40.7]);
+        if (groundZeroPx) {
+            let gzGroup = gTokens.select<SVGGElement>('.day-zero-crater');
+            if (gzGroup.empty()) {
+                gzGroup = gTokens.insert('g', ':first-child')
+                    .attr('class', 'day-zero-crater cursor-help');
+                gzGroup.append('title').text(
+                    language === 'es'
+                        ? 'ZONA CERO · MANHATTAN — Epicentro del Pulso Nulificador y rugido original de Hulk (Día 0)'
+                        : 'GROUND ZERO · MANHATTAN — Epicenter of the Nullifier Pulse & Hulk\'s original roar (Day 0)'
+                );
+                gzGroup.append('ellipse')
+                    .attr('rx', 15)
+                    .attr('ry', 9.5)
+                    .attr('fill', 'rgba(2, 6, 23, 0.72)')
+                    .attr('stroke', 'rgba(132, 204, 22, 0.35)')
+                    .attr('stroke-width', 1.1);
+                gzGroup.append('ellipse')
+                    .attr('rx', 8)
+                    .attr('ry', 5)
+                    .attr('fill', 'rgba(132, 204, 22, 0.14)')
+                    .attr('stroke', 'rgba(163, 230, 53, 0.4)')
+                    .attr('stroke-width', 0.8);
+                [-140, -75, -15, 45, 115, 175].forEach((deg) => {
+                    const rad = (deg * Math.PI) / 180;
+                    const len = 16 + ((Math.abs(deg) % 3) * 3);
+                    const mx = Math.cos(rad) * (len * 0.55);
+                    const my = Math.sin(rad) * (len * 0.38);
+                    const ex = Math.cos(rad) * len;
+                    const ey = Math.sin(rad) * (len * 0.65);
+                    gzGroup.append('path')
+                        .attr('d', `M 0 0 L ${mx.toFixed(1)} ${my.toFixed(1)} L ${ex.toFixed(1)} ${ey.toFixed(1)}`)
+                        .attr('fill', 'none')
+                        .attr('stroke', 'rgba(15, 23, 42, 0.9)')
+                        .attr('stroke-width', 1.6)
+                        .attr('stroke-linecap', 'round');
+                    gzGroup.append('path')
+                        .attr('d', `M 0 0 L ${mx.toFixed(1)} ${my.toFixed(1)} L ${ex.toFixed(1)} ${ey.toFixed(1)}`)
+                        .attr('fill', 'none')
+                        .attr('stroke', 'rgba(163, 230, 53, 0.35)')
+                        .attr('stroke-width', 0.65)
+                        .attr('stroke-linecap', 'round');
+                });
+            }
+            gzGroup.attr('transform', `translate(${groundZeroPx[0]}, ${groundZeroPx[1]}) scale(${1 / currentZoom})`);
+        }
+
         if (surferRenderCoords && surferTarget) {
             lastSurferPxRef.current = surferRenderCoords;
             const isInfected = surferTarget.infected;
-            const fillGrad = isInfected ? 'url(#surfer-infected)' : 'url(#surfer-chrome)';
-            const ringColor = isInfected ? '#84cc16' : '#38bdf8';
-            const trailColor = surferTarget.ascending ? '#d946ef' : (isInfected ? '#a3e635' : '#e0f2fe');
-            const filterGlow = isInfected ? 'url(#glow-hulk)' : 'url(#glow-surfer)';
+            // Liquid silver chrome always (pure silver-cyan before clash, metallic silver with subtle cosmic-violet rim when infected — never green like Hulk!)
+            const fillGrad = 'url(#surfer-chrome)';
+            const ringColor = isInfected ? '#c084fc' : '#38bdf8';
+            const trailColor = surferTarget.ascending ? '#e879f9' : (isInfected ? '#bae6fd' : '#f8fafc');
+            const filterGlow = 'url(#glow-surfer)';
 
             let surferGroup = gTokens.select('.surfer-token');
             if (surferGroup.empty()) {
@@ -1414,37 +1470,37 @@ export const USAMap: React.FC<USAMapProps> = ({
 
                 surferGroup.append('circle')
                     .attr('class', 'surfer-orbit animate-cosmic-spin')
-                    .attr('r', 22)
-                    .attr('fill', isInfected ? 'rgba(132,204,22,0.14)' : 'rgba(186,230,253,0.12)')
+                    .attr('r', 21)
+                    .attr('fill', isInfected ? 'rgba(192,132,252,0.12)' : 'rgba(186,230,253,0.14)')
                     .attr('stroke', ringColor)
                     .attr('stroke-width', 1.4)
-                    .attr('stroke-dasharray', '5 4');
+                    .attr('stroke-dasharray', '6 4');
                 surferGroup.append('circle')
                     .attr('class', 'surfer-core')
-                    .attr('r', 14)
+                    .attr('r', 13.5)
                     .attr('fill', fillGrad)
-                    .attr('stroke', isInfected ? '#ecfccb' : '#f8fafc')
+                    .attr('stroke', isInfected ? '#e9d5ff' : '#ffffff')
                     .attr('stroke-width', 2)
                     .style('filter', filterGlow);
                 surferGroup.append('text')
                     .attr('class', 'surfer-label')
-                    .text(isInfected ? 'SURFER-Z' : 'SURFER')
+                    .text(isInfected ? 'ESTELA-Z' : 'ESTELA')
                     .attr('dy', 3)
                     .attr('text-anchor', 'middle')
-                    .attr('font-size', '5.8px')
+                    .attr('font-size', '5.5px')
                     .attr('font-weight', '900')
                     .attr('letter-spacing', '0.04em')
                     .attr('fill', '#0f172a');
             } else {
                 surferGroup.select('.surfer-orbit')
                     .attr('stroke', ringColor)
-                    .attr('fill', isInfected ? 'rgba(132,204,22,0.14)' : 'rgba(186,230,253,0.12)');
+                    .attr('fill', isInfected ? 'rgba(192,132,252,0.12)' : 'rgba(186,230,253,0.14)');
                 surferGroup.select('.surfer-core')
                     .attr('fill', fillGrad)
-                    .attr('stroke', isInfected ? '#ecfccb' : '#f8fafc')
+                    .attr('stroke', isInfected ? '#e9d5ff' : '#ffffff')
                     .style('filter', filterGlow);
                 surferGroup.select('.surfer-label')
-                    .text(isInfected ? 'SURFER-Z' : 'SURFER');
+                    .text(isInfected ? 'ESTELA-Z' : 'ESTELA');
 
                 const currentTransform = surferGroup.attr('transform');
                 const currentCoords = currentTransform.match(/translate\(([^)]+)\)/);
@@ -1452,26 +1508,53 @@ export const USAMap: React.FC<USAMapProps> = ({
                 const dist = Math.sqrt(Math.pow(surferRenderCoords[0] - oldX, 2) + Math.pow(surferRenderCoords[1] - oldY, 2));
 
                 if (dist > 5) {
-                    const iX = d3.interpolateNumber(oldX, surferRenderCoords[0]);
-                    const iY = d3.interpolateNumber(oldY, surferRenderCoords[1]);
                     const baseScale = 1 / currentZoom;
-                    const duration = surferTarget.ascending ? 2800 : (dist > 220 ? 2600 : 1900);
+                    const duration = surferTarget.ascending ? 2600 : (dist > 220 ? 2800 : 2100);
 
-                    const dr = Math.max(40, dist * 1.15);
+                    // Comic-book graceful curved flight path (quadratic Bezier arc) — token rides the curve itself!
+                    const midX = (oldX + surferRenderCoords[0]) / 2;
+                    const midY = (oldY + surferRenderCoords[1]) / 2;
+                    const dx = surferRenderCoords[0] - oldX;
+                    const dy = surferRenderCoords[1] - oldY;
+                    const bend = Math.min(110, Math.max(36, dist * 0.28));
+                    const nx = dist > 0 ? -dy / dist : 0;
+                    const ny = dist > 0 ? dx / dist : -1;
+                    const ctrlX = midX + nx * bend;
+                    const ctrlY = midY + ny * bend;
+
                     const pathD = surferTarget.ascending
-                        ? `M${oldX},${oldY}L${surferRenderCoords[0]},${surferRenderCoords[1]}`
-                        : `M${oldX},${oldY}A${dr},${dr} 0 0,1 ${surferRenderCoords[0]},${surferRenderCoords[1]}`;
+                        ? `M${oldX},${oldY}Q${midX + 45},${midY - 30} ${surferRenderCoords[0]},${surferRenderCoords[1]}`
+                        : `M${oldX},${oldY}Q${ctrlX},${ctrlY} ${surferRenderCoords[0]},${surferRenderCoords[1]}`;
 
                     const trailPath = gTokens.insert('path', '.surfer-token')
                         .attr('class', 'surfer-trail pointer-events-none')
                         .attr('d', pathD)
                         .attr('fill', 'none')
                         .attr('stroke', trailColor)
-                        .attr('stroke-width', surferTarget.ascending ? 5 : 3.2)
+                        .attr('stroke-width', surferTarget.ascending ? 4.8 : 3.4)
                         .attr('stroke-linecap', 'round')
                         .style('filter', surferTarget.ascending ? 'url(#glow-boss)' : filterGlow)
-                        .attr('opacity', 0.9);
-                    trailPath.transition().duration(duration + 1800).ease(d3.easeQuadOut).attr('opacity', 0).attr('stroke-width', 0.6).remove();
+                        .attr('opacity', 0.92);
+
+                    const pathNode = trailPath.node() as SVGPathElement | null;
+                    const totalLen = pathNode ? pathNode.getTotalLength() : dist;
+                    if (pathNode && totalLen > 0) {
+                        trailPath
+                            .attr('stroke-dasharray', `${totalLen} ${totalLen}`)
+                            .attr('stroke-dashoffset', totalLen)
+                            .transition()
+                            .duration(duration)
+                            .ease(surferTarget.ascending ? d3.easeCubicIn : d3.easeCubicInOut)
+                            .attr('stroke-dashoffset', 0)
+                            .transition()
+                            .duration(2200)
+                            .ease(d3.easeQuadOut)
+                            .attr('opacity', 0)
+                            .attr('stroke-width', 0.5)
+                            .remove();
+                    } else {
+                        trailPath.transition().duration(duration + 1800).ease(d3.easeQuadOut).attr('opacity', 0).remove();
+                    }
 
                     const shouldClash = Boolean(surferTarget.clashAtTarget);
                     surferGroup.transition()
@@ -1479,8 +1562,12 @@ export const USAMap: React.FC<USAMapProps> = ({
                         .ease(surferTarget.ascending ? d3.easeCubicIn : d3.easeCubicInOut)
                         .attrTween('transform', function () {
                             return function (t) {
-                                const x = iX(t);
-                                const y = iY(t);
+                                if (pathNode && totalLen > 0) {
+                                    const pt = pathNode.getPointAtLength(t * totalLen);
+                                    return `translate(${pt.x},${pt.y}) scale(${baseScale})`;
+                                }
+                                const x = oldX + dx * t;
+                                const y = oldY + dy * t;
                                 return `translate(${x},${y}) scale(${baseScale})`;
                             };
                         })
@@ -1488,23 +1575,24 @@ export const USAMap: React.FC<USAMapProps> = ({
                             const sel = d3.select(this);
                             sel.attr('transform', `translate(${surferRenderCoords![0]}, ${surferRenderCoords![1]}) scale(${baseScale})`);
                             if (shouldClash) {
-                                // Live Act 2 mutation: dual green/silver infection shockwave + core color flip!
+                                // Live Act 2 clash with Hulk: silver + gamma shockwave burst & transition to corrupted silver-violet!
                                 playSurferInfectionClash();
-                                sel.select('.surfer-core').attr('fill', 'url(#surfer-infected)').attr('stroke', '#ecfccb').style('filter', 'url(#glow-hulk)');
-                                sel.select('.surfer-orbit').attr('stroke', '#84cc16').attr('fill', 'rgba(132,204,22,0.16)');
-                                sel.select('.surfer-label').text('SURFER-Z');
-                                sel.append('circle').attr('r', 14).attr('fill', 'none').attr('stroke', '#84cc16').attr('stroke-width', 4).attr('opacity', 1).transition().duration(1000).attr('r', 78).attr('opacity', 0).remove();
-                                sel.append('circle').attr('r', 12).attr('fill', 'none').attr('stroke', '#e0f2fe').attr('stroke-width', 2.5).attr('opacity', 0.95).transition().duration(750).attr('r', 52).attr('opacity', 0).remove();
+                                sel.select('.surfer-core').attr('fill', 'url(#surfer-chrome)').attr('stroke', '#e9d5ff').style('filter', 'url(#glow-surfer)');
+                                sel.select('.surfer-orbit').attr('stroke', '#c084fc').attr('fill', 'rgba(192,132,252,0.16)');
+                                sel.select('.surfer-label').text('ESTELA-Z');
+                                sel.append('circle').attr('r', 14).attr('fill', 'none').attr('stroke', '#84cc16').attr('stroke-width', 4.5).attr('opacity', 1).transition().duration(1100).attr('r', 82).attr('opacity', 0).remove();
+                                sel.append('circle').attr('r', 12).attr('fill', 'none').attr('stroke', '#f8fafc').attr('stroke-width', 3).attr('opacity', 1).transition().duration(850).attr('r', 58).attr('opacity', 0).remove();
+                                sel.append('circle').attr('r', 10).attr('fill', 'none').attr('stroke', '#c084fc').attr('stroke-width', 2).attr('opacity', 0.9).transition().duration(1300).attr('r', 96).attr('opacity', 0).remove();
                             } else {
                                 sel.append('circle')
-                                    .attr('r', 14)
+                                    .attr('r', 13.5)
                                     .attr('fill', 'none')
                                     .attr('stroke', ringColor)
-                                    .attr('stroke-width', 2.4)
-                                    .attr('opacity', 0.9)
+                                    .attr('stroke-width', 2.2)
+                                    .attr('opacity', 0.85)
                                     .transition()
                                     .duration(850)
-                                    .attr('r', 56)
+                                    .attr('r', 48)
                                     .attr('opacity', 0)
                                     .remove();
                             }
@@ -1800,43 +1888,31 @@ export const USAMap: React.FC<USAMapProps> = ({
                 <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex items-center gap-2.5 bg-slate-950/90 backdrop-blur-md border border-amber-500/70 px-4 py-1.5 rounded-sm shadow-[0_0_25px_rgba(245,158,11,0.3)] font-mono">
                     <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
                     <span className="text-[10px] font-black uppercase tracking-[0.18em] text-amber-200">
-                        {language === 'es' ? `ANOMALÍA ORBITAL · SOMBRA ${galactusShadowPct}%` : `ORBITAL ANOMALY · SHADOW ${galactusShadowPct}%`}
+                        {language === 'es' ? 'ANOMALÍA ORBITAL · SEÑAL PLATEADA EN APROXIMACIÓN' : 'ORBITAL ANOMALY · SILVER SIGNAL APPROACHING'}
                     </span>
                 </div>
             )}
 
             {worldStage === 'SURFER_HUNTING' && (
-                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex flex-wrap items-center justify-center gap-3 bg-slate-950/92 backdrop-blur-md border border-lime-400/80 px-4 py-2 rounded-sm shadow-[0_0_30px_rgba(132,204,22,0.3)] font-mono max-w-[92%]">
-                    <span className="w-2.5 h-2.5 rounded-full bg-lime-400 shadow-[0_0_10px_#a3e635] animate-pulse shrink-0" />
+                <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex flex-wrap items-center justify-center gap-3 bg-slate-950/92 backdrop-blur-md border border-slate-300/80 px-4 py-2 rounded-sm shadow-[0_0_30px_rgba(226,232,240,0.28)] font-mono max-w-[92%]">
+                    <span className="w-2.5 h-2.5 rounded-full bg-slate-200 shadow-[0_0_10px_#f8fafc] animate-pulse shrink-0" />
                     <div className="flex flex-col leading-tight">
                         <span className="text-[10px] font-black uppercase tracking-[0.18em] text-white">
-                            {language === 'es' ? 'HERALDO INFECTADO · AÑADE A SILVER SURFER AL MAZO' : 'INFECTED HERALD · ADD SILVER SURFER TO SPAWN DECK'}
+                            {language === 'es' ? 'ESTELA PLATEADA EN CAZA · AÑADE A SILVER SURFER AL MAZO' : 'SILVER SURFER HUNTING · ADD TO SPAWN DECK'}
                         </span>
-                        <div className="flex items-center gap-2 mt-0.5 text-[9px] text-lime-300 tracking-wider">
-                            <span>{language === 'es' ? `CAZA: ${surferTurnsRemaining}/${SURFER_HUNTING_MAX_TURNS} MIS.` : `HUNT: ${surferTurnsRemaining}/${SURFER_HUNTING_MAX_TURNS} MIS.`}</span>
+                        <div className="flex items-center gap-2 mt-0.5 text-[9px] text-cyan-200 tracking-wider">
+                            <span>{language === 'es' ? `RESTAN ${surferTurnsRemaining}/${SURFER_HUNTING_MAX_TURNS} MISIONES` : `${surferTurnsRemaining}/${SURFER_HUNTING_MAX_TURNS} MISSIONS LEFT`}</span>
                             <span className="inline-flex items-center gap-1">
                                 {[0, 1, 2].map((pip) => (
                                     <span
                                         key={pip}
-                                        className={`w-2 h-2 rounded-full border ${pip < surferTurnsRemaining ? 'bg-lime-400 border-lime-200' : 'bg-slate-800 border-slate-600'}`}
+                                        className={`w-2 h-2 rounded-full border ${pip < surferTurnsRemaining ? 'bg-slate-200 border-white' : 'bg-slate-800 border-slate-600'}`}
                                     />
                                 ))}
                             </span>
-                            <span className="text-purple-300">· {language === 'es' ? `SOMBRA ${galactusShadowPct}%` : `SHADOW ${galactusShadowPct}%`}</span>
+                            <span className="text-red-300">· {language === 'es' ? 'INCAPTURABLE' : 'UNCAPTURABLE'}</span>
                         </div>
                     </div>
-                    {missions.find((m) => m.id === 'm_surfer') && (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                const surferMission = missions.find((m) => m.id === 'm_surfer');
-                                if (surferMission) onMissionSelect(surferMission);
-                            }}
-                            className="px-2.5 py-1 bg-lime-400 hover:bg-cyan-300 text-slate-950 text-[9px] font-black uppercase tracking-widest transition-colors rounded-sm"
-                        >
-                            {language === 'es' ? 'INTERCEPTAR (MS1)' : 'INTERCEPT (MS1)'}
-                        </button>
-                    )}
                 </div>
             )}
 

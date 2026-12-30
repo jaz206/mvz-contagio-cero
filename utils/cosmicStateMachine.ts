@@ -108,19 +108,19 @@ export const normalizeCosmicArc = (
 
 /**
  * Computes Galactus's continuous visual emergence scalar (0.0 to 1.0) used to drive
- * progressive eclipse shadow descent, crown/eye luminance, and sky bruising on USAMap.
+ * progressive eclipse shadow descent on USAMap.
+ * Shadow stays at 0% while only Silver Surfer is on Earth (ANOMALY / SURFER_HUNTING)
+ * and begins growing only after Surfer ascends to summon Galactus (SURFER_DEPARTED).
  */
 export const computeGalactusEmergence = (arc: CosmicArcState): number => {
     switch (arc.stage) {
         case 'NORMAL':
+        case 'ANOMALY':
+        case 'SURFER_HUNTING':
         case 'GALACTUS_DEFEATED':
             return 0;
-        case 'ANOMALY':
-            return 0.16;
-        case 'SURFER_HUNTING':
-            return arc.surferHuntingTurns >= 1 ? 0.48 : 0.30;
         case 'SURFER_DEPARTED':
-            return arc.surferDepartedTurns >= 1 ? 0.86 : 0.72;
+            return arc.surferDepartedTurns >= 1 ? 0.70 : 0.35;
         case 'GALACTUS':
             return 1.0;
         default:

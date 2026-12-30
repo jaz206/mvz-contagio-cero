@@ -47,10 +47,9 @@ const NEWS_ANOMALY = [
 ];
 
 const NEWS_SURFER_HUNTING = [
-    "☄ HERALDO INFECTADO: Silver Surfer ha caído ante la plaga gamma en Kansas — AÑADE SU CARTA AL MAZO DE APARICIÓN.",
-    "⚡ PODER CÓSMICO NECRO: Estelas verde-plateadas cruzan el cielo norteamericano a Mach 42.",
-    "🛡️ ARGUS: Intercepta a Silver Surfer en MS1 (Kansas) o repélelo en combate para ganar +1 misión de margen.",
-    "⚠ PROTOCOLO DE CAPTURA: Agarre Res 4 (8 fichas) sobre Silver Surfer elimina al Heraldo de El Juicio Final."
+    "☄ HERALDO INFECTADO: Estela Plateada (Silver Surfer) ha caído ante Hulk — AÑADE SU CARTA AL MAZO DE APARICIÓN.",
+    "⚡ PODER CÓSMICO: Estelas plateadas cruzan el cielo norteamericano a Mach 42 durante 3 misiones.",
+    "🛡️ ARGUS: Silver Surfer es INCAPTURABLE en Modo Héroe — sobrevive a su caza hasta que abandone la atmósfera."
 ];
 
 const NEWS_SURFER_DEPARTED = [

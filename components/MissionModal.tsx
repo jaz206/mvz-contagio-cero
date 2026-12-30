@@ -498,10 +498,10 @@ export const MissionModal: React.FC<MissionModalProps> = ({
 
                     {/* Cosmic Tabletop Spawn Deck Modifier Banner */}
                     {!showOutcome && isSurferHunting && (
-                        <div className="mb-5 p-4 border-2 border-lime-400/75 bg-gradient-to-r from-slate-950 via-lime-950/40 to-cyan-950/40 rounded-sm shadow-[0_0_24px_rgba(132,204,22,0.18)]">
+                        <div className="mb-5 p-4 border-2 border-slate-300/80 bg-gradient-to-r from-slate-950 via-slate-900/80 to-cyan-950/50 rounded-sm shadow-[0_0_24px_rgba(226,232,240,0.2)]">
                             <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                                <span className="text-[10px] font-mono font-black uppercase tracking-[0.22em] text-lime-300 flex items-center gap-2">
-                                    <span className="w-2 h-2 rounded-full bg-lime-400 animate-pulse" />
+                                <span className="text-[10px] font-mono font-black uppercase tracking-[0.22em] text-slate-100 flex items-center gap-2">
+                                    <span className="w-2 h-2 rounded-full bg-slate-200 shadow-[0_0_8px_#f8fafc] animate-pulse" />
                                     {language === 'es' ? 'RECORDATORIO EN MESA // METER A ESTELA PLATEADA EN EL MAZO' : 'TABLETOP REMINDER // ADD SILVER SURFER TO SPAWN DECK'}
                                 </span>
                                 <div className="flex items-center gap-1.5">
@@ -510,48 +510,18 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                                             {language === 'es' ? 'INCAPTURABLE' : 'UNCAPTURABLE'}
                                         </span>
                                     )}
-                                    <span className="px-2 py-0.5 text-[9px] font-mono font-black uppercase border border-cyan-400/50 bg-cyan-950/60 text-cyan-200 rounded-sm">
+                                    <span className="px-2 py-0.5 text-[9px] font-mono font-black uppercase border border-cyan-300/60 bg-cyan-950/70 text-cyan-100 rounded-sm">
                                         {language === 'es'
-                                            ? `QUEDAN ${surferTurnsRemaining}/${SURFER_HUNTING_MAX_TURNS} MISIONES`
-                                            : `${surferTurnsRemaining}/${SURFER_HUNTING_MAX_TURNS} MISSIONS LEFT`}
+                                            ? `MISIÓN ${SURFER_HUNTING_MAX_TURNS - surferTurnsRemaining + 1} DE ${SURFER_HUNTING_MAX_TURNS}`
+                                            : `MISSION ${SURFER_HUNTING_MAX_TURNS - surferTurnsRemaining + 1} OF ${SURFER_HUNTING_MAX_TURNS}`}
                                     </span>
                                 </div>
                             </div>
                             <p className="text-xs text-slate-100 leading-relaxed font-medium">
-                                {isSurferIntercept
-                                    ? (language === 'es'
-                                        ? 'Misión de intercepción directa: coloca a Silver Surfer (Estela Plateada) Zombi en el centro del tablero (NO acelera el contador de Galactus; incapturable — repelerlo otorga +1 misión de margen).'
-                                        : 'Direct interception: place Zombie Silver Surfer at the center (does NOT accelerate Galactus; uncapturable — repelling grants +1 grace mission).')
-                                    : (language === 'es'
-                                        ? `Si tienes la expansión Galactus, AÑADE A SILVER SURFER (ESTELA PLATEADA) ${playerAlignment === 'ZOMBIE' ? '(ENEMIGO)' : 'ZOMBI'} al Mazo de Aparición de esta partida. No es agarrable ni elegible en Modo Héroe; si lo repeléis hoy, abandonará la atmósfera al acabar la misión.`
-                                        : `If you own the Galactus expansion, ADD ${playerAlignment === 'ZOMBIE' ? 'SILVER SURFER' : 'ZOMBIE SILVER SURFER'} to this mission's Spawn Deck. Uncapturable in Hero Mode; if repelled today, he departs the atmosphere afterward.`)}
+                                {language === 'es'
+                                    ? `Si tienes la expansión Galactus, AÑADE A ESTELA PLATEADA (SILVER SURFER) ${playerAlignment === 'ZOMBIE' ? '(ENEMIGO)' : 'ZOMBI'} al Mazo de Aparición en esta partida. Estará surcando EE. UU. durante ${SURFER_HUNTING_MAX_TURNS} misiones antes de ascender al espacio a llamar a Galactus.`
+                                    : `If you own the Galactus expansion, ADD ${playerAlignment === 'ZOMBIE' ? 'SILVER SURFER' : 'ZOMBIE SILVER SURFER'} to this mission's Spawn Deck. He will roam the U.S. for ${SURFER_HUNTING_MAX_TURNS} missions before ascending to summon Galactus.`}
                             </p>
-                            <div className="mt-3 pt-2.5 border-t border-lime-800/60 flex flex-wrap gap-4 text-[11px] font-mono">
-                                <label className="inline-flex items-center gap-2 cursor-pointer text-cyan-200 hover:text-white">
-                                    <input
-                                        type="checkbox"
-                                        checked={surferRepelledInMatch || surferCapturedInMatch}
-                                        disabled={surferCapturedInMatch}
-                                        onChange={(e) => setSurferRepelledInMatch(e.target.checked)}
-                                        className="accent-cyan-400"
-                                    />
-                                    <span>{language === 'es' ? 'Repelimos/abatimos a Silver Surfer en esta partida (+1 margen y +1 Poder R1 vs Galactus)' : 'Repelled/defeated Silver Surfer (+1 grace & +1 R1 Power vs Galactus)'}</span>
-                                </label>
-                                {playerAlignment === 'ZOMBIE' && (
-                                    <label className="inline-flex items-center gap-2 cursor-pointer text-lime-300 hover:text-white">
-                                        <input
-                                            type="checkbox"
-                                            checked={surferCapturedInMatch}
-                                            onChange={(e) => {
-                                                setSurferCapturedInMatch(e.target.checked);
-                                                if (e.target.checked) setSurferRepelledInMatch(true);
-                                            }}
-                                            className="accent-lime-400"
-                                        />
-                                        <span>{language === 'es' ? 'Capturado con Agarre (Res 4 = 8) · Sin Heraldo en Galactus' : 'Captured via Grab (Res 4 = 8) · No Herald vs Galactus'}</span>
-                                    </label>
-                                )}
-                            </div>
                         </div>
                     )}
 
