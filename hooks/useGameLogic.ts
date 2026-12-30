@@ -618,6 +618,14 @@ export const useGameLogic = () => {
                 setHeroes(campaignHeroes);
                 setCompletedMissionIds(campaignCompletedMissions);
                 setOmegaCylinders(campaignOmega);
+                if (remoteProfile?.campaignChoices) {
+                    setCampaignChoices(remoteProfile.campaignChoices);
+                    try { localStorage.setItem('mvz_campaign_choices_v1', JSON.stringify(remoteProfile.campaignChoices)); } catch { /* ignore */ }
+                }
+                if (remoteProfile?.missionBiometrics) {
+                    setMissionBiometrics(remoteProfile.missionBiometrics);
+                    try { localStorage.setItem('mvz_mission_biometrics_v1', JSON.stringify(remoteProfile.missionBiometrics)); } catch { /* ignore */ }
+                }
                 setTotalVialsFound(campaignTotalVials);
                 setPermanentlyZombifiedAliases(campaignPermZombies);
                 setCosmicArc(campaignCosmicArc);
@@ -855,7 +863,9 @@ export const useGameLogic = () => {
                         permanentlyZombifiedAliases: nextPermZombies
                     },
                     { alignment: playerAlignment, flowStep: getSavedFlowStep(user.uid) },
-                    nextCosmicArc
+                    nextCosmicArc,
+                    campaignChoices,
+                    missionBiometrics
                 );
             }
             setSaveStatus('SAVED');
