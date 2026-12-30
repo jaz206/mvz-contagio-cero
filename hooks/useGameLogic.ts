@@ -1529,20 +1529,52 @@ export const useGameLogic = () => {
             }
         }
 
+        // Auto-recruit Electro into Squad Aesir when Max Dillon is evacuated alive in MH3
+        if (id === 'm_mh3' && reward?.choices?.mh3ElectroOutcome !== 'KILLED' && playerAlignment === 'ALIVE') {
+            const electroPermanentlyFallen = permanentlyZombifiedAliases.includes('electro');
+            const alreadyHasElectro = nextHeroesList.some((h) => normalizeHeroAliasKey(h.alias) === 'electro');
+            if (!alreadyHasElectro && !electroPermanentlyFallen) {
+                const electroTemplate = GAME_EXPANSIONS.flatMap((exp) => exp.heroes).find(
+                    (h) => normalizeHeroAliasKey(h.alias) === 'electro'
+                );
+                if (electroTemplate && ownedExpansions.has(electroTemplate.expansionId || 'sinister_six')) {
+                    const rescuedElectro: Hero = {
+                        ...electroTemplate,
+                        id: `rescued_electro_${Date.now()}`,
+                        templateId: electroTemplate.id,
+                        status: 'AVAILABLE',
+                        assignedMissionId: null,
+                        expansionId: electroTemplate.expansionId || 'sinister_six',
+                        imageUrl: preferGithubCharacterImage(electroTemplate.alias, 'ALIVE', electroTemplate.imageUrl)
+                    };
+                    nextHeroesList = [...nextHeroesList, rescuedElectro];
+                    setHeroes(nextHeroesList);
+                    dispatchArgusToast({
+                        type: 'success',
+                        title: lang === 'es' ? '¡ELECTRO RECLUTADO!' : 'ELECTRO RECRUITED!',
+                        message: lang === 'es'
+                            ? 'Max Dillon evacuó con vida en MH3 y se ha unido automáticamente al Escuadrón AESIR.'
+                            : 'Max Dillon evacuated alive in MH3 and has automatically joined Squad AESIR.'
+                    });
+                } else {
+                    dispatchArgusToast({
+                        type: 'info',
+                        title: lang === 'es' ? 'MAX DILLON EVACUADO (CAJA BASE)' : 'MAX DILLON EVACUATED (CORE BOX)',
+                        message: lang === 'es'
+                            ? 'Sustituto Caja Base: al no tener Sinister Six marcada, puedes añadir 1 Héroe Vivo de tus cajas en el Búnker.'
+                            : 'Core Box Substitute: without Sinister Six enabled, you may add 1 Living Hero from your boxes in the Bunker.'
+                    });
+                }
+            }
+        }
+
         // Notify progressive lieutenant unlocks in the Bunker (Canon 29/12: Mysterio, Kraven & Wanda require valid capture, never auto-unlocked on defeat)
         if (playerAlignment === 'ALIVE') {
-            const electroKilled = id === 'm_mh3' && reward?.choices?.mh3ElectroOutcome === 'KILLED';
             const unlockMap: Record<string, { name: string; mission: string; noteEs?: string; noteEn?: string }> = {
-                m_mh3: {
-                    name: 'ELECTRO',
-                    mission: 'MH3',
-                    noteEs: 'Max Dillon evacuó con vida en MH3: ya puedes añadir a ELECTRO al Escuadrón AESIR.',
-                    noteEn: 'Max Dillon evacuated alive in MH3: you can now add ELECTRO to Squad AESIR.'
-                },
                 m_mhm2: { name: 'EMMA FROST', mission: 'MHM2' },
                 m_mhm3: { name: 'BEAST', mission: 'MHM3' }
             };
-            const unlocked = electroKilled ? undefined : unlockMap[id];
+            const unlocked = unlockMap[id];
             if (unlocked) {
                 dispatchArgusToast({
                     type: 'info',
