@@ -147,13 +147,14 @@ export const getCampaignHeroLockStatus = (
         };
     }
 
-    if (key === 'SILVERSURFER' && (!owned || owned.has('galactus')) && !completed.has('m_surfer') && !context.surferCaptured) {
+    // Silver Surfer (Estela Plateada) is uncapturable and non-playable in Hero Mode
+    if (key === 'SILVERSURFER') {
         return {
             locked: true,
-            badgeEs: 'EVENTO CÓSMICO',
-            badgeEn: 'COSMIC EVENT',
-            subtitleEs: 'DESBLOQUEO: CAPTURAR EN MS1',
-            subtitleEn: 'UNLOCK: CAPTURE IN MS1',
+            badgeEs: 'HERALDO CÓSMICO',
+            badgeEn: 'COSMIC HERALD',
+            subtitleEs: 'INCAPTURABLE · NO ELEGIBLE EN MODO HÉROE',
+            subtitleEn: 'UNCAPTURABLE · LOCKED IN HERO MODE',
             unlockMissionId: 'm_surfer'
         };
     }

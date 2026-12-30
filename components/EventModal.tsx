@@ -71,8 +71,8 @@ export const EventModal: React.FC<EventModalProps> = ({ event, isOpen, onAcknowl
             tone: 'border-lime-400/80 bg-lime-950/60 text-lime-200',
             tag: isEs ? 'ACCIÓN EN MESA // MAZO DE APARICIÓN' : 'TABLETOP ACTION // SPAWN DECK',
             text: isEs
-                ? 'AÑADE A SILVER SURFER ZOMBI al Mazo de Aparición de tus próximas misiones (hasta 3 misiones o hasta repelerlo/capturarlo).'
-                : 'ADD ZOMBIE SILVER SURFER to the Spawn Deck for upcoming missions (up to 3 missions or until repelled/captured).'
+                ? 'AÑADE A SILVER SURFER (ESTELA PLATEADA) ZOMBI al Mazo de Aparición durante tus próximas 3 misiones (si posees la expansión Galactus). INCAPTURABLE y no elegible en Modo Héroe: solo puedes repelerlo en combate.'
+                : 'ADD ZOMBIE SILVER SURFER to the Spawn Deck for your next 3 missions (if you own the Galactus expansion). UNCAPTURABLE & non-playable in Hero Mode: repel him in combat only.'
         }
         : isSurferDeparted
             ? {

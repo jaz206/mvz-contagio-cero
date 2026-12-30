@@ -1165,12 +1165,11 @@ export const getInitialMissions = (t: any): Mission[] => [
         title: 'MS1: LA CAÍDA DEL HERALDO',
         description: [
             'Un cometa de plata líquida perforó la estratosfera sobre Kansas y fue derribado en pleno vuelo por la plaga gamma de las Tierras Baldías. Los sensores de ARGUS confirman el peor escenario: Norrin Radd ha sido infectado por el Hambre… pero su mente cósmica aún busca emitir la baliza de llamada hacia Galactus.',
-            'Esta operación de intercepción opcional NO acelera el reloj de Galactus. Si conseguís repelerlo o capturarlo antes de que abandone la atmósfera, ganaréis 1 misión adicional de margen antes de la llegada del Devorador.'
+            'Esta operación de intercepción opcional NO acelera el reloj de Galactus. Silver Surfer es incapturable en Modo Héroe: si conseguís repelerlo en combate antes de que abandone la atmósfera, ganaréis 1 misión adicional de margen y +1 Poder inicial en Ronda 1 cuando llegue el Devorador.'
         ],
         objectives: [
-            { title: '1. Interceptar al Heraldo Infectado', desc: 'Derrotar en combate a Silver Surfer Zombi (Resistencia 4) para repelerlo y retrasar la llegada de Galactus +1 misión adicional.' },
-            { title: '2. (Opcional Épico) Capturar a Silver Surfer', desc: 'Aplicar Protocolo de Agarre (Res 4 = 8 fichas en la misma Fase): si lo capturáis y evacuáis, NO aparecerá como Heraldo enemigo en El Juicio Final y podréis purificarlo en el Búnker con 1 Vial Omega.' },
-            { title: '3. Retirar su carta del Mazo', desc: 'Al completar esta misión, Silver Surfer abandona la atmósfera: retira su carta del Mazo de Aparición en todas las misiones siguientes.' }
+            { title: '1. Repeler al Heraldo Infectado (Incapturable)', desc: 'Derrotar en combate a Silver Surfer Zombi (Resistencia 4 · no se puede aplicar Agarre) para repelerlo, retrasar a Galactus +1 misión adicional y ganar +1 Poder en Ronda 1 de El Juicio Final.' },
+            { title: '2. Retirar su carta del Mazo', desc: 'Al completar esta misión, Silver Surfer abandona la atmósfera: retira su carta del Mazo de Aparición en todas las misiones siguientes.' }
         ],
         setupInstructions: [
             'Expansión requerida: Galactus the Devourer (miniaturas y cartas de Silver Surfer).',
@@ -1179,8 +1178,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         ],
         specialRules: [
             'No acelera a Galactus: Completar MS1 no suma al contador de misiones de campaña; al contrario, otorga +1 misión de margen extra antes de El Juicio Final.',
-            'Heraldo Infectado (Res 4): Al activarse, Silver Surfer ignora terreno difícil y se desplaza 2 Zonas hacia el Héroe con más Poder.',
-            'Captura Cósmica (Opcional): Si lográis 8 fichas de Agarre sobre Silver Surfer y lo trasladáis al Quinjet, queda disponible como prisionero en la Cárcel del Búnker (1 Vial para curarlo) y Galactus lucha SIN Heraldo.'
+            'Heraldo Infectado (Res 4 · Incapturable en Modo Héroe): No puede ser capturado con Agarre ni reclutado en Modo Héroe. Al activarse, ignora terreno difícil y se desplaza 2 Zonas hacia el Héroe con más Poder.'
         ],
         location: { state: 'Kansas', coordinates: [-98.0, 38.0] },
         threatLevel: 'OMEGA',
@@ -1190,7 +1188,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         missionRole: 'OPTIONAL',
         status: 'PUBLISHED',
         mapPosition: { x: 560, y: 1020 },
-        outcomeText: '(Si fue repelido) El destello plateado desgarra las nubes sobre Kansas: Silver Surfer abandona la atmósfera —retirad su carta del Mazo de Aparición— y su llamada resuena en el vacío, pero habéis ganado 1 misión adicional de margen antes de que llegue el Devorador.\n\n(Si fue capturado con Agarre) Los arneses de contención sellan a Norrin Radd en la bodega del Quinjet antes de que complete su transmisión: retirad su carta del Mazo de Aparición, Galactus descenderá sin su Heraldo y Silver Surfer queda disponible en la Cárcel del Búnker (1 Vial Omega para purificarlo).'
+        outcomeText: 'El destello plateado desgarra las nubes sobre Kansas: Silver Surfer abandona la atmósfera —retirad su carta del Mazo de Aparición— y su llamada resuena en el vacío, pero habéis ganado 1 misión adicional de margen y +1 Poder en Ronda 1 antes de que llegue el Devorador.'
     },
     {
         id: 'boss-galactus',
