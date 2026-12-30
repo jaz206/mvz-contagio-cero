@@ -97,15 +97,23 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLocalAccess, languag
 
     return (
         <div className="absolute inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center font-sans text-cyan-400 overflow-hidden">
+            {/* Official Contagio Cero Key Art Atmospheric Backdrop */}
+            <img
+                src="/images/cover-contagio-cero.jpg"
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover object-center opacity-35 scale-[1.02] pointer-events-none select-none"
+            />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(2,6,23,0.52)_0%,rgba(2,6,23,0.88)_70%,rgba(2,6,23,0.98)_100%)] pointer-events-none" />
             <div
                 className="absolute inset-0 opacity-10 pointer-events-none"
                 style={{
                     backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%2306b6d4' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
                 }}
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-transparent via-slate-950/50 to-slate-950 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-b from-slate-950/50 via-transparent to-slate-950 pointer-events-none" />
 
-            <div className="relative z-10 flex flex-col items-center w-full max-w-md p-10 glass-panel shadow-2xl rounded-sm shadow-cyan-900/20">
+            <div className="relative z-10 flex flex-col items-center w-full max-w-md p-10 glass-panel bg-slate-950/80 backdrop-blur-md shadow-[0_0_60px_rgba(0,0,0,0.85)] rounded-sm">
                 <div className="absolute top-0 left-0 w-8 h-8 border-t-2 border-l-2 border-cyan-500" />
                 <div className="absolute top-0 right-0 w-8 h-8 border-t-2 border-r-2 border-cyan-500" />
                 <div className="absolute bottom-0 left-0 w-8 h-8 border-b-2 border-l-2 border-cyan-500" />
