@@ -377,59 +377,59 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                         </span>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                         {mission.guaranteedCureVial ? (
-                            <span className="hidden sm:inline-flex items-center gap-1.5 border border-cyan-400/50 bg-cyan-950/60 px-2.5 py-1 text-[10px] font-mono font-black tracking-widest text-cyan-200 uppercase">
+                            <span className="inline-flex items-center gap-1 border border-cyan-400/50 bg-cyan-950/60 px-2 sm:px-2.5 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-mono font-black tracking-wider sm:tracking-widest text-cyan-200 uppercase">
                                 <span className="w-1.5 h-1.5 rounded-full bg-cyan-300 animate-pulse" />
-                                {language === 'es' ? 'VIAL DE CURA' : 'CURE VIAL'}
+                                {language === 'es' ? 'VIAL' : 'VIAL'}
                             </span>
                         ) : vialChance > 0 ? (
-                            <span className="hidden sm:inline-flex items-center gap-1.5 border border-amber-400/50 bg-amber-950/50 px-2.5 py-1 text-[10px] font-mono font-black tracking-widest text-amber-200 uppercase" title={language === 'es' ? 'Probabilidad de hallar 1 Vial Omega (sujeto al tope 15/15)' : 'Chance to find 1 Omega Vial (subject to 15/15 cap)'}>
+                            <span className="inline-flex items-center gap-1 border border-amber-400/50 bg-amber-950/50 px-2 sm:px-2.5 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-mono font-black tracking-wider sm:tracking-widest text-amber-200 uppercase" title={language === 'es' ? 'Probabilidad de hallar 1 Vial Omega (sujeto al tope 15/15)' : 'Chance to find 1 Omega Vial (subject to 15/15 cap)'}>
                                 <span className="w-1.5 h-1.5 rounded-full bg-amber-300" />
-                                {language === 'es' ? `VIAL ${vialChance}%` : `VIAL ${vialChance}%`}
+                                {`VIAL ${vialChance}%`}
                             </span>
                         ) : null}
-                        <div className={`font-bold border px-3 py-1 text-[10px] tracking-widest font-mono uppercase ${isCompleted || reportSuccess ? 'text-emerald-300 border-emerald-500/50 bg-emerald-950/40' : 'text-red-400 border-red-500/50 bg-red-950/30'}`}>
+                        <div className={`font-bold border px-2 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-[10px] tracking-widest font-mono uppercase ${isCompleted || reportSuccess ? 'text-emerald-300 border-emerald-500/50 bg-emerald-950/40' : 'text-red-400 border-red-500/50 bg-red-950/30'}`}>
                             {isCompleted || reportSuccess ? 'ARCHIVED' : 'TOP SECRET'}
                         </div>
                     </div>
                 </div>
 
                 {/* Title & Tactical Metadata Header */}
-                <div className="px-6 pt-5 pb-4 border-b border-slate-800/90 bg-slate-950/50">
-                    <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-3 mb-3">
-                        <h3 className="text-2xl md:text-3xl font-black text-white tracking-tight leading-tight uppercase">
+                <div className="px-4 sm:px-6 pt-3 sm:pt-5 pb-3 sm:pb-4 border-b border-slate-800/90 bg-slate-950/50 shrink-0">
+                    <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-1.5 sm:gap-3 mb-2 sm:mb-3">
+                        <h3 className="text-lg sm:text-2xl md:text-3xl font-black text-white tracking-tight leading-tight uppercase">
                             {mission.title}
                         </h3>
-                        <div className="text-left md:text-right shrink-0">
-                            <div className="text-[9px] text-cyan-500 font-mono font-bold uppercase tracking-[0.28em]">{t.threat}</div>
-                            <div className={`text-sm md:text-base font-black tracking-widest font-mono uppercase ${isCompleted ? 'text-emerald-400' : isBossMission ? 'text-purple-300' : 'text-red-400'}`}>
+                        <div className="text-left md:text-right shrink-0 flex md:block items-center gap-2">
+                            <div className="text-[8.5px] sm:text-[9px] text-cyan-500 font-mono font-bold uppercase tracking-[0.22em]">{t.threat}</div>
+                            <div className={`text-xs sm:text-sm md:text-base font-black tracking-widest font-mono uppercase ${isCompleted ? 'text-emerald-400' : isBossMission ? 'text-purple-300' : 'text-red-400'}`}>
                                 {isCompleted ? 'NEUTRALIZED' : (mission.threatLevel || 'UNKNOWN')}
                             </div>
                         </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono font-bold">
-                        <span className={`px-2.5 py-1 border rounded-sm tracking-wider ${(mission.missionRole || 'PRIMARY') === 'OPTIONAL' ? 'bg-amber-950/40 border-amber-600/50 text-amber-300' : 'bg-sky-950/40 border-sky-700/50 text-sky-300'}`}>
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[9.5px] sm:text-[10px] font-mono font-bold">
+                        <span className={`px-2 sm:px-2.5 py-0.5 sm:py-1 border rounded-sm tracking-wider ${(mission.missionRole || 'PRIMARY') === 'OPTIONAL' ? 'bg-amber-950/40 border-amber-600/50 text-amber-300' : 'bg-sky-950/40 border-sky-700/50 text-sky-300'}`}>
                             {missionRoleLabel}
                         </span>
                         {isBossMission && (
-                            <span className="px-2.5 py-1 border border-purple-500/60 bg-purple-950/50 text-purple-200 rounded-sm tracking-wider uppercase">
+                            <span className="px-2 sm:px-2.5 py-0.5 sm:py-1 border border-purple-500/60 bg-purple-950/50 text-purple-200 rounded-sm tracking-wider uppercase">
                                 {language === 'es' ? 'JEFE DE ARCO' : 'ARC BOSS'}
                             </span>
                         )}
-                        <span className="bg-slate-900/80 px-2.5 py-1 border border-slate-700/70 text-slate-300 rounded-sm">
+                        <span className="hidden sm:inline-block bg-slate-900/80 px-2.5 py-1 border border-slate-700/70 text-slate-300 rounded-sm">
                             NAV: {mission.location.coordinates[1].toFixed(2)}, {mission.location.coordinates[0].toFixed(2)}
                         </span>
                         {tileSummary && (
-                            <span className="bg-cyan-950/40 px-2.5 py-1 border border-cyan-800/50 text-cyan-200 rounded-sm max-w-full truncate" title={tileSummary}>
+                            <span className="bg-cyan-950/40 px-2 sm:px-2.5 py-0.5 sm:py-1 border border-cyan-800/50 text-cyan-200 rounded-sm max-w-full leading-snug" title={tileSummary}>
                                 {language === 'es' ? 'LOSETAS:' : 'TILES:'} {tileSummary}
                             </span>
                         )}
                     </div>
 
                     {!showOutcome && (hasSetupOrRules || (isCompleted && mission.outcomeText)) && (
-                        <div className="mt-4 flex flex-wrap gap-2">
+                        <div className="mt-2.5 sm:mt-4 flex flex-wrap gap-1.5 sm:gap-2">
                             <button
                                 type="button"
                                 onClick={() => setActiveTab('BRIEFING')}
@@ -660,7 +660,7 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                                 </div>
                             ) : (
                                 <div className="space-y-2.5">
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div className={`grid grid-cols-1 ${biometricAssignment.targets.length > 1 ? 'sm:grid-cols-2' : ''} gap-2.5`}>
                                         {biometricAssignment.targets.map((target) => {
                                             const isHidden = Boolean(target.hiddenUntilRevealed && !target.revealed);
                                             const isZombieTarget = target.kind === 'ZOMBIE';
@@ -709,7 +709,7 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                                                         <div className="text-sm font-black text-white uppercase tracking-wide truncate">
                                                             {target.alias}{isZombieTarget ? ' (Z)' : ''}
                                                         </div>
-                                                        <div className="text-[10px] font-mono text-slate-400 truncate">
+                                                        <div className="text-[10px] font-mono text-slate-400 leading-snug">
                                                             {target.heroClass} · {target.expansionName}
                                                         </div>
                                                     </div>

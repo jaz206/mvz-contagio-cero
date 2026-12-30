@@ -94,7 +94,8 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
     const { state, actions } = useGame();
     const navigate = useNavigate();
     const location = useLocation();
-    const { isMobile } = useViewportMode();
+    const { isMobile, isTablet } = useViewportMode();
+    const useCompactMapShell = isMobile || isTablet;
     const [showUserMenu, setShowUserMenu] = React.useState(false);
     const [showRulesModal, setShowRulesModal] = React.useState(false);
     const [showTabletopDrawer, setShowTabletopDrawer] = React.useState(false);
@@ -533,7 +534,7 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
             </header>
 
             <div className="flex-1 flex overflow-hidden relative min-h-0">
-                {!hideSidebar && !isMobile && (
+                {!hideSidebar && !useCompactMapShell && (
                 <aside className={`flex-none glass-panel border-r border-cyan-900/50 flex flex-col z-20 shadow-2xl overflow-hidden relative transition-all duration-300 ${state.isSidebarCollapsed ? 'w-12' : 'w-80'}`}>
                     <button onClick={() => actions.setIsSidebarCollapsed(!state.isSidebarCollapsed)} className="absolute top-1/2 -right-3 w-6 h-12 bg-cyan-900 border border-cyan-600 rounded-l flex items-center justify-center z-50 hover:bg-cyan-800 transition-colors" style={{ transform: 'translateY(-50%)' }}>
                         <span className="text-xs text-cyan-200">{state.isSidebarCollapsed ? '>' : '<'}</span>
@@ -741,7 +742,7 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                 <main id="guide-map-canvas" className="flex-1 relative bg-slate-950 overflow-hidden">{children}</main>
 
                 {/* MOBILE FULL-SCREEN MISSIONS SHEET (< 768px) */}
-                {isMobile && mobileMissionsOpen && (
+                {useCompactMapShell && mobileMissionsOpen && (
                     <div className="absolute inset-0 z-40 flex flex-col bg-[#030916]/98 backdrop-blur-md font-mono animate-fade-in">
                         <div className="px-4 py-3 border-b border-cyan-900/60 bg-slate-900/70 flex items-center justify-between gap-2 shrink-0">
                             <div>
@@ -849,8 +850,8 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                 <NewsTicker alignment={playerAlignment || 'ALIVE'} worldStage={worldStage} urgentMessage={tickerMessage} controlledZones={state.controlledZones} />
             )}
 
-            {/* MOBILE BOTTOM NAVIGATION BAR (4 Thumb Tabs · Native App Feel) */}
-            {isMobile && (
+            {/* MOBILE / TABLET BOTTOM NAVIGATION BAR (4 Thumb Tabs · Native App Feel) */}
+            {useCompactMapShell && (
                 <nav
                     aria-label={lang === 'es' ? 'Navegación móvil' : 'Mobile navigation'}
                     className="flex-none grid grid-cols-4 border-t border-cyan-900/70 bg-[#040a18]/98 backdrop-blur-md z-40 font-mono"

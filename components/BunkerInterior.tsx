@@ -618,20 +618,21 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
         <div className="w-full h-full bg-slate-950 text-cyan-400 font-mono flex flex-col overflow-hidden relative">
 
             {/* TOP BAR */}
-            <div className="h-14 border-b border-cyan-900/70 bg-slate-900/95 flex items-center justify-between px-5 shrink-0 z-20 shadow-[0_0_20px_rgba(0,0,0,0.5)]">
-                <div className="flex items-center gap-4">
-                    <button onClick={() => { if (canLeaveBunker) onBack(); }} disabled={!canLeaveBunker} className={`flex items-center gap-2.5 text-xs font-black border px-3.5 py-2 tracking-[0.18em] transition-all rounded-sm ${canLeaveBunker ? 'border-cyan-500/70 bg-cyan-950/40 hover:bg-cyan-400 hover:text-black text-cyan-200' : 'border-slate-700 text-slate-500 cursor-wait'}`}>
+            <div className="min-h-14 border-b border-cyan-900/70 bg-slate-900/95 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-5 py-2 shrink-0 z-20 shadow-[0_0_20px_rgba(0,0,0,0.5)]">
+                <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
+                    <button onClick={() => { if (canLeaveBunker) onBack(); }} disabled={!canLeaveBunker} className={`flex items-center gap-1.5 sm:gap-2.5 text-[10px] sm:text-xs font-black border px-2.5 sm:px-3.5 py-1.5 sm:py-2 tracking-[0.14em] sm:tracking-[0.18em] transition-all rounded-sm whitespace-nowrap shrink-0 ${canLeaveBunker ? 'border-cyan-500/70 bg-cyan-950/40 hover:bg-cyan-400 hover:text-black text-cyan-200' : 'border-slate-700 text-slate-500 cursor-wait'}`}>
                         <span>←</span>
-                        <span>{isSpanishLanguage(language) ? 'VOLVER AL MAPA' : 'BACK TO MAP'}</span>
+                        <span className="hidden sm:inline">{isSpanishLanguage(language) ? 'VOLVER AL MAPA' : 'BACK TO MAP'}</span>
+                        <span className="sm:hidden">{isSpanishLanguage(language) ? 'MAPA' : 'MAP'}</span>
                     </button>
-                    <div className="h-6 w-px bg-cyan-900/70" />
-                    <div className="flex items-center gap-3">
-                        <h1 className="text-base md:text-lg font-black tracking-[0.2em] text-white uppercase">
+                    <div className="h-5 sm:h-6 w-px bg-cyan-900/70 shrink-0" />
+                    <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                        <h1 className="text-xs sm:text-base md:text-lg font-black tracking-[0.12em] sm:tracking-[0.2em] text-white uppercase whitespace-nowrap truncate">
                             {playerAlignment === 'ZOMBIE'
                                 ? 'NEXO COLMENA'
                                 : 'BÚNKER ARGUS · OHIO'}
                         </h1>
-                        <span className={`hidden sm:inline-block px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.22em] border rounded-sm ${playerAlignment === 'ZOMBIE' ? 'border-lime-600/70 bg-lime-950/40 text-lime-300' : 'border-cyan-600/70 bg-cyan-950/40 text-cyan-300'}`}>
+                        <span className={`hidden lg:inline-block px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.22em] border rounded-sm whitespace-nowrap shrink-0 ${playerAlignment === 'ZOMBIE' ? 'border-lime-600/70 bg-lime-950/40 text-lime-300' : 'border-cyan-600/70 bg-cyan-950/40 text-cyan-300'}`}>
                             {playerAlignment === 'ZOMBIE' ? 'EL HAMBRE' : 'PROYECTO LÁZARO'}
                         </span>
                     </div>

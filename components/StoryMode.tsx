@@ -468,13 +468,13 @@ export const StoryMode: React.FC<StoryModeProps> = ({
             `}</style>
 
             {/* TOP HEADER BAR */}
-            <header className="relative z-50 h-14 px-4 md:px-6 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md flex items-center justify-between gap-3 shrink-0">
-                <div className="flex items-center gap-3 min-w-0">
-                    <span className="text-[10px] md:text-xs font-black tracking-[0.22em] text-cyan-400 uppercase truncate">
+            <header className="relative z-50 h-14 px-3 sm:px-4 md:px-6 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md flex items-center justify-between gap-2 sm:gap-3 shrink-0">
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                    <span className="text-[10px] md:text-xs font-black tracking-[0.14em] sm:tracking-[0.22em] text-cyan-400 uppercase whitespace-nowrap">
                         {isEs ? 'PROYECTO: LÁZARO' : 'PROJECT: LAZARUS'}
                     </span>
-                    <span className="hidden sm:inline-block h-4 w-px bg-slate-700" />
-                    <span className="hidden sm:inline-block text-[10px] font-bold text-amber-300 tracking-widest uppercase truncate">
+                    <span className="hidden md:inline-block h-4 w-px bg-slate-700" />
+                    <span className="hidden md:inline-block text-[10px] font-bold text-amber-300 tracking-widest uppercase truncate">
                         {headerDayLabel}
                     </span>
                     {!(visualMode === 'DOSSIER' && dossierOnCover) && (
@@ -486,7 +486,7 @@ export const StoryMode: React.FC<StoryModeProps> = ({
                 </div>
 
                 {/* Live Visual Mode Switcher: Dossier vs Motion Comic */}
-                <div className="flex items-center border border-slate-700 bg-slate-900/90 p-0.5 rounded-sm shrink-0">
+                <div className="hidden sm:flex items-center border border-slate-700 bg-slate-900/90 p-0.5 rounded-sm shrink-0">
                     <button
                         type="button"
                         onClick={() => {
@@ -515,11 +515,11 @@ export const StoryMode: React.FC<StoryModeProps> = ({
                     </button>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <button
                         type="button"
                         onClick={() => setAutoPlay((prev) => !prev)}
-                        className={`px-3 py-1.5 text-[10px] font-black uppercase tracking-widest border transition-colors rounded-sm ${
+                        className={`hidden sm:inline-flex px-3 py-1.5 text-[10px] font-black uppercase tracking-widest border transition-colors rounded-sm ${
                             autoPlay
                                 ? 'border-emerald-400 bg-emerald-950/70 text-emerald-200'
                                 : 'border-slate-700 bg-slate-900/80 text-slate-300 hover:border-cyan-400 hover:text-white'
@@ -530,7 +530,7 @@ export const StoryMode: React.FC<StoryModeProps> = ({
                     <button
                         type="button"
                         onClick={onSkip}
-                        className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest border border-cyan-500/70 bg-cyan-950/40 text-cyan-200 hover:bg-cyan-400 hover:text-slate-950 transition-colors rounded-sm whitespace-nowrap"
+                        className="px-2.5 sm:px-3 py-1.5 text-[10px] font-black uppercase tracking-widest border border-cyan-500/70 bg-cyan-950/40 text-cyan-200 hover:bg-cyan-400 hover:text-slate-950 transition-colors rounded-sm whitespace-nowrap"
                     >
                         {isEs ? 'SALTAR ⏭' : 'SKIP ⏭'}
                     </button>
