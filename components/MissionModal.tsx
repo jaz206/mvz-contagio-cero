@@ -816,10 +816,10 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                             {mission.id === 'm_mhm1' && (
                                 <div className="flex flex-wrap gap-2 text-[11px] font-mono">
                                     <button type="button" onClick={() => setMhm1RecruiterCaptured(true)} className={`px-3 py-1.5 border rounded-sm font-bold ${mhm1RecruiterCaptured ? 'border-emerald-400 bg-emerald-950/60 text-emerald-200' : 'border-slate-700 bg-slate-900/60 text-slate-400'}`}>
-                                        ✓ {language === 'es' ? 'Reclutador apresado (ventaja activa en MHM2)' : 'Recruiter captured (MHM2 bonus active)'}
+                                        ✓ {language === 'es' ? 'Emisario interrogado (NPC · +1 Poder y anula 1 Control Mental en MHM2)' : 'Emissary interrogated (NPC · +1 Power & cancel 1 Mind Control in MHM2)'}
                                     </button>
                                     <button type="button" onClick={() => setMhm1RecruiterCaptured(false)} className={`px-3 py-1.5 border rounded-sm font-bold ${!mhm1RecruiterCaptured ? 'border-amber-400 bg-amber-950/60 text-amber-200' : 'border-slate-700 bg-slate-900/60 text-slate-400'}`}>
-                                        → {language === 'es' ? 'Escapó por el Umbral' : 'Escaped through the Threshold'}
+                                        → {language === 'es' ? 'Emisario escapó por el Umbral (Sin ventaja en MHM2)' : 'Emissary escaped (No bonus in MHM2)'}
                                     </button>
                                 </div>
                             )}

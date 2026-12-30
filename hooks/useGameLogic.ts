@@ -1568,23 +1568,7 @@ export const useGameLogic = () => {
             }
         }
 
-        // Notify progressive lieutenant unlocks in the Bunker (Canon 29/12: Mysterio, Kraven & Wanda require valid capture, never auto-unlocked on defeat)
-        if (playerAlignment === 'ALIVE') {
-            const unlockMap: Record<string, { name: string; mission: string; noteEs?: string; noteEn?: string }> = {
-                m_mhm2: { name: 'EMMA FROST', mission: 'MHM2' },
-                m_mhm3: { name: 'BEAST', mission: 'MHM3' }
-            };
-            const unlocked = unlockMap[id];
-            if (unlocked) {
-                dispatchArgusToast({
-                    type: 'info',
-                    title: lang === 'es' ? `ACTIVO DISPONIBLE: ${unlocked.name}` : `ASSET AVAILABLE: ${unlocked.name}`,
-                    message: lang === 'es'
-                        ? (unlocked.noteEs || `Tras completar ${unlocked.mission}, ${unlocked.name} queda disponible para registro en el Búnker ARGUS.`)
-                        : (unlocked.noteEn || `After completing ${unlocked.mission}, ${unlocked.name} is now available in the ARGUS Bunker.`)
-                });
-            }
-        }
+        // Note: Emma Frost (MHM2) and Dark Beast (MHM3) are uncapturable apostles who fall in combat (no auto-unlock toast).
 
         const nextCosmicArc = checkGlobalEvents(nextSet, id, reward);
         if (id === 'boss-galactus') {

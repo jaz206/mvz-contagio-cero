@@ -125,24 +125,25 @@ export const getCampaignHeroLockStatus = (
         };
     }
 
-    if (key === 'EMMAFROST' && !completed.has('m_mhm2')) {
+    // Emma Frost (MHM2) & Dark Beast (MHM3) are uncapturable Magneto Apostles who fall in combat
+    if (key === 'EMMAFROST') {
         return {
-            locked: mode !== 'CAPTURE',
+            locked: true,
             badgeEs: 'APÓSTOL (MHM2)',
             badgeEn: 'APOSTLE (MHM2)',
-            subtitleEs: 'DESBLOQUEO: LA CASA DEL VELO',
-            subtitleEn: 'UNLOCK: HOUSE OF THE VEIL',
+            subtitleEs: 'INCAPTURABLE · APÓSTOL DE MAGNETO',
+            subtitleEn: 'UNCAPTURABLE · MAGNETO APOSTLE',
             unlockMissionId: 'm_mhm2'
         };
     }
 
-    if (key === 'BEAST' && !completed.has('m_mhm3')) {
+    if (key === 'BEAST') {
         return {
-            locked: mode !== 'CAPTURE',
+            locked: true,
             badgeEs: 'APÓSTOL (MHM3)',
             badgeEn: 'APOSTLE (MHM3)',
-            subtitleEs: 'DESBLOQUEO: COMPLETAR MHM3',
-            subtitleEn: 'UNLOCK: COMPLETE MHM3',
+            subtitleEs: 'INCAPTURABLE · APÓSTOL DE MAGNETO',
+            subtitleEn: 'UNCAPTURABLE · MAGNETO APOSTLE',
             unlockMissionId: 'm_mhm3'
         };
     }

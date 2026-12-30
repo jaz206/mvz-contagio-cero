@@ -324,7 +324,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         objectives: [
             { title: '1. Investigar el Éxodo', desc: 'Recoger las 4 Fichas de Objetivo Rojas repartidas en los 4 edificios de los asentamientos (+5 PX cada una).' },
             { title: '2. Interceptar el Claro del Umbral (EXIT)', desc: 'Al recoger el 4.º Objetivo Rojo se abre el Umbral Norte: terminar una ronda con todos los Héroes vivos en EXIT (sin enemigos) tras brotar El Heraldo.' },
-            { title: '3. (Secundario) Apresar al Reclutador', desc: 'Terminar la misión llevando al Reclutador prisionero (1 Acción). Ventaja en MHM2: +1 Poder inicial para todos y anular 1 Control Mental de Emma Frost.' }
+            { title: '3. (Secundario) Interceptar al Emisario (NPC)', desc: 'Terminar la misión reteniendo al Emisario del Culto (1 Acción · NPC no reclutable). Ventaja en MHM2: +1 Poder inicial para todos y anular 1 Control Mental de Emma Frost.' }
         ],
         setupInstructions: [
             'Losetas (2×2): 4V (NO), 9V (NE), 2V (SO), 8V (SE). Compatible con Core Box o X-Men Resistance.',
@@ -332,11 +332,11 @@ export const getInitialMissions = (t: any): Mission[] => [
             'Puntos de Aparición: Primer Spawn Rojo (1) en brazo Oeste (4V/2V), Spawn Rojo en brazo Este (9V/8V) y Spawn Verde (5–6 jug.) en Sur junto a START.',
             '4 Asentamientos: 4 Fichas de Objetivo Rojas en la sala más profunda de cada edificio (4V, 9V, 2V, 8V).',
             'Claro del Umbral (EXIT + Marcador Azul): En el extremo Norte (4V/9V), INACTIVO hasta recoger los 4 Objetivos Rojos (el marcador Azul indica dónde brota El Heraldo; NO es 3.er Spawn permanente).',
-            'Punto A — El Reclutador: En el Cruce Central con 1 carta de Transeúnte especial (o Mystique), sin escolta inicial.'
+            'Punto A — Emisario del Culto (NPC Transeúnte · No reclutable): Coloca 1 carta de Transeúnte especial en el Cruce Central, sin escolta inicial (no entra al Búnker; otorga ventaja táctica en MHM2).'
         ],
         specialRules: [
             'El Éxodo Silencioso: Al final de cada Fase de Jugadores, si el Reclutador no ha sido apresado, avanza 1 Zona hacia el Norte (EXIT), ignorando y siendo ignorado por zombis.',
-            'Apresar al Reclutador: 1 Acción de Interactuar en su Zona (+2 PX; sin tirada de Agarre). Traslado con riesgo de forcejeo (1 en 1d6 al inicio de Fase de Enemigos → 1 Herida). Si escapa por el Umbral abierto, la misión NO fracasa pero pierdes su ventaja en MHM2.',
+            'Retener al Emisario del Culto (NPC): 1 Acción de Interactuar en su Zona (+2 PX; sin tirada de Agarre; no es un héroe jugable ni entra en la Cárcel). Traslado con riesgo de forcejeo (1 en 1d6 al inicio de Fase de Enemigos → 1 Herida). Si escapa por el Umbral abierto, la misión NO fracasa pero pierdes su ventaja en MHM2.',
             'El Despertar del Umbral y El Heraldo: Al recoger el 4.º Objetivo Rojo, EXIT se activa y brota El Heraldo (1 Héroe Zombi Mutante en 1–4 jug.; 2 en 5–6 jug. — Sustituto Caja Base: Héroe Zombi que NO esté en AESIR ni curado en el Búnker) en el marcador Azul del Norte.',
             'Marea del Umbral: Con el Umbral abierto, el nivel mínimo de Aparición pasa a ser AMARILLO.',
             'Segunda Oportunidad: Aplica la regla canónica de campaña.'
