@@ -2,9 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { translations, Language } from '../translations';
 import { signInWithGoogle } from '../services/authService';
 import { firebaseReady } from '../firebaseConfig';
-import { getLoginAccessConfig } from '../services/accessControlService';
 import { GITHUB_SHIELD_LOGO_URL } from '../services/characterGithubImageService';
-import { LoginAccessMode } from '../types';
 
 interface LoginScreenProps {
     onLocalAccess: () => void;
@@ -30,7 +28,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     const [success, setSuccess] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [activeMode, setActiveMode] = useState<'account' | 'local' | null>(null);
-    const [accessMode, setAccessMode] = useState<LoginAccessMode>('PUBLIC');
 
     const timersRef = useRef<number[]>([]);
     const t = translations[language];
@@ -55,26 +52,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             }
         }
     }, [authError, onClearAuthError]);
-
-    useEffect(() => {
-        let mounted = true;
-
-        getLoginAccessConfig()
-            .then((config) => {
-                if (mounted) {
-                    setAccessMode(config.mode);
-                }
-            })
-            .catch(() => {
-                if (mounted) {
-                    setAccessMode('DEVELOPMENT');
-                }
-            });
-
-        return () => {
-            mounted = false;
-        };
-    }, []);
 
     const handleScan = async () => {
         if (!accountReady) {
@@ -135,11 +112,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         timersRef.current.push(t1, t2);
     };
 
-    const statusBadgeText = !accountReady
-        ? (language === 'es' ? 'MODO LOCAL ACTIVO' : 'LOCAL MODE READY')
-        : accessMode === 'PUBLIC'
-            ? (language === 'es' ? 'RED ARGUS · EN LÍNEA' : 'ARGUS NET · ONLINE')
-            : (language === 'es' ? 'ACCESO VERIFICADO' : 'VERIFIED ACCESS');
+    const statusBadgeText = success
+        ? (language === 'es' ? 'ACCESO VERIFICADO' : 'ACCESS VERIFIED')
+        : !accountReady
+            ? (language === 'es' ? 'TERMINAL LOCAL DETECTADO' : 'LOCAL TERMINAL DETECTED')
+            : (language === 'es' ? 'TERMINAL DETECTADO' : 'TERMINAL DETECTED');
 
     const scanPhaseLabel = activeMode === 'local'
         ? (language === 'es' ? 'INICIANDO SESIÓN LOCAL...' : 'INITIALIZING LOCAL SESSION...')
@@ -233,8 +210,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
                         {/* Language Selector */}
                         <div className="flex items-center justify-between mb-6">
-                            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.2em] text-slate-400 uppercase">
-                                <svg aria-hidden="true" className="w-3 h-3 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <span
+                                className={`inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.2em] uppercase transition-colors ${
+                                    success ? 'text-emerald-400 font-bold' : 'text-slate-400'
+                                }`}
+                            >
+                                <svg aria-hidden="true" className={`w-3 h-3 ${success ? 'text-emerald-400' : 'text-cyan-400'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                                     <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                                 </svg>
@@ -311,7 +292,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                                         }`}
                                     >
                                         {accountReady
-                                            ? (language === 'es' ? 'ACCESO RESTRINGIDO' : 'RESTRICTED ACCESS')
+                                            ? (language === 'es' ? 'IDENTIDAD NO VERIFICADA' : 'IDENTITY UNVERIFIED')
                                             : (language === 'es' ? 'MODO LOCAL DISPONIBLE' : 'LOCAL ONLY')}
                                     </span>
                                     <p className="text-cyan-300/90 text-[10px] font-mono tracking-wider uppercase">
