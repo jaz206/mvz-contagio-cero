@@ -14,7 +14,8 @@ import { getDefaultZoneControlConfig, getZoneControlConfig, saveZoneControlConfi
 import { logout } from '../services/authService';
 import { getLoginAccessConfig } from '../services/accessControlService';
 import { ensureAdminStaffAccount, getStaffAccount, getStaffAccountByEmail, updateStaffUid } from '../services/staffService';
-import { Mission, Hero, WorldStage, GlobalEvent, HeroTemplate, StaffAccount, StaffPermissions, IntroConfig, StoryConfig, ZoneControlConfig, MissionCompletionReward, LoginAccessMode, CosmicArcState } from '../types';
+import { Mission, Hero, WorldStage, GlobalEvent, HeroTemplate, StaffAccount, StaffPermissions, IntroConfig, StoryConfig, ZoneControlConfig, MissionCompletionReward, LoginAccessMode, CosmicArcState, MissionBiometricsMap } from '../types';
+import { rollMissionBiometrics } from '../services/biometricScannerService';
 import { GAME_EXPANSIONS } from '../data/gameContent';
 import { getInitialMissions } from '../data/initialMissions';
 import {
@@ -289,6 +290,14 @@ export const useGameLogic = () => {
     const [campaignChoices, setCampaignChoices] = useState<import('../types').CampaignChoices>(() => {
         try {
             const raw = localStorage.getItem('mvz_campaign_choices_v1');
+            return raw ? JSON.parse(raw) : {};
+        } catch {
+            return {};
+        }
+    });
+    const [missionBiometrics, setMissionBiometrics] = useState<MissionBiometricsMap>(() => {
+        try {
+            const raw = localStorage.getItem('mvz_mission_biometrics_v1');
             return raw ? JSON.parse(raw) : {};
         } catch {
             return {};
@@ -1434,6 +1443,92 @@ export const useGameLogic = () => {
             });
         }
 
+        // Auto-add rescued living heroes & captured zombie heroes rolled by the ARGUS Biometric Scanner
+        if (playerAlignment === 'ALIVE') {
+            const rescued = reward?.rescuedTargets || [];
+            const captured = reward?.capturedTargets || [];
+            let heroesAdded = false;
+
+            rescued.forEach((target) => {
+                const key = normalizeHeroAliasKey(target.alias);
+                if (nextHeroesList.some((h) => normalizeHeroAliasKey(h.alias) === key)) return;
+                const template = GAME_EXPANSIONS.flatMap((exp) => exp.heroes).find((h) => h.id === target.heroTemplateId);
+                const newHero: Hero = template
+                    ? {
+                        ...template,
+                        id: `rescued_${target.slotId}_${Date.now()}`,
+                        templateId: template.id,
+                        status: 'AVAILABLE',
+                        assignedMissionId: null,
+                        expansionId: target.expansionId,
+                        imageUrl: preferGithubCharacterImage(template.alias, 'ALIVE', template.imageUrl)
+                    }
+                    : {
+                        id: `rescued_${target.slotId}_${Date.now()}`,
+                        name: target.name,
+                        alias: target.alias,
+                        status: 'AVAILABLE',
+                        class: target.heroClass,
+                        bio: { es: 'Rescatado en operación ARGUS.', en: 'Rescued during an ARGUS operation.' },
+                        stats: { strength: 3, agility: 3, intellect: 3 },
+                        assignedMissionId: null,
+                        expansionId: target.expansionId,
+                        imageUrl: target.imageUrl
+                    };
+                nextHeroesList = [...nextHeroesList, newHero];
+                heroesAdded = true;
+                dispatchArgusToast({
+                    type: 'success',
+                    title: lang === 'es' ? `RECLUTADO: ${target.alias}` : `RECRUITED: ${target.alias}`,
+                    message: lang === 'es'
+                        ? `${target.alias} evacuó con vida y se ha unido automáticamente al Escuadrón AESIR.`
+                        : `${target.alias} evacuated alive and has automatically joined Squad AESIR.`
+                });
+            });
+
+            captured.forEach((target) => {
+                const key = normalizeHeroAliasKey(target.alias);
+                if (nextHeroesList.some((h) => normalizeHeroAliasKey(h.alias) === key)) return;
+                const template = GAME_EXPANSIONS.flatMap((exp) => exp.zombieHeroes).find((h) => h.id === target.heroTemplateId);
+                const newPrisoner: Hero = template
+                    ? {
+                        ...template,
+                        id: `prisoner_${target.slotId}_${Date.now()}`,
+                        templateId: template.id,
+                        alias: `${target.alias} (Z)`,
+                        status: 'CAPTURED',
+                        assignedMissionId: null,
+                        expansionId: target.expansionId,
+                        imageUrl: preferGithubCharacterImage(target.alias, 'ZOMBIE', template.imageUrl)
+                    }
+                    : {
+                        id: `prisoner_${target.slotId}_${Date.now()}`,
+                        name: target.name,
+                        alias: `${target.alias} (Z)`,
+                        status: 'CAPTURED',
+                        class: target.heroClass,
+                        bio: { es: 'Capturado con Agarre en operación ARGUS.', en: 'Captured via Grab during an ARGUS operation.' },
+                        stats: { strength: 3, agility: 3, intellect: 3 },
+                        assignedMissionId: null,
+                        expansionId: target.expansionId,
+                        imageUrl: target.imageUrl
+                    };
+                nextHeroesList = [...nextHeroesList, newPrisoner];
+                heroesAdded = true;
+                dispatchArgusToast({
+                    type: 'info',
+                    title: lang === 'es' ? `PRISIONERO EN CÁRCEL: ${target.alias} (Z)` : `PRISONER IN CELL: ${target.alias} (Z)`,
+                    message: lang === 'es'
+                        ? `${target.alias} (Z) ha ingresado automáticamente en la Cárcel del Búnker ARGUS (1 Vial para purificarlo).`
+                        : `${target.alias} (Z) has been logged into ARGUS Security Prison (1 Vial to cure).`
+                });
+            });
+
+            if (heroesAdded) {
+                setHeroes(nextHeroesList);
+            }
+        }
+
         // Notify progressive lieutenant unlocks in the Bunker (Canon 29/12: Mysterio, Kraven & Wanda require valid capture, never auto-unlocked on defeat)
         if (playerAlignment === 'ALIVE') {
             const electroKilled = id === 'm_mh3' && reward?.choices?.mh3ElectroOutcome === 'KILLED';
@@ -1482,6 +1577,47 @@ export const useGameLogic = () => {
         }
         setSelectedMission(mission);
     };
+
+    const handleDeployMissionBiometrics = useCallback((missionId: string, forceReroll = false) => {
+        setMissionBiometrics((prev) => {
+            if (!forceReroll && prev[missionId]?.deployed) return prev;
+            const rolled = rollMissionBiometrics(missionId, {
+                ownedExpansions,
+                heroes,
+                completedMissionIds,
+                permanentlyZombifiedAliases,
+                existingBiometrics: prev,
+                playerAlignment
+            });
+            const next = { ...prev, [missionId]: rolled };
+            try {
+                localStorage.setItem('mvz_mission_biometrics_v1', JSON.stringify(next));
+            } catch {
+                // Ignore storage errors
+            }
+            return next;
+        });
+    }, [ownedExpansions, heroes, completedMissionIds, permanentlyZombifiedAliases, playerAlignment]);
+
+    const handleRevealBiometricSlot = useCallback((missionId: string, slotId: string) => {
+        setMissionBiometrics((prev) => {
+            const current = prev[missionId];
+            if (!current) return prev;
+            const next: MissionBiometricsMap = {
+                ...prev,
+                [missionId]: {
+                    ...current,
+                    targets: current.targets.map((t) => (t.slotId === slotId ? { ...t, revealed: true } : t))
+                }
+            };
+            try {
+                localStorage.setItem('mvz_mission_biometrics_v1', JSON.stringify(next));
+            } catch {
+                // Ignore storage errors
+            }
+            return next;
+        });
+    }, []);
 
     const handleMissionReactivate = (id: string) => {
         const nextSet = new Set(completedMissionIds);
@@ -1966,6 +2102,7 @@ export const useGameLogic = () => {
             totalVialsFound,
             permanentlyZombifiedAliases,
             campaignChoices,
+            missionBiometrics,
             worldStage,
             cosmicArc,
             revealEpoch,
@@ -2054,6 +2191,8 @@ export const useGameLogic = () => {
             handleMissionComplete,
             handleMissionSelect,
             handleMissionReactivate,
+            handleDeployMissionBiometrics,
+            handleRevealBiometricSlot,
             handleDeleteMission,
             handleSimulateProgress,
             handleResetProgress,

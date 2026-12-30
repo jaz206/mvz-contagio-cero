@@ -53,6 +53,30 @@ export interface ImageParams {
 
 export type I18nString = string | { es: string; en: string };
 
+export interface RolledBiometricTarget {
+  slotId: string;
+  kind: 'LIVING' | 'ZOMBIE';
+  labelEs: string;
+  labelEn: string;
+  heroTemplateId: string;
+  alias: string;
+  name: string;
+  heroClass: HeroClass;
+  expansionId: string;
+  expansionName: string;
+  imageUrl: string;
+  hiddenUntilRevealed?: boolean;
+  revealed?: boolean;
+}
+
+export interface MissionBiometricAssignment {
+  deployed: boolean;
+  deployedAt: number;
+  targets: RolledBiometricTarget[];
+}
+
+export type MissionBiometricsMap = Record<string, MissionBiometricAssignment>;
+
 export interface CampaignChoices {
   mh2SavedHero?: string;
   mh2LostHero?: string;
@@ -71,6 +95,10 @@ export interface MissionCompletionReward {
   surferCaptured?: boolean;
   /** Persistent tabletop choices logged when completing key campaign missions (MH2, MH3, MHM1, MHM4, SH10). */
   choices?: Partial<CampaignChoices>;
+  /** Biometric living targets evacuated alive → auto-added to Squad AESIR. */
+  rescuedTargets?: RolledBiometricTarget[];
+  /** Biometric zombie targets captured via Agarre → auto-added to Security Prison. */
+  capturedTargets?: RolledBiometricTarget[];
 }
 
 export interface HeroPlayableSheet {

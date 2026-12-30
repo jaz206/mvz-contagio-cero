@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { CampaignChoices, CosmicArcState, Mission, MissionCompletionReward } from '../types';
+import { CampaignChoices, CosmicArcState, Mission, MissionBiometricAssignment, MissionCompletionReward, RolledBiometricTarget } from '../types';
 import { translations, Language } from '../translations';
 import { DraggablePdfWindow } from './DraggablePdfWindow';
 import { computeGalactusEmergence, SURFER_HUNTING_MAX_TURNS } from '../utils/cosmicStateMachine';
@@ -28,6 +28,14 @@ interface MissionModalProps {
     campaignChoices?: CampaignChoices;
     /** Aliases of living heroes currently in Squad AESIR (used for dynamic Widow/Reed briefings). */
     squadAliases?: string[];
+    /** True when this mission supports ARGUS Biometric Scanner (living rescues / zombie captures). */
+    hasBiometricSlots?: boolean;
+    /** Persisted biometric deployment & rolled characters for this mission. */
+    biometricAssignment?: MissionBiometricAssignment;
+    /** Triggered when player clicks "Desplegar Misión" (or optional reroll) to scan & lock targets. */
+    onDeployBiometrics?: (missionId: string, forceReroll?: boolean) => void;
+    /** Reveals a hidden biometric slot (e.g. SH04 Green Token). */
+    onRevealBiometricSlot?: (missionId: string, slotId: string) => void;
 }
 
 type ModalTab = 'BRIEFING' | 'SETUP' | 'OUTCOME';
@@ -64,7 +72,11 @@ export const MissionModal: React.FC<MissionModalProps> = ({
     cosmicArc,
     playerAlignment,
     campaignChoices,
-    squadAliases = []
+    squadAliases = [],
+    hasBiometricSlots = false,
+    biometricAssignment,
+    onDeployBiometrics,
+    onRevealBiometricSlot
 }) => {
     const [reporting, setReporting] = useState(false);
     const [reportSuccess, setReportSuccess] = useState(false);
@@ -82,6 +94,10 @@ export const MissionModal: React.FC<MissionModalProps> = ({
     const [mhm1RecruiterCaptured, setMhm1RecruiterCaptured] = useState<boolean>(true);
     const [mhm4WandaOutcome, setMhm4WandaOutcome] = useState<'CAPTURED' | 'KILLED'>('CAPTURED');
     const [sh10Wing, setSh10Wing] = useState<'CRYO' | 'STASIS'>('CRYO');
+    /** Tracks which rolled biometric targets were successfully evacuated/captured at the table. */
+    const [checkedBiometricSlots, setCheckedBiometricSlots] = useState<Record<string, boolean>>({});
+    /** For MH2 (Double Cell): stores the slotId of the single hero saved (or 'NONE'). */
+    const [mh2SelectedSlotId, setMh2SelectedSlotId] = useState<string>('');
     const completionCommittedRef = useRef(false);
     const t = translations[language].missionModal;
     const typingTimeoutsRef = useRef<NodeJS.Timeout[]>([]);
@@ -135,6 +151,8 @@ export const MissionModal: React.FC<MissionModalProps> = ({
         setFoundCureVial(false);
         setSurferRepelledInMatch(false);
         setSurferCapturedInMatch(false);
+        setCheckedBiometricSlots({});
+        setMh2SelectedSlotId('');
         setActiveTab('BRIEFING');
 
         if (isOpen && mission.description && !isCompleted && !reportSuccess) {
@@ -187,8 +205,36 @@ export const MissionModal: React.FC<MissionModalProps> = ({
 
     if (!isOpen) return null;
 
+    // Initialize default checkboxes whenever biometric targets deploy/update for this mission
+    useEffect(() => {
+        if (!biometricAssignment?.deployed) return;
+        const targets = biometricAssignment.targets || [];
+        if (mission.id === 'm_flesh' && targets.length >= 2) {
+            setMh2SelectedSlotId((prev) => prev || targets[0].slotId);
+        } else {
+            setCheckedBiometricSlots((prev) => {
+                const next = { ...prev };
+                targets.forEach((t) => {
+                    if (typeof next[t.slotId] !== 'boolean') {
+                        next[t.slotId] = !t.hiddenUntilRevealed || Boolean(t.revealed);
+                    }
+                });
+                return next;
+            });
+        }
+    }, [biometricAssignment, mission.id]);
+
     const buildMissionChoicesPayload = (): Partial<CampaignChoices> | undefined => {
         if (mission.id === 'm_flesh') {
+            const targets = biometricAssignment?.targets || [];
+            if (targets.length >= 2 && mh2SelectedSlotId) {
+                const saved = targets.find((t) => t.slotId === mh2SelectedSlotId);
+                const lost = targets.find((t) => t.slotId !== mh2SelectedSlotId);
+                return {
+                    mh2SavedHero: saved?.alias || mh2SavedHero.trim() || undefined,
+                    mh2LostHero: lost?.alias || mh2LostHero.trim() || undefined
+                };
+            }
             return {
                 mh2SavedHero: mh2SavedHero.trim() || undefined,
                 mh2LostHero: mh2LostHero.trim() || undefined
@@ -201,15 +247,39 @@ export const MissionModal: React.FC<MissionModalProps> = ({
         return undefined;
     };
 
+    const collectBiometricRewards = (): { rescuedTargets: RolledBiometricTarget[]; capturedTargets: RolledBiometricTarget[] } => {
+        const rescuedTargets: RolledBiometricTarget[] = [];
+        const capturedTargets: RolledBiometricTarget[] = [];
+        if (!biometricAssignment?.deployed || !biometricAssignment.targets.length) {
+            return { rescuedTargets, capturedTargets };
+        }
+        if (mission.id === 'm_flesh') {
+            const saved = biometricAssignment.targets.find((t) => t.slotId === mh2SelectedSlotId);
+            if (saved && saved.kind === 'LIVING') rescuedTargets.push(saved);
+            return { rescuedTargets, capturedTargets };
+        }
+        biometricAssignment.targets.forEach((target) => {
+            if (mission.id === 'm_sh10' && sh10Wing !== 'STASIS') return;
+            if (target.hiddenUntilRevealed && !target.revealed) return;
+            if (!checkedBiometricSlots[target.slotId]) return;
+            if (target.kind === 'LIVING') rescuedTargets.push(target);
+            else capturedTargets.push(target);
+        });
+        return { rescuedTargets, capturedTargets };
+    };
+
     const commitCompletion = async (shouldClose = true, vialFoundOverride?: boolean) => {
         if (completionCommittedRef.current) return;
         completionCommittedRef.current = true;
+        const { rescuedTargets, capturedTargets } = collectBiometricRewards();
         const reward: MissionCompletionReward = {
             foundCureVial: typeof vialFoundOverride === 'boolean' ? vialFoundOverride : foundCureVial,
             keepModalOpen: !shouldClose,
             surferRepelled: surferRepelledInMatch || surferCapturedInMatch || undefined,
             surferCaptured: surferCapturedInMatch || undefined,
-            choices: buildMissionChoicesPayload()
+            choices: buildMissionChoicesPayload(),
+            rescuedTargets: rescuedTargets.length > 0 ? rescuedTargets : undefined,
+            capturedTargets: capturedTargets.length > 0 ? capturedTargets : undefined
         };
         await onComplete(mission.id, reward);
         if (shouldClose) {
@@ -566,8 +636,172 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                         </div>
                     )}
 
+                    {/* ARGUS Biometric Scanner Panel (Revealed on "Desplegar Misión") */}
+                    {!showOutcome && !isCompleted && hasBiometricSlots && playerAlignment !== 'ZOMBIE' && (
+                        <div className="mb-5 p-4 border border-cyan-500/60 bg-slate-950/75 rounded-sm space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="text-[10px] font-mono font-black uppercase tracking-[0.22em] text-cyan-300 flex items-center gap-2">
+                                    <span className={`w-2 h-2 rounded-full ${biometricAssignment?.deployed ? 'bg-emerald-400 animate-pulse' : 'bg-cyan-400'}`} />
+                                    {language === 'es' ? 'ESCÁNER BIOMÉTRICO ARGUS // FIRMAS EN ZONA' : 'ARGUS BIOMETRIC SCANNER // SIGNATURES'}
+                                </span>
+                                {biometricAssignment?.deployed && onDeployBiometrics && (
+                                    <button
+                                        type="button"
+                                        onClick={() => onDeployBiometrics(mission.id, true)}
+                                        title={language === 'es' ? 'Re-sortear solo si no tienes esta miniatura disponible en mesa' : 'Re-roll only if you do not have this miniature at hand'}
+                                        className="px-2 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-cyan-400 hover:text-cyan-200 rounded-sm"
+                                    >
+                                        ↻ {language === 'es' ? 'CAMBIAR MINIATURA' : 'SWAP MINI'}
+                                    </button>
+                                )}
+                            </div>
+
+                            {!biometricAssignment?.deployed ? (
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-dashed border-cyan-800/70 bg-cyan-950/20 px-3.5 py-3 rounded-sm">
+                                    <p className="text-xs text-slate-300 leading-relaxed">
+                                        {language === 'es'
+                                            ? 'Firma(s) vital(es) clasificadas. Pulsa «DESPLEGAR MISIÓN» para interceptar qué personaje(s) de tus cajas marcadas aparecen en esta operación.'
+                                            : 'Classified vital signature(s). Click "DEPLOY MISSION" to intercept which character(s) from your owned boxes appear in this operation.'}
+                                    </p>
+                                    {onDeployBiometrics && (
+                                        <button
+                                            type="button"
+                                            onClick={() => onDeployBiometrics(mission.id, false)}
+                                            className="shrink-0 px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-mono text-[10px] font-black uppercase tracking-widest rounded-sm transition-colors"
+                                        >
+                                            📡 {language === 'es' ? 'DESPLEGAR Y ESCANEAR' : 'DEPLOY & SCAN'}
+                                        </button>
+                                    )}
+                                </div>
+                            ) : biometricAssignment.targets.length === 0 ? (
+                                <div className="text-xs text-amber-200 bg-amber-950/25 border border-amber-700/50 px-3.5 py-2.5 rounded-sm">
+                                    {language === 'es'
+                                        ? 'Sin héroes libres disponibles en tus expansiones marcadas (todos están ya en AESIR, en Cárcel o bloqueados por historia). Usa un Transeúnte Aliado en mesa o activa más cajas.'
+                                        : 'No free heroes remain in your owned expansions. Use an Allied Bystander at the table or enable more expansions.'}
+                                </div>
+                            ) : (
+                                <div className="space-y-2.5">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                        {biometricAssignment.targets.map((target) => {
+                                            const isHidden = Boolean(target.hiddenUntilRevealed && !target.revealed);
+                                            const isZombieTarget = target.kind === 'ZOMBIE';
+                                            if (isHidden) {
+                                                return (
+                                                    <div key={target.slotId} className="p-3 border border-dashed border-amber-500/60 bg-amber-950/20 rounded-sm flex flex-col justify-between gap-2">
+                                                        <div>
+                                                            <div className="text-[9px] font-mono font-black uppercase tracking-wider text-amber-300">
+                                                                {language === 'es' ? target.labelEs : target.labelEn}
+                                                            </div>
+                                                            <div className="text-xs text-slate-300 mt-1">
+                                                                {language === 'es' ? 'Señal oculta hasta revelar la Ficha Verde en mesa.' : 'Hidden until the Green Token is revealed at the table.'}
+                                                            </div>
+                                                        </div>
+                                                        {onRevealBiometricSlot && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => onRevealBiometricSlot(mission.id, target.slotId)}
+                                                                className="self-start px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-mono text-[10px] font-black uppercase tracking-wider rounded-sm"
+                                                            >
+                                                                👁 {language === 'es' ? 'REVELAR FIRMA (FICHA VERDE)' : 'REVEAL SIGNAL (GREEN TOKEN)'}
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                );
+                                            }
+                                            return (
+                                                <div
+                                                    key={target.slotId}
+                                                    className={`p-2.5 border rounded-sm flex items-center gap-3 ${
+                                                        isZombieTarget
+                                                            ? 'border-fuchsia-500/60 bg-fuchsia-950/20'
+                                                            : 'border-emerald-500/60 bg-emerald-950/20'
+                                                    }`}
+                                                >
+                                                    <img
+                                                        src={target.imageUrl}
+                                                        alt={target.alias}
+                                                        referrerPolicy="no-referrer"
+                                                        className={`w-12 h-12 rounded-sm object-cover object-top border shrink-0 ${isZombieTarget ? 'border-fuchsia-400' : 'border-emerald-400'}`}
+                                                    />
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className={`text-[9px] font-mono font-black uppercase tracking-wider truncate ${isZombieTarget ? 'text-fuchsia-300' : 'text-emerald-300'}`}>
+                                                            {language === 'es' ? target.labelEs : target.labelEn}
+                                                        </div>
+                                                        <div className="text-sm font-black text-white uppercase tracking-wide truncate">
+                                                            {target.alias}{isZombieTarget ? ' (Z)' : ''}
+                                                        </div>
+                                                        <div className="text-[10px] font-mono text-slate-400 truncate">
+                                                            {target.heroClass} · {target.expansionName}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+
+                                    {/* Auto-Add / Auto-Prison Checkboxes upon completion */}
+                                    {mission.id === 'm_flesh' && biometricAssignment.targets.length >= 2 ? (
+                                        <div className="pt-2 border-t border-slate-800/80 space-y-1.5">
+                                            <div className="text-[10px] font-mono font-black uppercase tracking-wider text-amber-300">
+                                                {language === 'es' ? 'RESOLUCIÓN CELDA DOBLE (SE AÑADE AUTOMÁTICAMENTE AL ESCUADRÓN):' : 'DOUBLE CELL RESOLUTION (AUTO-ADDED TO SQUAD):'}
+                                            </div>
+                                            <div className="flex flex-wrap gap-2 text-[11px] font-mono">
+                                                {biometricAssignment.targets.map((target) => {
+                                                    const other = biometricAssignment.targets.find((o) => o.slotId !== target.slotId);
+                                                    const selected = mh2SelectedSlotId === target.slotId;
+                                                    return (
+                                                        <button
+                                                            key={target.slotId}
+                                                            type="button"
+                                                            onClick={() => setMh2SelectedSlotId(target.slotId)}
+                                                            className={`px-3 py-1.5 border rounded-sm font-bold ${selected ? 'border-emerald-400 bg-emerald-950/60 text-emerald-200' : 'border-slate-700 bg-slate-900/60 text-slate-400'}`}
+                                                        >
+                                                            ✓ {language === 'es'
+                                                                ? `Salvamos a ${target.alias} (${other?.alias || 'el otro'} cayó)`
+                                                                : `Saved ${target.alias} (${other?.alias || 'other'} fell)`}
+                                                        </button>
+                                                    );
+                                                })}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setMh2SelectedSlotId('NONE')}
+                                                    className={`px-3 py-1.5 border rounded-sm font-bold ${mh2SelectedSlotId === 'NONE' ? 'border-red-400 bg-red-950/60 text-red-200' : 'border-slate-700 bg-slate-900/60 text-slate-400'}`}
+                                                >
+                                                    ☠ {language === 'es' ? 'Ninguno sobrevivió' : 'Neither survived'}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="pt-2 border-t border-slate-800/80 flex flex-wrap gap-3 text-[11px] font-mono">
+                                            {biometricAssignment.targets.map((target) => {
+                                                if (target.hiddenUntilRevealed && !target.revealed) return null;
+                                                if (mission.id === 'm_sh10' && sh10Wing !== 'STASIS') return null;
+                                                const isZombieTarget = target.kind === 'ZOMBIE';
+                                                return (
+                                                    <label key={target.slotId} className={`inline-flex items-center gap-2 cursor-pointer ${isZombieTarget ? 'text-fuchsia-200' : 'text-emerald-200'}`}>
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={Boolean(checkedBiometricSlots[target.slotId])}
+                                                            onChange={(e) => setCheckedBiometricSlots((prev) => ({ ...prev, [target.slotId]: e.target.checked }))}
+                                                            className={isZombieTarget ? 'accent-fuchsia-400' : 'accent-emerald-400'}
+                                                        />
+                                                        <span>
+                                                            {isZombieTarget
+                                                                ? (language === 'es' ? `Capturamos con Agarre a ${target.alias} (Z) → Cárcel ARGUS` : `Captured ${target.alias} (Z) via Grab → ARGUS Prison`)
+                                                                : (language === 'es' ? `Evacuamos vivo a ${target.alias} → Añadir a AESIR` : `Evacuated ${target.alias} alive → Add to AESIR`)}
+                                                        </span>
+                                                    </label>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    )}
+
                     {/* Persistent Tabletop Decision Selectors before Mission Completion (Decision 1) */}
-                    {!showOutcome && !isCompleted && ['m_flesh', 'm_mh3', 'm_mhm1', 'm_mhm4', 'm_sh10'].includes(mission.id) && (
+                    {!showOutcome && !isCompleted && ['m_flesh', 'm_mh3', 'm_mhm1', 'm_mhm4', 'm_sh10'].includes(mission.id) && !(mission.id === 'm_flesh' && biometricAssignment?.deployed && biometricAssignment.targets.length >= 2) && (
                         <div className="mb-5 p-4 border border-amber-500/60 bg-amber-950/20 rounded-sm space-y-2.5">
                             <div className="text-[10px] font-mono font-black uppercase tracking-[0.22em] text-amber-300">
                                 {language === 'es' ? 'DECISIÓN DE MESA (SE GUARDA AL COMPLETAR)' : 'TABLETOP DECISION (SAVED ON COMPLETION)'}
@@ -825,8 +1059,20 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                                 </button>
 
                                 {!disableClose && !isCompleted && !reporting && !reportSuccess && (
-                                    <button type="button" className="px-6 py-2.5 bg-red-600 hover:bg-red-500 text-white text-[10px] font-black tracking-widest transition-all uppercase font-mono" onClick={onClose}>
-                                        {t.accept}
+                                    <button
+                                        type="button"
+                                        className="px-6 py-2.5 bg-red-600 hover:bg-red-500 text-white text-[10px] font-black tracking-widest transition-all uppercase font-mono"
+                                        onClick={() => {
+                                            if (hasBiometricSlots && !biometricAssignment?.deployed && onDeployBiometrics && playerAlignment !== 'ZOMBIE') {
+                                                onDeployBiometrics(mission.id, false);
+                                                return;
+                                            }
+                                            onClose();
+                                        }}
+                                    >
+                                        {hasBiometricSlots && !biometricAssignment?.deployed && playerAlignment !== 'ZOMBIE'
+                                            ? (language === 'es' ? 'DESPLEGAR MISIÓN' : 'DEPLOY MISSION')
+                                            : t.accept}
                                     </button>
                                 )}
                             </div>
