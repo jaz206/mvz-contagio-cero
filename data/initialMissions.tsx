@@ -174,10 +174,10 @@ export const getInitialMissions = (t: any): Mission[] => [
         title: 'MH3: ALTA TENSIÓN (ELECTRO)',
         description: [
             'Fisk no sostiene su imperio con lealtad, sino con energía. En el centro de la plaza, rodeado de arcos voltaicos, Max Dillon (Electro) sigue vivo y encadenado a la red eléctrica como una batería humana que grita estática pura.',
-            'Volar sus reguladores dejará Manhattan a oscuras y cegará las defensas electrónicas del Kingpin... pero también abrirá la puerta a salvar o perder a Max Dillon.'
+            'Volar sus reguladores dejará sin suministro la línea de alta tensión de Nueva York que alimenta la fortaleza de Fisk en el norte y cegará sus defensas electrónicas... pero también abrirá la puerta a salvar o perder a Max Dillon.'
         ],
         objectives: [
-            { title: '1. Demolición del Complejo', desc: 'Destruir los 4 Reguladores perimetrales (1 Acción cada uno sin enemigos) para provocar el apagón de Manhattan.' },
+            { title: '1. Demolición del Complejo', desc: 'Destruir los 4 Reguladores perimetrales (1 Acción cada uno sin enemigos) para provocar el apagón de la red eléctrica del Noreste.' },
             { title: '2. Extracción de Max (Opcional)', desc: 'Escoltar a Max Dillon agotado hasta EXIT antes de que lo devoren (recluta a Electro y activa Venganza de Alto Voltaje en MHK2).' },
             { title: '3. Fuga por EXIT', desc: 'Escapar todos los Superhéroes vivos por EXIT.' }
         ],
@@ -201,7 +201,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         missionRole: 'OPTIONAL',
         status: 'PUBLISHED',
         mapPosition: { x: 560, y: 160 },
-        outcomeText: 'Las detonaciones C4 apagan el distrito entero y ciegan las cámaras de vigilancia de Fisk en un chispazo azul.\n\nSi lograsteis evacuar con vida a Max Dillon, Electro abandona la central entre chispas azules con una deuda saldada hacia los Aesir; si cayó durante el asalto, su último arco voltaico funde definitivamente los condensadores de Fisk.\n\nPISTA HACIA MHK1: Al caer Manhattan a oscuras, los sensores orbitales de ARGUS detectan una única manzana que NO se apaga gracias a generadores subterráneos privados: el Barrio Fantasma (MHK1) alrededor de la Torre Fisk queda al descubierto y sin vigilancia electrónica.'
+        outcomeText: 'Las detonaciones C4 apagan el corredor eléctrico de Nueva York y ciegan las defensas del Kingpin en un chispazo azul.\n\nSi lograsteis evacuar con vida a Max Dillon, Electro abandona la central entre chispas azules con una deuda saldada hacia los Aesir; si cayó durante el asalto, su último arco voltaico funde definitivamente los condensadores de Fisk.\n\nPISTA HACIA MHK1: Al caer la red hacia el norte, los sensores orbitales de ARGUS detectan un único perímetro en Nueva Inglaterra que NO se apaga gracias a generadores subterráneos privados: el Barrio Fantasma (MHK1) alrededor del bastión de la Torre Fisk queda al descubierto y sin vigilancia electrónica.'
     },
     {
         id: 'm_mh4',
@@ -242,7 +242,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         id: 'm_mhk1',
         title: 'MHK1: EL BARRIO FANTASMA',
         description: [
-            'El perímetro silencioso y militarizado que oculta la Torre Fisk, localizado mediante la telemetría de Mysterio (MH4) o el apagón eléctrico (MH3). Las calles vacías zumban con energía subterránea mientras patrullas de Brutos protegen cada cruce.',
+            'El perímetro silencioso y militarizado en Nueva Inglaterra que oculta la nueva Torre Fisk —construida lejos del cráter inhabitable de Manhattan—, localizado mediante la telemetría de Mysterio (MH4) o el apagón eléctrico (MH3). Las calles vacías zumban con energía subterránea mientras patrullas de Brutos protegen cada cruce.',
             'Sus generadores de respaldo sostienen el bloqueo electrónico que sella la alcantarilla privada hacia el patio interior blindado de la base de la Torre Fisk.'
         ],
         objectives: [
@@ -277,7 +277,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         id: 'm_mhk2',
         title: 'MHK2: EL BANQUETE DEL REY (WILSON FISK)',
         description: [
-            'Desde el patio blindado de la base subís al Penthouse de la Torre Fisk: huele a lavanda industrial y carne cocinada.',
+            'Desde el patio blindado del bastión en la costa de Maine subís al Penthouse de la Torre Fisk: huele a lavanda industrial y carne cocinada.',
             'En el ala oeste, Mysterio sostiene su niebla verde; en el ala este, Kraven aguarda el cierre definitivo de su cacería; y al fondo, Wilson Fisk preside su cena macabra junto a Vanessa, encerrada viva en su bodega de cristal blindado.'
         ],
         objectives: [
@@ -544,17 +544,17 @@ export const getInitialMissions = (t: any): Mission[] => [
         title: 'MHD1: LA VISIÓN DEL SAGRARIO (DOOM FASE I)',
         description: [
             'Entrar en Doomsberg no se parece a nada del resto del país: avenidas barridas, cadáveres patrullando en filas militares y drones blindados de Latveria zumbando en las nubes.',
-            'Detrás de una barrera azul impenetrable en el Sanctum Sanctorum, suspendido entre cadenas doradas, está Doctor Strange —vivo, agotado y obligado a canalizar su magia hacia una grieta en el cielo. Antes de poder retroceder, una figura de capa verde y acero bruñido aterriza en el cruce central: «Doom desea medir vuestra valía personalmente».'
+            'Detrás de una barrera azul impenetrable en el Relé del Sagrario de la frontera norte, suspendido entre cadenas doradas, está Doctor Strange —o más bien su proyección astral cautiva, canalizada en directo desde la Ciudadela Central del sur para sostener la cúpula de Nueva Latveria. Antes de poder retroceder, una figura de capa verde y acero bruñido aterriza en el cruce central: «Doom desea medir vuestra valía personalmente».'
         ],
         objectives: [
-            { title: '1. Escanear la Prisión de Strange (LdV)', desc: 'Alcanzar la calle del Punto de Escaneo frente a 7V (sin enemigos) y gastar 1 Acción para triangular los 2 Anclajes que sellan a Strange (+5 PX).' },
+            { title: '1. Escanear la Proyección de Strange (LdV)', desc: 'Alcanzar la calle del Punto de Escaneo frente a 7V (sin enemigos) y gastar 1 Acción para rastrear la señal hacia el sur y triangular los 2 Anclajes que retienen su cuerpo físico (+5 PX).' },
             { title: '2. Abatir a Doom Fase I (El Observador)', desc: 'Derrotar a Doctor Doom — Fase I (Resistencia 4) para abrir el paso y descargar su módulo táctico.' },
             { title: '3. Recuperar el 1.º Vial (3R) y Evacuar', desc: 'Recoger el 1.º Vial de Cura en 3R (1 Acción) y escapar todos por EXIT Norte. Recompensa: 1 Vial (1/4 Arco Doom).' }
         ],
         setupInstructions: [
-            'Losetas (2×2): 4V (NO, rot. +90°), 9V (NE, rot. -90°), 3R (SO, 0°), 7V (SE, 0° — Sanctum Sanctorum). 100% Caja Base (Sustituto Doom: Iron Man o Hulk Zombi con perfil Doom I–IV).',
+            'Losetas (2×2): 4V (NO, rot. +90°), 9V (NE, rot. -90°), 3R (SO, 0°), 7V (SE, 0° — Relé del Sagrario). 100% Caja Base (Sustituto Doom: Iron Man o Hulk Zombi con perfil Doom I–IV).',
             'Héroes (START / EXIT): Extremo Norte de la avenida central (entre 4V y 9V).',
-            'Prisión de Doctor Strange (7V — Intocable aún): Strange dentro de 7V tras 1 Puerta Azul CERRADA e INDESTRUCTIBLE en esta misión. Marca la calle frente a 7V como Punto de Escaneo.',
+            'Proyección de Doctor Strange (7V — Intocable aún): Strange (proyección astral cautiva) dentro de 7V tras 1 Puerta Azul CERRADA e INDESTRUCTIBLE en esta misión. Marca la calle frente a 7V como Punto de Escaneo.',
             '1.º Vial (3R) y Doom Fase I (Centro): Vial en estación 3R; Doctor Doom Fase I (Doombot Observador, Res 4) en el Cruce Central.',
             'Puntos de Aparición: Spawn Rojo 1 en Oeste (4V/3R), Spawn Rojo 2 en Este (9V/7V), Spawn Verde (5–6 jug.) en 3R Sur.'
         ],
@@ -573,7 +573,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         status: 'PUBLISHED',
         guaranteedCureVial: true,
         mapPosition: { x: 300, y: 840 },
-        outcomeText: 'Cuando el último golpe parte el pecho de Doom no brota sangre, sino chispas verdes y servomotores rotos: era un Doombot de reconocimiento. Su voz grabada retumba fría: «Datos de combate registrados. La próxima vez no cometeréis el error de sobrevivir».\n\nDetrás de la barrera azul, Doctor Strange alza dos dedos temblorosos señalando los planos descargados por ARGUS: los dos anclajes que sostienen su prisión son La Bóveda Baxter (MHD2) y El Nexo Arcano (MHD3).'
+        outcomeText: 'Cuando el último golpe parte el pecho de Doom no brota sangre, sino chispas verdes y servomotores rotos: era un Doombot de reconocimiento. Su voz grabada retumba fría: «Datos de combate registrados. La próxima vez no cometeréis el error de sobrevivir».\n\nAl completar el escaneo, ARGUS confirma la verdad: el Strange tras la barrera es una proyección astral sólida drenada desde el cuerpo físico real de Stephen en la Ciudadela de Florida. Antes de desvanecerse, la proyección señala los planos descargados por ARGUS: los dos anclajes que alimentan su prisión al sur son La Bóveda Baxter en Alabama (MHD2) y El Nexo Arcano en Georgia (MHD3).'
     },
     {
         id: 'm_mhd2',
@@ -649,7 +649,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         title: 'MHD4: EL DIOS DE LAS CENIZAS (DOOM FASE IV)',
         description: [
             'El Salón del Trono de Doomsberg arde bajo una tormenta imposible. Sobre la cúpula partida, la grieta multiversal ya tiene el tamaño de un estadio y a través de ella se vislumbran fragmentos de otros mundos fundidos en acero y ceniza.',
-            'Al oeste espera el verdadero Victor Von Doom con el 4.º Vial del arco de Doomsberg; al este, Doctor Strange lucha por mantenerse consciente detrás del último sello debilitado. «¡Arrodillaos ante el Dios Emperador… o desapareced con la Tierra-616!»'
+            'Al oeste espera el verdadero Victor Von Doom con el 4.º Vial del arco de Doomsberg; al este, por fin ante vosotros, el cuerpo físico real de Doctor Strange lucha por mantenerse consciente detrás del último sello debilitado. «¡Arrodillaos ante el Dios Emperador… o desapareced con la Tierra-616!»'
         ],
         objectives: [
             { title: '1. (Opcional Vital) Rescatar a Doctor Strange (7V)', desc: 'Gastar 3 puntos de Poder en total en la Puerta Azul de 7V en la misma ronda para liberar a Strange: se une a la batalla, ANULA el Drenaje Arcano y REDUCE la Resistencia de Doom de 5 a 4.' },

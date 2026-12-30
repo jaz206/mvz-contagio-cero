@@ -375,7 +375,7 @@ export const StoryMode: React.FC<StoryModeProps> = ({
 
                         <div className="relative z-10 h-full flex flex-col items-center justify-center p-6 md:p-10 text-center">
                             <span className="mb-3 px-2.5 py-0.5 text-[9px] font-black tracking-[0.26em] uppercase border border-lime-500/50 bg-lime-950/60 text-lime-300 rounded-sm">
-                                ☣ {isEs ? 'MODO INVASIÓN · HORDA' : 'INVASION MODE · HORDE'}
+                                ☣ {isEs ? 'CAMPAÑA EN DESARROLLO' : 'CAMPAIGN IN DEVELOPMENT'}
                             </span>
 
                             <div className="w-24 h-24 md:w-28 md:h-28 rounded-full border-2 border-lime-500 flex items-center justify-center mb-4 shadow-[0_0_35px_rgba(132,204,22,0.35)] group-hover:scale-105 transition-transform duration-300 bg-slate-950/90 p-3 overflow-hidden">

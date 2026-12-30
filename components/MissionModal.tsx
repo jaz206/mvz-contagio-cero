@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { CosmicArcState, Mission, MissionCompletionReward } from '../types';
+import { CampaignChoices, CosmicArcState, Mission, MissionCompletionReward } from '../types';
 import { translations, Language } from '../translations';
 import { DraggablePdfWindow } from './DraggablePdfWindow';
 import { computeGalactusEmergence, SURFER_HUNTING_MAX_TURNS } from '../utils/cosmicStateMachine';
@@ -24,6 +24,10 @@ interface MissionModalProps {
     cosmicArc?: CosmicArcState;
     /** Active player alignment for tabletop modifier wording. */
     playerAlignment?: 'ALIVE' | 'ZOMBIE' | null;
+    /** Persisted tabletop decisions logged across the campaign (MH2, MH3, MHM1, MHM4, SH10). */
+    campaignChoices?: CampaignChoices;
+    /** Aliases of living heroes currently in Squad AESIR (used for dynamic Widow/Reed briefings). */
+    squadAliases?: string[];
 }
 
 type ModalTab = 'BRIEFING' | 'SETUP' | 'OUTCOME';
@@ -58,7 +62,9 @@ export const MissionModal: React.FC<MissionModalProps> = ({
     canFindMoreVials = true,
     omegaCylinders = 0,
     cosmicArc,
-    playerAlignment
+    playerAlignment,
+    campaignChoices,
+    squadAliases = []
 }) => {
     const [reporting, setReporting] = useState(false);
     const [reportSuccess, setReportSuccess] = useState(false);
@@ -70,6 +76,12 @@ export const MissionModal: React.FC<MissionModalProps> = ({
     const [foundCureVial, setFoundCureVial] = useState(false);
     const [surferRepelledInMatch, setSurferRepelledInMatch] = useState(false);
     const [surferCapturedInMatch, setSurferCapturedInMatch] = useState(false);
+    const [mh2SavedHero, setMh2SavedHero] = useState('');
+    const [mh2LostHero, setMh2LostHero] = useState('');
+    const [mh3ElectroOutcome, setMh3ElectroOutcome] = useState<'RESCUED' | 'KILLED'>('RESCUED');
+    const [mhm1RecruiterCaptured, setMhm1RecruiterCaptured] = useState<boolean>(true);
+    const [mhm4WandaOutcome, setMhm4WandaOutcome] = useState<'CAPTURED' | 'KILLED'>('CAPTURED');
+    const [sh10Wing, setSh10Wing] = useState<'CRYO' | 'STASIS'>('CRYO');
     const completionCommittedRef = useRef(false);
     const t = translations[language].missionModal;
     const typingTimeoutsRef = useRef<NodeJS.Timeout[]>([]);
@@ -85,6 +97,7 @@ export const MissionModal: React.FC<MissionModalProps> = ({
 
     const rollCureVial = () => {
         if (!canFindMoreVials) return false;
+        if (mission.id === 'm_sh10' && sh10Wing === 'STASIS') return false;
         if (mission.guaranteedCureVial) return true;
         if (vialChance <= 0) return false;
         return Math.random() * 100 < vialChance;
@@ -174,6 +187,20 @@ export const MissionModal: React.FC<MissionModalProps> = ({
 
     if (!isOpen) return null;
 
+    const buildMissionChoicesPayload = (): Partial<CampaignChoices> | undefined => {
+        if (mission.id === 'm_flesh') {
+            return {
+                mh2SavedHero: mh2SavedHero.trim() || undefined,
+                mh2LostHero: mh2LostHero.trim() || undefined
+            };
+        }
+        if (mission.id === 'm_mh3') return { mh3ElectroOutcome };
+        if (mission.id === 'm_mhm1') return { mhm1RecruiterCaptured };
+        if (mission.id === 'm_mhm4') return { mhm4WandaOutcome };
+        if (mission.id === 'm_sh10') return { sh10Wing };
+        return undefined;
+    };
+
     const commitCompletion = async (shouldClose = true, vialFoundOverride?: boolean) => {
         if (completionCommittedRef.current) return;
         completionCommittedRef.current = true;
@@ -181,7 +208,8 @@ export const MissionModal: React.FC<MissionModalProps> = ({
             foundCureVial: typeof vialFoundOverride === 'boolean' ? vialFoundOverride : foundCureVial,
             keepModalOpen: !shouldClose,
             surferRepelled: surferRepelledInMatch || surferCapturedInMatch || undefined,
-            surferCaptured: surferCapturedInMatch || undefined
+            surferCaptured: surferCapturedInMatch || undefined,
+            choices: buildMissionChoicesPayload()
         };
         await onComplete(mission.id, reward);
         if (shouldClose) {
@@ -498,6 +526,110 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                             <span className="shrink-0 font-black text-emerald-300">
                                 {cosmicArc.galactusVictoryBuffMissions}/3
                             </span>
+                        </div>
+                    )}
+
+                    {/* Dynamic Squad & Campaign Decision Callouts (Decisions 1 & 3) */}
+                    {!showOutcome && mission.id === 'm_intro_0' && squadAliases.some((a) => a.toUpperCase().includes('BLACK WIDOW')) && (
+                        <div className="mb-4 px-3.5 py-2.5 border border-cyan-500/60 bg-cyan-950/35 rounded-sm text-[11px] font-mono text-cyan-100">
+                            {language === 'es'
+                                ? '⚡ NATASHA EN CAMPO: Black Widow forma parte de tu escuadrón — lidera directamente sobre el terreno y la escolta NPC de MH0 pasa a ser un Agente de Enlace de S.H.I.E.L.D.'
+                                : '⚡ NATASHA IN SQUAD: Black Widow is deployed directly — she leads on the ground and the MH0 NPC escort becomes a S.H.I.E.L.D. Liaison Agent.'}
+                        </div>
+                    )}
+                    {!showOutcome && mission.id === 'm_mhd2' && squadAliases.some((a) => a.toUpperCase().includes('FANTASTIC') || a.toUpperCase().includes('REED')) && (
+                        <div className="mb-4 px-3.5 py-2.5 border border-cyan-500/60 bg-cyan-950/35 rounded-sm text-[11px] font-mono text-cyan-100">
+                            {language === 'es'
+                                ? '⚡ REED RICHARDS EN CAMPO: En la Bóveda Baxter, Reed recupera la grabación de emergencia que él mismo selló al evacuar Nueva York antes de que Doom saqueara su laboratorio.'
+                                : '⚡ REED RICHARDS IN SQUAD: Inside the Baxter Vault, Reed recovers the emergency recording he sealed while evacuating New York before Doom looted his lab.'}
+                        </div>
+                    )}
+                    {!showOutcome && mission.id === 'm_mhm2' && campaignChoices?.mhm1RecruiterCaptured && (
+                        <div className="mb-4 px-3.5 py-2.5 border border-emerald-500/60 bg-emerald-950/35 rounded-sm text-[11px] font-mono text-emerald-200">
+                            {language === 'es'
+                                ? '✓ VENTAJA DE MHM1 ACTIVA (RECLUTADOR APRESADO): Todos los Héroes empiezan con +1 Poder y el equipo puede anular 1 vez el Control Mental de Emma Frost.'
+                                : '✓ MHM1 BONUS ACTIVE (RECRUITER CAPTURED): All Heroes start with +1 Power and the squad may cancel Emma Frost\'s Mind Control once.'}
+                        </div>
+                    )}
+                    {!showOutcome && mission.id === 'm_mhk2' && campaignChoices?.mh3ElectroOutcome === 'RESCUED' && (
+                        <div className="mb-4 px-3.5 py-2.5 border border-emerald-500/60 bg-emerald-950/35 rounded-sm text-[11px] font-mono text-emerald-200">
+                            {language === 'es'
+                                ? '⚡ SINERGIA DE MH3 ACTIVA (ELECTRO RESCATADO): Si despliegas a Electro, gana +1 dado contra Fisk y puede gastar 1 Poder para ignorar Masa Implacable.'
+                                : '⚡ MH3 SYNERGY ACTIVE (ELECTRO RESCUED): If deployed, Electro gains +1 die vs Fisk and may spend 1 Power to ignore Relentless Mass.'}
+                        </div>
+                    )}
+                    {!showOutcome && mission.id === 'm_mhmm2' && campaignChoices?.mhm4WandaOutcome && (
+                        <div className="mb-4 px-3.5 py-2.5 border border-purple-500/60 bg-purple-950/35 rounded-sm text-[11px] font-mono text-purple-200">
+                            {campaignChoices.mhm4WandaOutcome === 'CAPTURED'
+                                ? (language === 'es' ? '✦ ECO DE MHM4: Wanda fue capturada viva y enviada a ARGUS — el último susurro de Magneto reflejará que su hija sigue con vida.' : '✦ MHM4 ECHO: Wanda was captured alive — Magneto\'s final whisper reflects that she still lives.')
+                                : (language === 'es' ? '✦ ECO DE MHM4: Wanda cayó en Oregón — el último susurro de Magneto en el altar se quebrará en culpa.' : '✦ MHM4 ECHO: Wanda fell in Oregon — Magneto\'s final whisper breaks in guilt.')}
+                        </div>
+                    )}
+
+                    {/* Persistent Tabletop Decision Selectors before Mission Completion (Decision 1) */}
+                    {!showOutcome && !isCompleted && ['m_flesh', 'm_mh3', 'm_mhm1', 'm_mhm4', 'm_sh10'].includes(mission.id) && (
+                        <div className="mb-5 p-4 border border-amber-500/60 bg-amber-950/20 rounded-sm space-y-2.5">
+                            <div className="text-[10px] font-mono font-black uppercase tracking-[0.22em] text-amber-300">
+                                {language === 'es' ? 'DECISIÓN DE MESA (SE GUARDA AL COMPLETAR)' : 'TABLETOP DECISION (SAVED ON COMPLETION)'}
+                            </div>
+                            {mission.id === 'm_flesh' && (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                                    <input
+                                        type="text"
+                                        value={mh2SavedHero}
+                                        onChange={(e) => setMh2SavedHero(e.target.value)}
+                                        placeholder={language === 'es' ? 'Héroe salvado en Celda Doble (opcional)' : 'Hero saved in Double Cell (optional)'}
+                                        className="bg-slate-950/80 border border-emerald-700/60 px-3 py-1.5 text-emerald-100 placeholder-slate-500 rounded-sm font-mono text-[11px]"
+                                    />
+                                    <input
+                                        type="text"
+                                        value={mh2LostHero}
+                                        onChange={(e) => setMh2LostHero(e.target.value)}
+                                        placeholder={language === 'es' ? 'Héroe dejado atrás (opcional)' : 'Hero left behind (optional)'}
+                                        className="bg-slate-950/80 border border-red-800/60 px-3 py-1.5 text-red-100 placeholder-slate-500 rounded-sm font-mono text-[11px]"
+                                    />
+                                </div>
+                            )}
+                            {mission.id === 'm_mh3' && (
+                                <div className="flex flex-wrap gap-2 text-[11px] font-mono">
+                                    <button type="button" onClick={() => setMh3ElectroOutcome('RESCUED')} className={`px-3 py-1.5 border rounded-sm font-bold ${mh3ElectroOutcome === 'RESCUED' ? 'border-emerald-400 bg-emerald-950/60 text-emerald-200' : 'border-slate-700 bg-slate-900/60 text-slate-400'}`}>
+                                        ⚡ {language === 'es' ? 'Max Dillon evacuado vivo (desbloquea Electro)' : 'Max Dillon evacuated alive (unlocks Electro)'}
+                                    </button>
+                                    <button type="button" onClick={() => setMh3ElectroOutcome('KILLED')} className={`px-3 py-1.5 border rounded-sm font-bold ${mh3ElectroOutcome === 'KILLED' ? 'border-red-400 bg-red-950/60 text-red-200' : 'border-slate-700 bg-slate-900/60 text-slate-400'}`}>
+                                        ☠ {language === 'es' ? 'Max Dillon cayó en la central' : 'Max Dillon fell in the plant'}
+                                    </button>
+                                </div>
+                            )}
+                            {mission.id === 'm_mhm1' && (
+                                <div className="flex flex-wrap gap-2 text-[11px] font-mono">
+                                    <button type="button" onClick={() => setMhm1RecruiterCaptured(true)} className={`px-3 py-1.5 border rounded-sm font-bold ${mhm1RecruiterCaptured ? 'border-emerald-400 bg-emerald-950/60 text-emerald-200' : 'border-slate-700 bg-slate-900/60 text-slate-400'}`}>
+                                        ✓ {language === 'es' ? 'Reclutador apresado (ventaja activa en MHM2)' : 'Recruiter captured (MHM2 bonus active)'}
+                                    </button>
+                                    <button type="button" onClick={() => setMhm1RecruiterCaptured(false)} className={`px-3 py-1.5 border rounded-sm font-bold ${!mhm1RecruiterCaptured ? 'border-amber-400 bg-amber-950/60 text-amber-200' : 'border-slate-700 bg-slate-900/60 text-slate-400'}`}>
+                                        → {language === 'es' ? 'Escapó por el Umbral' : 'Escaped through the Threshold'}
+                                    </button>
+                                </div>
+                            )}
+                            {mission.id === 'm_mhm4' && (
+                                <div className="flex flex-wrap gap-2 text-[11px] font-mono">
+                                    <button type="button" onClick={() => setMhm4WandaOutcome('CAPTURED')} className={`px-3 py-1.5 border rounded-sm font-bold ${mhm4WandaOutcome === 'CAPTURED' ? 'border-emerald-400 bg-emerald-950/60 text-emerald-200' : 'border-slate-700 bg-slate-900/60 text-slate-400'}`}>
+                                        ⛓ {language === 'es' ? 'Capturada viva → Cárcel ARGUS (1 Vial)' : 'Captured alive → ARGUS Prison (1 Vial)'}
+                                    </button>
+                                    <button type="button" onClick={() => setMhm4WandaOutcome('KILLED')} className={`px-3 py-1.5 border rounded-sm font-bold ${mhm4WandaOutcome === 'KILLED' ? 'border-red-400 bg-red-950/60 text-red-200' : 'border-slate-700 bg-slate-900/60 text-slate-400'}`}>
+                                        ☠ {language === 'es' ? 'Abatida en combate (no se desbloquea)' : 'Killed in combat (remains locked)'}
+                                    </button>
+                                </div>
+                            )}
+                            {mission.id === 'm_sh10' && (
+                                <div className="flex flex-wrap gap-2 text-[11px] font-mono">
+                                    <button type="button" onClick={() => setSh10Wing('CRYO')} className={`px-3 py-1.5 border rounded-sm font-bold ${sh10Wing === 'CRYO' ? 'border-cyan-400 bg-cyan-950/60 text-cyan-200' : 'border-slate-700 bg-slate-900/60 text-slate-400'}`}>
+                                        ❄ {language === 'es' ? 'Ala A: Cámara Criogénica (70% Vial)' : 'Wing A: Cryo Chamber (70% Vial)'}
+                                    </button>
+                                    <button type="button" onClick={() => setSh10Wing('STASIS')} className={`px-3 py-1.5 border rounded-sm font-bold ${sh10Wing === 'STASIS' ? 'border-purple-400 bg-purple-950/60 text-purple-200' : 'border-slate-700 bg-slate-900/60 text-slate-400'}`}>
+                                        ⛓ {language === 'es' ? 'Ala B: Cámara de Estasis (0% Vial · Zombi Res 4)' : 'Wing B: Stasis Chamber (0% Vial · Res 4 Zombie)'}
+                                    </button>
+                                </div>
+                            )}
                         </div>
                     )}
 

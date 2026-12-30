@@ -245,6 +245,8 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                     omegaCylinders={state.omegaCylinders}
                     cosmicArc={cosmicArc}
                     playerAlignment={playerAlignment}
+                    campaignChoices={state.campaignChoices}
+                    squadAliases={heroes.filter((h) => h.status !== 'CAPTURED').map((h) => h.alias)}
                     isEditorMode={state.isEditorMode && !publishedPreviewMode}
                     onEdit={canEditMissions ? (mission) => {
                         actions.setMissionToEdit(mission);
@@ -1090,7 +1092,7 @@ const GameContent: React.FC = () => {
 
             <Route path="/intro" element={effectiveAlignment ? <IntroSequence language={lang} playerAlignment={effectiveAlignment} slides={effectiveAlignment === 'ZOMBIE' ? state.introConfig.zombie : state.introConfig.alive} onComplete={() => { actions.setIsStartingCampaign(false); if (state.introMission && !hasCompletedIntroMission) { void actions.syncCampaignMeta(effectiveAlignment, 'mission0'); navigate('/mission0'); } else if (!hasSeenTutorial) { void actions.syncCampaignMeta(effectiveAlignment, 'tutorial'); navigate('/tutorial'); } else { void actions.syncCampaignMeta(effectiveAlignment, 'map'); navigate('/map'); } }} /> : <Navigate to="/" />} />
 
-            <Route path="/mission0" element={(effectiveAlignment && state.introMission) ? <MissionModal mission={state.introMission} isOpen={true} onClose={() => { void actions.syncCampaignMeta(effectiveAlignment, 'map'); navigate('/map'); }} onComplete={async (_missionId, reward) => { await actions.handleMissionComplete(state.introMission!.id, reward); if (reward?.keepModalOpen) return; void actions.syncCampaignMeta(effectiveAlignment, hasSeenTutorial ? 'map' : 'tutorial'); navigate(hasSeenTutorial ? '/map' : '/tutorial'); }} language={lang} isCompleted={hasCompletedIntroMission} canFindMoreVials={state.totalVialsFound < 15} /> : <Navigate to="/map" />} />
+            <Route path="/mission0" element={(effectiveAlignment && state.introMission) ? <MissionModal mission={state.introMission} isOpen={true} onClose={() => { void actions.syncCampaignMeta(effectiveAlignment, 'map'); navigate('/map'); }} onComplete={async (_missionId, reward) => { await actions.handleMissionComplete(state.introMission!.id, reward); if (reward?.keepModalOpen) return; void actions.syncCampaignMeta(effectiveAlignment, hasSeenTutorial ? 'map' : 'tutorial'); navigate(hasSeenTutorial ? '/map' : '/tutorial'); }} language={lang} isCompleted={hasCompletedIntroMission} canFindMoreVials={state.totalVialsFound < 15} campaignChoices={state.campaignChoices} squadAliases={heroes.filter((h) => h.status !== 'CAPTURED').map((h) => h.alias)} /> : <Navigate to="/map" />} />
 
             <Route
                 path="/map"

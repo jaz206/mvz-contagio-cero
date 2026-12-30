@@ -286,6 +286,14 @@ export const useGameLogic = () => {
     const [omegaCylinders, setOmegaCylinders] = useState<number>(0);
     const [totalVialsFound, setTotalVialsFound] = useState<number>(0);
     const [permanentlyZombifiedAliases, setPermanentlyZombifiedAliases] = useState<string[]>([]);
+    const [campaignChoices, setCampaignChoices] = useState<import('../types').CampaignChoices>(() => {
+        try {
+            const raw = localStorage.getItem('mvz_campaign_choices_v1');
+            return raw ? JSON.parse(raw) : {};
+        } catch {
+            return {};
+        }
+    });
 
     const [cosmicArc, setCosmicArc] = useState<CosmicArcState>(() => createDefaultCosmicArc());
     const worldStage: WorldStage = cosmicArc.stage;
@@ -1353,19 +1361,71 @@ export const useGameLogic = () => {
             }
         }
 
+        // Persist key tabletop mission choices (MH2, MH3, MHM1, MHM4, SH10)
+        if (reward?.choices) {
+            setCampaignChoices((prev) => {
+                const merged = { ...prev, ...reward.choices };
+                try {
+                    localStorage.setItem('mvz_campaign_choices_v1', JSON.stringify(merged));
+                } catch {
+                    // Ignore storage errors
+                }
+                return merged;
+            });
+        }
+
+        // If Wanda (Scarlet Witch) was captured alive in MHM4, transfer her directly to the Bunker Security Prison (curable with 1 Vial)
+        if (id === 'm_mhm4' && reward?.choices?.mhm4WandaOutcome === 'CAPTURED' && playerAlignment === 'ALIVE') {
+            const alreadyHasWanda = nextHeroesList.some((h) => normalizeHeroAliasKey(h.alias) === 'scarletwitch');
+            if (!alreadyHasWanda) {
+                const wandaTemplate = GAME_EXPANSIONS.flatMap((exp) => exp.zombieHeroes).find(
+                    (h) => normalizeHeroAliasKey(h.alias) === 'scarletwitch'
+                );
+                const capturedWanda: Hero = wandaTemplate
+                    ? {
+                        ...wandaTemplate,
+                        id: `prisoner_wanda_${Date.now()}`,
+                        templateId: wandaTemplate.id,
+                        alias: 'SCARLET WITCH (Z)',
+                        status: 'CAPTURED',
+                        assignedMissionId: null
+                    }
+                    : {
+                        id: `prisoner_wanda_${Date.now()}`,
+                        name: 'Wanda Maximoff',
+                        alias: 'SCARLET WITCH (Z)',
+                        status: 'CAPTURED',
+                        class: 'BLASTER',
+                        bio: { es: 'Capturada viva en La Casa del Caos (MHM4).', en: 'Captured alive in The House of Chaos (MHM4).' },
+                        stats: { strength: 2, agility: 3, intellect: 5 },
+                        assignedMissionId: null
+                    };
+                nextHeroesList = [...nextHeroesList, capturedWanda];
+                setHeroes(nextHeroesList);
+            }
+            dispatchArgusToast({
+                type: 'success',
+                title: lang === 'es' ? 'WANDA MAXIMOFF (Z) EN CÁRCEL' : 'WANDA MAXIMOFF (Z) IN PRISON',
+                message: lang === 'es'
+                    ? 'Scarlet Witch ha sido trasladada a la Cárcel del Búnker ARGUS. Puedes purificarla con 1 Vial Omega.'
+                    : 'Scarlet Witch has been transferred to ARGUS Security Prison. Cure her with 1 Omega Vial.'
+            });
+        }
+
         // Notify progressive lieutenant unlocks in the Bunker (Canon 29/12: Mysterio, Kraven & Wanda require valid capture, never auto-unlocked on defeat)
         if (playerAlignment === 'ALIVE') {
+            const electroKilled = id === 'm_mh3' && reward?.choices?.mh3ElectroOutcome === 'KILLED';
             const unlockMap: Record<string, { name: string; mission: string; noteEs?: string; noteEn?: string }> = {
                 m_mh3: {
                     name: 'ELECTRO',
                     mission: 'MH3',
-                    noteEs: 'Si lograsteis evacuar con vida a Max Dillon en MH3, ya puedes añadir a ELECTRO al Escuadrón AESIR.',
-                    noteEn: 'If you evacuated Max Dillon alive in MH3, you can now add ELECTRO to Squad AESIR.'
+                    noteEs: 'Max Dillon evacuó con vida en MH3: ya puedes añadir a ELECTRO al Escuadrón AESIR.',
+                    noteEn: 'Max Dillon evacuated alive in MH3: you can now add ELECTRO to Squad AESIR.'
                 },
                 m_mhm2: { name: 'EMMA FROST', mission: 'MHM2' },
                 m_mhm3: { name: 'BEAST', mission: 'MHM3' }
             };
-            const unlocked = unlockMap[id];
+            const unlocked = electroKilled ? undefined : unlockMap[id];
             if (unlocked) {
                 dispatchArgusToast({
                     type: 'info',
@@ -1883,6 +1943,7 @@ export const useGameLogic = () => {
             omegaCylinders,
             totalVialsFound,
             permanentlyZombifiedAliases,
+            campaignChoices,
             worldStage,
             cosmicArc,
             revealEpoch,

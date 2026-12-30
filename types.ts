@@ -53,6 +53,15 @@ export interface ImageParams {
 
 export type I18nString = string | { es: string; en: string };
 
+export interface CampaignChoices {
+  mh2SavedHero?: string;
+  mh2LostHero?: string;
+  mh3ElectroOutcome?: 'RESCUED' | 'KILLED';
+  mhm1RecruiterCaptured?: boolean;
+  mhm4WandaOutcome?: 'CAPTURED' | 'KILLED';
+  sh10Wing?: 'CRYO' | 'STASIS';
+}
+
 export interface MissionCompletionReward {
   foundCureVial?: boolean;
   keepModalOpen?: boolean;
@@ -60,6 +69,8 @@ export interface MissionCompletionReward {
   surferRepelled?: boolean;
   /** True if players captured Silver Surfer using Agarre (Res 4 = 8 tokens). */
   surferCaptured?: boolean;
+  /** Persistent tabletop choices logged when completing key campaign missions (MH2, MH3, MHM1, MHM4, SH10). */
+  choices?: Partial<CampaignChoices>;
 }
 
 export interface HeroPlayableSheet {

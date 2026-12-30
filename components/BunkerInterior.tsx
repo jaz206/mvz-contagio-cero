@@ -1022,18 +1022,11 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                             </div>
                         </div>
 
-                        <button
-                            onClick={handleSearchAllies}
-                            disabled={!onSearchAllies || omegaCylinders <= 0}
-                            className={`mt-3 w-full border px-3 py-2.5 text-[9px] font-black uppercase tracking-[0.18em] transition-all rounded-sm ${!onSearchAllies || omegaCylinders <= 0
-                                ? 'cursor-not-allowed border-slate-800 bg-slate-900/40 text-slate-500'
-                                : 'border-cyan-500/80 bg-cyan-950/40 text-cyan-200 hover:bg-cyan-400 hover:text-black'
-                                }`}
-                        >
+                        <div className="mt-3 rounded-sm border border-cyan-900/50 bg-slate-950/60 px-3 py-2 text-[9.5px] font-sans leading-snug text-slate-400">
                             {isSpanishLanguage(language)
-                                ? 'RASTREO CEREBRO (-1 VIAL)'
-                                : 'CEREBRO TRACKING (-1 VIAL)'}
-                        </button>
+                                ? 'Los 15 Viales Omega se reservan exclusivamente para purificar Héroes Zombis capturados (1 Vial estándar · 3 Viales para Hulk).'
+                                : 'All 15 Omega Vials are reserved exclusively to cure captured Zombie Heroes (1 standard Vial · 3 Vials for Hulk).'}
+                        </div>
                         {onAddTestVial && omegaCylinders < 15 && (
                             <button
                                 type="button"
