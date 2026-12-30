@@ -46,6 +46,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
     useEffect(() => {
         if (authError) {
+            clearPendingTimers();
+            setScanning(false);
+            setSuccess(false);
+            setScanProgress(0);
+            setActiveMode(null);
             setError(authError);
             if (onClearAuthError) {
                 onClearAuthError();
@@ -75,17 +80,20 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         try {
             const signedUser = await signInWithGoogle();
             if (signedUser) {
-                setScanProgress(100);
-                setScanning(false);
-                setSuccess(true);
+                // Keep scanning state active until App.tsx finishes access-control validation
+                // and either unmounts LoginScreen or returns an authError.
+                setScanProgress(92);
             } else {
                 setScanning(false);
                 setScanProgress(0);
+                setActiveMode(null);
             }
         } catch (err: unknown) {
             const message = err instanceof Error ? err.message : t.login.error;
             setScanning(false);
+            setSuccess(false);
             setScanProgress(0);
+            setActiveMode(null);
             setError(message || t.login.error);
         }
     };
@@ -316,7 +324,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                                 </div>
                             )}
 
-                            {success && (
+                            {success && !error && (
                                 <div className="flex items-center gap-2 text-emerald-400 font-mono font-bold tracking-[0.2em] text-xs uppercase">
                                     <svg aria-hidden="true" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                                         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
