@@ -336,6 +336,7 @@ export const useGameLogic = () => {
     const authLoadTokenRef = useRef(0);
     const currentPathRef = useRef(location.pathname);
     const guestSessionRef = useRef(isGuest);
+    const navigateRef = useRef(navigate);
 
     useEffect(() => {
         currentPathRef.current = location.pathname;
@@ -344,6 +345,10 @@ export const useGameLogic = () => {
     useEffect(() => {
         guestSessionRef.current = isGuest;
     }, [isGuest]);
+
+    useEffect(() => {
+        navigateRef.current = navigate;
+    }, [navigate]);
 
     const persistCampaignMeta = useCallback(async (alignment: 'ALIVE' | 'ZOMBIE' | null, flowStep: FlowStep | null) => {
         const uid = user?.uid;
@@ -517,7 +522,7 @@ export const useGameLogic = () => {
                 setIsEditorMode(false);
                 setIsFullAdmin(false);
                 if (!guestSessionRef.current) {
-                    navigate('/');
+                    navigateRef.current('/');
                 } else {
                     // Restore Guest/Local session alignment on F5 so cached squad & progress hydrate without forcing re-login
                     const storedGuestAlignment = getStoredAlignment() || 'ALIVE';
@@ -660,7 +665,7 @@ export const useGameLogic = () => {
                     if (hasLoadedCampaign) {
                         writeCampaignCache(campaignHeroes, campaignCompletedMissions, campaignOmega, currentUser.uid, preferredAlignment);
                     }
-                    if (!preserveBunkerRoute()) navigate('/map');
+                    if (!preserveBunkerRoute()) navigateRef.current('/map');
                     setLoading(false);
                 } catch (error) {
                     console.error('Error al asegurar la cuenta de administrador', error);
@@ -708,7 +713,7 @@ export const useGameLogic = () => {
                 setIsStartingCampaign(false);
                 setPlayerAlignment(null);
                 setLoading(false);
-                navigate('/');
+                navigateRef.current('/');
                 return;
             }
 
@@ -735,7 +740,7 @@ export const useGameLogic = () => {
                         saveFlowStep('story', currentUser.uid);
                         await saveUserCampaignMeta(currentUser.uid, { alignment: null, flowStep: 'story' });
                         if (isStaleLoad()) return;
-                        if (!preserveBunkerRoute()) navigate('/story');
+                        if (!preserveBunkerRoute()) navigateRef.current('/story');
                         setLoading(false);
                         return;
                     }
@@ -758,7 +763,7 @@ export const useGameLogic = () => {
                                     : savedFlowStep === 'tutorial'
                                         ? '/tutorial'
                                         : '/map';
-                        navigate(testerRoute);
+                        navigateRef.current(testerRoute);
                     }
                     setLoading(false);
                     return;
@@ -772,7 +777,7 @@ export const useGameLogic = () => {
                 if (hasLoadedCampaign) {
                     writeCampaignCache(campaignHeroes, campaignCompletedMissions, campaignOmega, currentUser.uid, preferredAlignment);
                 }
-                if (!preserveBunkerRoute()) navigate('/map');
+                if (!preserveBunkerRoute()) navigateRef.current('/map');
                 setLoading(false);
                 return;
             }
@@ -800,7 +805,7 @@ export const useGameLogic = () => {
                 setStartStoryAtChoice(false);
                 setPlayerAlignment(null);
                 await saveUserCampaignMeta(currentUser.uid, { alignment: null, flowStep: 'story' });
-                if (!preserveBunkerRoute()) navigate('/story');
+                if (!preserveBunkerRoute()) navigateRef.current('/story');
                 setLoading(false);
                 return;
             }
@@ -815,14 +820,14 @@ export const useGameLogic = () => {
                             : savedFlowStep === 'tutorial'
                                 ? '/tutorial'
                                 : '/map';
-                navigate(playerRoute);
+                navigateRef.current(playerRoute);
             }
             setLoading(false);
             return;
         });
 
         return () => unsubscribe();
-    }, [navigate, loginAccessLoaded, loginAccessMode]);
+    }, [loginAccessLoaded, loginAccessMode]);
 
     useEffect(() => {
         const loadMissions = async () => {
@@ -996,7 +1001,7 @@ export const useGameLogic = () => {
             localStorage.removeItem(getSetupDoneKey());
         }
 
-        navigate('/setup', { replace: true });
+        navigate('/setup', { replace: true, state: { alignment: choice } });
     };
 
     const handleExpansionConfirm = async (selectedHeroes: Hero[]) => {

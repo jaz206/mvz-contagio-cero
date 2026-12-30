@@ -948,7 +948,12 @@ const GameContent: React.FC = () => {
     const [showGuideOverlay, setShowGuideOverlay] = React.useState(false);
     const { loading, loadingAuth, lang, playerAlignment, heroes, completedMissionIds, omegaCylinders, worldStage, isEditorMode, surferTurnCount, isFullAdmin, staffPermissions } = state;
     const routeAlignment = (location.state as { alignment?: 'ALIVE' | 'ZOMBIE' } | null)?.alignment || null;
-    const effectiveAlignment = playerAlignment || routeAlignment;
+    const storedAlignmentRaw = state.user
+        ? localStorage.getItem(`shield_alignment_${state.user.uid}`)
+        : localStorage.getItem('shield_alignment_guest');
+    const storedAlignment = (storedAlignmentRaw === 'ALIVE' || storedAlignmentRaw === 'ZOMBIE') ? storedAlignmentRaw : null;
+    const effectiveAlignment = playerAlignment || routeAlignment || storedAlignment;
+    const missingAlignmentFallback = (state.user || state.isGuest) ? '/story' : '/';
 
     const canCreateMissions = staffPermissions.missions.create;
     const canManageMissions = staffPermissions.missions.view || staffPermissions.missions.create || staffPermissions.missions.edit || staffPermissions.missions.delete;
@@ -1094,9 +1099,9 @@ const GameContent: React.FC = () => {
 
             <Route path="/story" element={<StoryMode language={lang} slides={state.storyConfig.slides} onComplete={actions.handleStoryChoice} onSkip={() => { actions.setStartStoryAtChoice(true); void actions.syncCampaignMeta(playerAlignment || null, 'story'); navigate('/story', { replace: true }); }} startAtChoice={state.startStoryAtChoice} />} />
 
-            <Route path="/setup" element={effectiveAlignment ? (shouldSkipSetup ? <Navigate to={setupExitRoute} replace /> : <ExpansionSelector language={lang} playerAlignment={effectiveAlignment} onConfirm={actions.handleExpansionConfirm} onBack={() => { actions.setPlayerAlignment(null); actions.setStartStoryAtChoice(true); void actions.syncCampaignMeta(null, 'story'); navigate('/story'); }} ownedExpansions={state.ownedExpansions} onToggleExpansion={actions.toggleExpansion} onToggleAllExpansions={actions.toggleAllExpansions} />) : <Navigate to="/" />} />
+            <Route path="/setup" element={effectiveAlignment ? (shouldSkipSetup ? <Navigate to={setupExitRoute} replace /> : <ExpansionSelector language={lang} playerAlignment={effectiveAlignment} onConfirm={actions.handleExpansionConfirm} onBack={() => { actions.setPlayerAlignment(null); actions.setStartStoryAtChoice(true); void actions.syncCampaignMeta(null, 'story'); navigate('/story'); }} ownedExpansions={state.ownedExpansions} onToggleExpansion={actions.toggleExpansion} onToggleAllExpansions={actions.toggleAllExpansions} />) : <Navigate to={missingAlignmentFallback} replace />} />
 
-            <Route path="/intro" element={effectiveAlignment ? <IntroSequence language={lang} playerAlignment={effectiveAlignment} slides={effectiveAlignment === 'ZOMBIE' ? state.introConfig.zombie : state.introConfig.alive} onComplete={() => { actions.setIsStartingCampaign(false); if (state.introMission && !hasCompletedIntroMission) { void actions.syncCampaignMeta(effectiveAlignment, 'mission0'); navigate('/mission0'); } else if (!hasSeenTutorial) { void actions.syncCampaignMeta(effectiveAlignment, 'tutorial'); navigate('/tutorial'); } else { void actions.syncCampaignMeta(effectiveAlignment, 'map'); navigate('/map'); } }} /> : <Navigate to="/" />} />
+            <Route path="/intro" element={effectiveAlignment ? <IntroSequence language={lang} playerAlignment={effectiveAlignment} slides={effectiveAlignment === 'ZOMBIE' ? state.introConfig.zombie : state.introConfig.alive} onComplete={() => { actions.setIsStartingCampaign(false); if (state.introMission && !hasCompletedIntroMission) { void actions.syncCampaignMeta(effectiveAlignment, 'mission0'); navigate('/mission0'); } else if (!hasSeenTutorial) { void actions.syncCampaignMeta(effectiveAlignment, 'tutorial'); navigate('/tutorial'); } else { void actions.syncCampaignMeta(effectiveAlignment, 'map'); navigate('/map'); } }} /> : <Navigate to={missingAlignmentFallback} replace />} />
 
             <Route path="/mission0" element={(effectiveAlignment && state.introMission) ? <MissionModal mission={state.introMission} isOpen={true} onClose={() => { void actions.syncCampaignMeta(effectiveAlignment, 'map'); navigate('/map'); }} onComplete={async (_missionId, reward) => { await actions.handleMissionComplete(state.introMission!.id, reward); if (reward?.keepModalOpen) return; void actions.syncCampaignMeta(effectiveAlignment, hasSeenTutorial ? 'map' : 'tutorial'); navigate(hasSeenTutorial ? '/map' : '/tutorial'); }} language={lang} isCompleted={hasCompletedIntroMission} canFindMoreVials={state.totalVialsFound < 15} campaignChoices={state.campaignChoices} squadAliases={heroes.filter((h) => h.status !== 'CAPTURED').map((h) => h.alias)} hasBiometricSlots={hasMissionBiometricSlots(state.introMission.id)} biometricAssignment={state.missionBiometrics[state.introMission.id]} onDeployBiometrics={actions.handleDeployMissionBiometrics} onRevealBiometricSlot={actions.handleRevealBiometricSlot} /> : <Navigate to="/map" />} />
 
