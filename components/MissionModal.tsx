@@ -631,8 +631,8 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                                 </div>
                                 <p className="text-slate-200 leading-relaxed">
                                     {language === 'es'
-                                        ? 'Baraja las 6 Cartas de Aparición de Doom Bots (#DB1 a #DB6) en el Mazo de Aparición (6–8 minis). Perfil: 1 Acc · Res 2 · Rayo Repulsor Alcance 0–1 (1 Herida) · +2 PX · Escudo Doombot en Zona de Doom.'
-                                        : 'Shuffle the 6 Doom Bot Spawn Cards (#DB1 to #DB6) into the Spawn Deck (6–8 minis). Profile: 1 Act · Toughness 2 · Repulsor Beam Range 0–1 (1 Wound) · +2 XP · Doombot Shield in Doom\'s Zone.'}
+                                        ? `Setup Turno 1: coloca ${mission.id.startsWith('m_mhd') ? '2 Doom Bots en Zona de Doom' : '1 Doom Bot en el Spawn más cercano al objetivo'} y baraja las 8 Cartas (#DB1–#DB8, 8–10 minis). Perfil: 1 Acc · Res 2 · Rayo 0–1 (1 Herida; sin LdV avanza al Héroe más cercano) · +2 PX · Escudo Doombot.`
+                                        : `Turn 1 Setup: place ${mission.id.startsWith('m_mhd') ? '2 Doom Bots in Doom\'s Zone' : '1 Doom Bot at the Spawn nearest the objective'} and shuffle all 8 Cards (#DB1–#DB8, 8–10 minis). Profile: 1 Act · Res 2 · Beam 0–1 (1 Wound; moves toward nearest Hero) · +2 XP · Doombot Shield.`}
                                 </p>
                             </div>
                         </div>

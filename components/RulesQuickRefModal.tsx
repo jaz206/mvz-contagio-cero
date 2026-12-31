@@ -173,7 +173,7 @@ export const RulesQuickRefModal: React.FC<RulesQuickRefModalProps> = ({
                                     </h3>
                                     <ul className="space-y-1.5 text-xs text-slate-300 leading-relaxed">
                                         <li><strong className="text-white">Expansiones Oficiales:</strong> Marca las cajas que posees en el selector ARGUS. La Web amplía el Escuadrón AESIR, el Escáner Biométrico y activa <strong>Silver Surfer → Galactus</strong> si tienes Galactus.</li>
-                                        <li><strong className="text-white">Módulos Opcionales (3D / Custom):</strong> Activa <strong>Doom Bots de Latveria</strong> en el selector de expansiones para desplegar su mini-mazo de 6 cartas en todo el reino de Doomsberg (<code>MHD1–MHD4</code> y <code>SH07–SH09</code>).</li>
+                                        <li><strong className="text-white">Módulos Opcionales (3D / Custom):</strong> Activa <strong>Doom Bots de Latveria</strong> en el selector de expansiones para desplegar su Guardia Blindada (Setup Turno 1 + 8 cartas) en todo el reino de Doomsberg (<code>MHD1–MHD4</code> y <code>SH07–SH09</code>).</li>
                                     </ul>
                                 </section>
                             </div>
@@ -184,7 +184,7 @@ export const RulesQuickRefModal: React.FC<RulesQuickRefModalProps> = ({
                                         🤖 {language === 'es' ? 'Módulo Opcional: Doom Bots de Latveria (MHD1–MHD4 · SH07–SH09)' : 'Optional Module: Doom Bots of Latveria (MHD1–MHD4 · SH07–SH09)'}
                                     </h3>
                                     <span className={`px-2 py-0.5 text-[9px] font-mono font-black uppercase border rounded-sm ${hasDoomBotsModule ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-slate-600 bg-slate-950/60 text-slate-400'}`}>
-                                        {hasDoomBotsModule ? (language === 'es' ? 'ACTIVO EN TU CAMPAÑA' : 'ACTIVE') : (language === 'es' ? 'OPCIONAL (6–8 MINIS)' : 'OPTIONAL (6–8 MINIS)')}
+                                        {hasDoomBotsModule ? (language === 'es' ? 'ACTIVO EN TU CAMPAÑA' : 'ACTIVE') : (language === 'es' ? 'OPCIONAL (8–10 MINIS)' : 'OPTIONAL (8–10 MINIS)')}
                                     </span>
                                 </div>
                                 <div className="flex flex-col sm:flex-row items-start gap-3">
@@ -195,13 +195,13 @@ export const RulesQuickRefModal: React.FC<RulesQuickRefModalProps> = ({
                                     />
                                     <div className="space-y-2 flex-1 min-w-0">
                                         <p className="text-xs text-slate-300 leading-relaxed">
-                                            <strong className="text-white">Perfil Unificado:</strong> 1 Acción · <strong className="text-emerald-300">Res 2</strong> · <strong className="text-cyan-300">Rayo Repulsor Alcance 0–1</strong> (1 Herida) · <strong className="text-amber-300">+2 PX</strong>. Prioridad: 1. Brutos/Doom Bots. En Zona de Doom actúan como <strong>Escudo Doombot</strong> (y en <code>MHD2–MHD4</code> explotan con 5–6 al morir). Si faltan minis al aparecer: Activación Extra de todos los Doom Bots.
+                                            <strong className="text-white">Perfil Unificado:</strong> 1 Acción · <strong className="text-emerald-300">Res 2</strong> · <strong className="text-cyan-300">Rayo Repulsor Alcance 0–1</strong> (1 Herida; sin LdV avanza hacia el <strong>Superhéroe más cercano</strong>) · <strong className="text-amber-300">+2 PX</strong>. <strong className="text-white">Setup Turno 1:</strong> 2 en Zona de Doom (<code>MHD1–4</code>) o 1 en Spawn cercano (<code>SH07–09</code>). Prioridad 1 junto a Brutos · <strong>Escudo Doombot</strong> · Adaptación (<code>MHD2–4</code>): 1d6 con <strong>6</strong> explota (1 Herida).
                                         </p>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] font-mono text-slate-300">
-                                            <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-emerald-300">#DB1/#DB2 Patrulla (×2):</strong> Az 1 · Am 1 · Na 2 · Ro 2</div>
-                                            <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-emerald-300">#DB3/#DB4 Repulsor (×2):</strong> Az 1 · Am 2 · Na 2 · Ro 3</div>
-                                            <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-emerald-300">#DB5 Escolta (×1):</strong> Az 1 · Am 1(+1 Doom) · Na 2(+1) · Ro 2(+2)</div>
-                                            <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-amber-300">#DB6 Avance Impetuoso (×1):</strong> Aparecen y luego se activan</div>
+                                            <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-emerald-300">#DB1–#DB3 Patrulla (×3):</strong> Az 1 · Am 1 · Na 2 · Ro 2</div>
+                                            <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-emerald-300">#DB4–#DB6 Repulsor (×3):</strong> Az 1 · Am 2 · Na 2 · Ro 3</div>
+                                            <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-emerald-300">#DB7 Escolta (×1):</strong> Az 1 · Am 1(+1 Doom) · Na 2(+1) · Ro 2(+2)</div>
+                                            <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-amber-300">#DB8 Avance Impetuoso (×1):</strong> Aparecen y luego se activan</div>
                                         </div>
                                     </div>
                                 </div>
