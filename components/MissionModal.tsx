@@ -619,15 +619,22 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                     )}
 
                     {!showOutcome && hasDoomBotsModule && ['m_mhd1', 'm_mhd2', 'm_mhd3', 'm_mhd4', 'm_sh07', 'm_sh08', 'm_sh09'].includes(mission.id) && (
-                        <div className="mb-4 px-3.5 py-2.5 border border-emerald-400/70 bg-emerald-950/35 rounded-sm text-[11px] font-mono text-emerald-100 space-y-1">
-                            <div className="font-black tracking-wider text-emerald-300 uppercase">
-                                🤖 {language === 'es' ? 'MÓDULO EXTRA ACTIVO // DOOM BOTS DE LATVERIA' : 'OPTIONAL MODULE ACTIVE // DOOM BOTS OF LATVERIA'}
+                        <div className="mb-4 px-3.5 py-2.5 border border-emerald-400/70 bg-emerald-950/35 rounded-sm text-[11px] font-mono text-emerald-100 flex items-center gap-3">
+                            <img
+                                src="/images/doombot-card-base.jpg"
+                                alt="Doom Bots"
+                                className="w-11 h-16 object-cover rounded-[3px] border border-emerald-400/60 shrink-0 shadow-md"
+                            />
+                            <div className="space-y-1 min-w-0">
+                                <div className="font-black tracking-wider text-emerald-300 uppercase">
+                                    🤖 {language === 'es' ? 'MÓDULO EXTRA ACTIVO // DOOM BOTS DE LATVERIA' : 'OPTIONAL MODULE ACTIVE // DOOM BOTS OF LATVERIA'}
+                                </div>
+                                <p className="text-slate-200 leading-relaxed">
+                                    {language === 'es'
+                                        ? 'Baraja las 6 Cartas de Aparición de Doom Bots (#DB1 a #DB6) en el Mazo de Aparición (6–8 minis). Perfil: 1 Acc · Res 2 · Rayo Repulsor Alcance 0–1 (1 Herida) · +2 PX · Escudo Doombot en Zona de Doom.'
+                                        : 'Shuffle the 6 Doom Bot Spawn Cards (#DB1 to #DB6) into the Spawn Deck (6–8 minis). Profile: 1 Act · Toughness 2 · Repulsor Beam Range 0–1 (1 Wound) · +2 XP · Doombot Shield in Doom\'s Zone.'}
+                                </p>
                             </div>
-                            <p className="text-slate-200 leading-relaxed">
-                                {language === 'es'
-                                    ? 'Baraja las 6 Cartas de Aparición de Doom Bots (DB-01 a DB-06) en el Mazo de Aparición (6–8 minis). Perfil: 1 Acc · Res 2 · Rayo Repulsor Alcance 0–1 (1 Herida) · +2 PX · Escudo Doombot en Zona de Doom.'
-                                    : 'Shuffle the 6 Doom Bot Spawn Cards (DB-01 to DB-06) into the Spawn Deck (6–8 minis). Profile: 1 Act · Toughness 2 · Repulsor Beam Range 0–1 (1 Wound) · +2 XP · Doombot Shield in Doom\'s Zone.'}
-                            </p>
                         </div>
                     )}
 

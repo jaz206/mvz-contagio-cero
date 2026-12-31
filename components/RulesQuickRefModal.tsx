@@ -187,14 +187,23 @@ export const RulesQuickRefModal: React.FC<RulesQuickRefModalProps> = ({
                                         {hasDoomBotsModule ? (language === 'es' ? 'ACTIVO EN TU CAMPAÑA' : 'ACTIVE') : (language === 'es' ? 'OPCIONAL (6–8 MINIS)' : 'OPTIONAL (6–8 MINIS)')}
                                     </span>
                                 </div>
-                                <p className="text-xs text-slate-300 leading-relaxed">
-                                    <strong className="text-white">Perfil Unificado:</strong> 1 Acción · <strong className="text-emerald-300">Res 2</strong> · <strong className="text-cyan-300">Rayo Repulsor Alcance 0–1</strong> (1 Herida) · <strong className="text-amber-300">+2 PX</strong>. Prioridad: 1. Brutos/Doom Bots. En Zona de Doom actúan como <strong>Escudo Doombot</strong> (y en <code>MHD2–MHD4</code> explotan con 5–6 al morir). Si faltan minis al aparecer: Activación Extra de todos los Doom Bots.
-                                </p>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] font-mono text-slate-300">
-                                    <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-emerald-300">DB-01/02 Patrulla (×2):</strong> Az 1 · Am 1 · Na 2 · Ro 2</div>
-                                    <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-emerald-300">DB-03/04 Repulsor (×2):</strong> Az 1 · Am 2 · Na 2 · Ro 3</div>
-                                    <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-emerald-300">DB-05 Escolta (×1):</strong> Az 1 · Am 1(+1 Doom) · Na 2(+1) · Ro 2(+2)</div>
-                                    <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-amber-300">DB-06 Protocolo (×1):</strong> Az 1 · Am/Na/Ro ¡Activación Extra!</div>
+                                <div className="flex flex-col sm:flex-row items-start gap-3">
+                                    <img
+                                        src="/images/doombot-card-base.jpg"
+                                        alt="Carta Doom Bots"
+                                        className="w-20 h-[122px] object-cover rounded-[4px] border border-emerald-400/70 shadow-lg shrink-0"
+                                    />
+                                    <div className="space-y-2 flex-1 min-w-0">
+                                        <p className="text-xs text-slate-300 leading-relaxed">
+                                            <strong className="text-white">Perfil Unificado:</strong> 1 Acción · <strong className="text-emerald-300">Res 2</strong> · <strong className="text-cyan-300">Rayo Repulsor Alcance 0–1</strong> (1 Herida) · <strong className="text-amber-300">+2 PX</strong>. Prioridad: 1. Brutos/Doom Bots. En Zona de Doom actúan como <strong>Escudo Doombot</strong> (y en <code>MHD2–MHD4</code> explotan con 5–6 al morir). Si faltan minis al aparecer: Activación Extra de todos los Doom Bots.
+                                        </p>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] font-mono text-slate-300">
+                                            <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-emerald-300">#DB1/#DB2 Patrulla (×2):</strong> Az 1 · Am 1 · Na 2 · Ro 2</div>
+                                            <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-emerald-300">#DB3/#DB4 Repulsor (×2):</strong> Az 1 · Am 2 · Na 2 · Ro 3</div>
+                                            <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-emerald-300">#DB5 Escolta (×1):</strong> Az 1 · Am 1(+1 Doom) · Na 2(+1) · Ro 2(+2)</div>
+                                            <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-amber-300">#DB6 Avance Impetuoso (×1):</strong> Aparecen y luego se activan</div>
+                                        </div>
+                                    </div>
                                 </div>
                             </section>
 
