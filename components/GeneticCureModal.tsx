@@ -148,14 +148,14 @@ export const GeneticCureModal: React.FC<GeneticCureModalProps> = ({
 
     return createPortal(
         <div
-            className="fixed inset-0 z-[1150] flex items-center justify-center bg-slate-950/92 p-4 backdrop-blur-lg animate-fade-in"
+            className="fixed inset-0 z-[1150] flex items-center justify-center bg-slate-950/92 p-2.5 sm:p-4 backdrop-blur-lg animate-fade-in"
             role="dialog"
             aria-modal="true"
             aria-label={isCure ? 'Protocolo de Cura Genética' : 'Protocolo de Infección'}
         >
-            <div className={`relative w-full max-w-3xl overflow-hidden rounded-sm border-2 bg-[#050b16] font-mono ${accentBorder}`}>
+            <div className={`relative w-full max-w-3xl max-h-[94dvh] flex flex-col overflow-hidden rounded-sm border-2 bg-[#050b16] font-mono ${accentBorder}`}>
                 {/* Header */}
-                <div className={`flex items-center justify-between border-b px-5 py-3 ${isCure ? 'border-cyan-800 bg-cyan-950/50' : 'border-lime-800 bg-lime-950/50'}`}>
+                <div className={`shrink-0 flex items-center justify-between border-b px-4 sm:px-5 py-2.5 sm:py-3 ${isCure ? 'border-cyan-800 bg-cyan-950/50' : 'border-lime-800 bg-lime-950/50'}`}>
                     <div className="flex items-center gap-2.5">
                         <span className={`h-2.5 w-2.5 rounded-full animate-pulse ${isCure ? 'bg-cyan-400' : 'bg-lime-400'}`} />
                         <span className={`text-[11px] font-black uppercase tracking-[0.25em] ${isCure ? 'text-cyan-200' : 'text-lime-200'}`}>
@@ -181,11 +181,11 @@ export const GeneticCureModal: React.FC<GeneticCureModalProps> = ({
                     />
                 </div>
 
-                {/* Main Split Chamber */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-5 p-6">
+                {/* Main Split Chamber (scrollable on small screens so nothing ever clips) */}
+                <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 p-4 sm:p-6">
                     {/* Left: Portrait Laser Wipe Chamber */}
                     <div className="md:col-span-5 flex flex-col items-center">
-                        <div className={`relative w-full max-w-[240px] aspect-[3/4] overflow-hidden rounded-sm border-2 bg-black ${isCure ? 'border-cyan-500/70' : 'border-lime-500/70'}`}>
+                        <div className={`relative w-full max-w-[148px] sm:max-w-[200px] md:max-w-[240px] aspect-[3/4] overflow-hidden rounded-sm border-2 bg-black ${isCure ? 'border-cyan-500/70' : 'border-lime-500/70'}`}>
                             {/* Before Image */}
                             <img
                                 src={payload.beforeImageUrl}
@@ -303,7 +303,7 @@ export const GeneticCureModal: React.FC<GeneticCureModalProps> = ({
                         </div>
 
                         {/* Biometric ECG Monitor */}
-                        <div className="border border-slate-800 bg-slate-950/90 p-4 rounded-sm">
+                        <div className="border border-slate-800 bg-slate-950/90 p-3 sm:p-4 rounded-sm">
                             <div className="flex justify-between items-center text-[9px] font-bold uppercase tracking-widest mb-2">
                                 <span className="text-slate-400">
                                     {isCure ? (isEs ? 'ESTABILIDAD CELULAR' : 'CELLULAR STABILITY') : (isEs ? 'SATURACIÓN DEL HAMBRE' : 'HUNGER SATURATION')}
@@ -312,7 +312,7 @@ export const GeneticCureModal: React.FC<GeneticCureModalProps> = ({
                                     {stabilityPct}%
                                 </span>
                             </div>
-                            <svg viewBox="0 0 320 46" className="w-full h-11" aria-hidden="true">
+                            <svg viewBox="0 0 320 46" className="w-full h-10 sm:h-11" aria-hidden="true">
                                 <path
                                     d={
                                         phase < 3
@@ -326,36 +326,36 @@ export const GeneticCureModal: React.FC<GeneticCureModalProps> = ({
                                 />
                             </svg>
                         </div>
-
-                        {/* Tabletop Reminder + Confirm Button */}
-                        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
-                            <p className="font-sans text-[11px] text-slate-300 leading-snug">
-                                {isCure
-                                    ? (isEs
-                                        ? 'Regla de campaña: este héroe vuelve al Escuadrón AESIR con su ÚLTIMA OPORTUNIDAD (si cae de nuevo será irrecuperable).'
-                                        : 'Campaign rule: hero returns to AESIR Squad on their LAST CHANCE (a second fall is irreversible).')
-                                    : (isEs
-                                        ? 'El sujeto ha sido asimilado por la Horda y está listo para desplegarse.'
-                                        : 'Subject assimilated into the Horde and ready to deploy.')}
-                            </p>
-                            <button
-                                type="button"
-                                disabled={!finished}
-                                onClick={() => onComplete(payload)}
-                                className={`shrink-0 px-6 py-2.5 border-2 text-xs font-black uppercase tracking-[0.2em] transition-all rounded-sm ${
-                                    finished
-                                        ? (isCure
-                                            ? 'border-emerald-300 bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_25px_rgba(16,185,129,0.5)]'
-                                            : 'border-lime-300 bg-lime-500 hover:bg-lime-400 text-slate-950 shadow-[0_0_25px_rgba(132,204,22,0.5)]')
-                                        : 'border-slate-700 bg-slate-900 text-slate-500 cursor-wait'
-                                }`}
-                            >
-                                {finished
-                                    ? (isEs ? 'INCORPORAR AL ESCUADRÓN' : 'DEPLOY TO SQUAD')
-                                    : (isEs ? 'PROCESANDO...' : 'PROCESSING...')}
-                            </button>
-                        </div>
                     </div>
+                </div>
+
+                {/* Pinned Footer: Always visible & tappable on mobile so cured heroes always transfer to Squad */}
+                <div className="shrink-0 border-t border-slate-800 bg-slate-950/95 px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+                    <p className="font-sans text-[10.5px] sm:text-[11px] text-slate-300 leading-snug text-center sm:text-left">
+                        {isCure
+                            ? (isEs
+                                ? 'Regla de campaña: este héroe vuelve al Escuadrón AESIR con su ÚLTIMA OPORTUNIDAD (si cae de nuevo será irrecuperable).'
+                                : 'Campaign rule: hero returns to AESIR Squad on their LAST CHANCE (a second fall is irreversible).')
+                            : (isEs
+                                ? 'El sujeto ha sido asimilado por la Horda y está listo para desplegarse.'
+                                : 'Subject assimilated into the Horde and ready to deploy.')}
+                    </p>
+                    <button
+                        type="button"
+                        disabled={!finished}
+                        onClick={() => onComplete(payload)}
+                        className={`w-full sm:w-auto shrink-0 px-6 py-2.5 border-2 text-xs font-black uppercase tracking-[0.2em] transition-all rounded-sm ${
+                            finished
+                                ? (isCure
+                                    ? 'border-emerald-300 bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_25px_rgba(16,185,129,0.5)]'
+                                    : 'border-lime-300 bg-lime-500 hover:bg-lime-400 text-slate-950 shadow-[0_0_25px_rgba(132,204,22,0.5)]')
+                                : 'border-slate-700 bg-slate-900 text-slate-500 cursor-wait'
+                        }`}
+                    >
+                        {finished
+                            ? (isEs ? 'INCORPORAR AL ESCUADRÓN' : 'DEPLOY TO SQUAD')
+                            : (isEs ? 'PROCESANDO...' : 'PROCESSING...')}
+                    </button>
                 </div>
             </div>
         </div>,

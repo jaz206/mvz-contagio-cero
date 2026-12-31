@@ -349,7 +349,7 @@ export const MissionModal: React.FC<MissionModalProps> = ({
             : 'border-cyan-500/50 shadow-cyan-900/20';
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-6" role="dialog" aria-modal="true" aria-label={mission.title}>
+        <div className="fixed inset-0 z-[140] flex items-center justify-center p-2 sm:p-4 md:p-6" role="dialog" aria-modal="true" aria-label={mission.title}>
             <div
                 className="absolute inset-0 bg-slate-950/75 backdrop-blur-md"
                 onClick={
@@ -367,7 +367,7 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                 />
             )}
 
-            <div className={`relative w-full max-w-4xl glass-panel shadow-[0_0_80px_rgba(0,0,0,0.75)] flex flex-col max-h-[90vh] overflow-hidden rounded-sm ${accentBorder}`}>
+            <div className={`relative w-full max-w-4xl glass-panel shadow-[0_0_80px_rgba(0,0,0,0.75)] flex flex-col max-h-[94dvh] overflow-hidden rounded-sm ${accentBorder}`}>
                 <div className={`border-b px-6 py-4 flex justify-between items-center relative ${isCompleted || reportSuccess ? 'bg-emerald-950/40 border-emerald-600/40' : isBossMission ? 'bg-purple-950/35 border-purple-500/40' : 'bg-cyan-950/30 border-cyan-600/40'}`}>
                     <div className={`absolute top-0 left-0 w-36 h-1 ${isCompleted || reportSuccess ? 'bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.6)]' : isBossMission ? 'bg-purple-400 shadow-[0_0_10px_rgba(192,132,252,0.6)]' : 'bg-cyan-400 shadow-[0_0_10px_rgba(34,211,238,0.6)]'}`} />
 

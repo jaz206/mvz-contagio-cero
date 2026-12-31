@@ -904,8 +904,8 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                 </div>
 
                 {/* RIGHT COLUMN: PRISON & OMEGA FRIDGE */}
-                <div id="guide-bunker-right" className={`${mobileBunkerTab === 'PRISON' ? 'flex' : 'hidden lg:flex'} lg:col-span-3 lg:border-l border-cyan-900/60 bg-slate-900/25 flex-col h-full min-h-0 min-w-0 overflow-y-auto lg:overflow-hidden`}>
-                    <div className="p-4 border-b border-cyan-900/60 flex-1 min-h-0 flex flex-col bg-slate-950/35">
+                <div id="guide-bunker-right" className={`${mobileBunkerTab === 'PRISON' ? 'flex' : 'hidden lg:flex'} lg:col-span-3 lg:border-l border-cyan-900/60 bg-slate-900/25 flex-col h-full min-h-0 min-w-0 overflow-y-auto lg:overflow-hidden pb-6 lg:pb-0`}>
+                    <div className="p-4 border-b border-cyan-900/60 shrink-0 lg:shrink lg:flex-1 lg:min-h-0 flex flex-col bg-slate-950/35">
                         <div className="flex items-center justify-between gap-2 shrink-0">
                             <div className="min-w-0">
                                 <div className="text-[10px] font-black uppercase tracking-[0.2em] text-fuchsia-400 truncate">
@@ -923,7 +923,7 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                             </button>
                         </div>
 
-                        <div className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1 space-y-2.5 scrollbar-thin scrollbar-thumb-fuchsia-900">
+                        <div className="mt-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto pr-1 space-y-2.5 scrollbar-thin scrollbar-thumb-fuchsia-900">
                             {capturedHeroes.length > 0 ? (
                                 capturedHeroes.map((hero) => {
                                     const isAlivePlayer = playerAlignment === 'ALIVE';
@@ -1125,13 +1125,22 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                     aria-label={selectedHero.alias}
                 >
                     <div
-                        className={`border-2 ${playerAlignment === 'ZOMBIE' ? 'border-lime-500/80 shadow-lime-900/30' : 'border-cyan-500/80 shadow-cyan-900/30'} w-full max-w-6xl max-h-[90vh] shadow-[0_0_80px_rgba(0,0,0,0.9)] flex flex-col md:flex-row overflow-hidden relative rounded-sm`}
+                        className={`border-2 ${playerAlignment === 'ZOMBIE' ? 'border-lime-500/80 shadow-lime-900/30' : 'border-cyan-500/80 shadow-cyan-900/30'} w-full max-w-6xl max-h-[92dvh] shadow-[0_0_80px_rgba(0,0,0,0.9)] flex flex-col md:flex-row overflow-y-auto md:overflow-hidden overscroll-contain relative rounded-sm`}
                         style={{ backgroundColor: '#0b1220' }}
                         onClick={e => e.stopPropagation()}
                     >
 
+                        {/* Mobile sticky close button so user can always exit dossier cleanly */}
+                        <button
+                            type="button"
+                            onClick={() => setSelectedHeroId(null)}
+                            className="md:hidden fixed top-5 right-5 z-[1010] px-3 py-1.5 border border-red-500/80 bg-slate-950/95 text-red-300 text-xs font-mono font-black uppercase tracking-widest shadow-xl rounded-sm"
+                        >
+                            ✕ {isSpanishLanguage(language) ? 'CERRAR' : 'CLOSE'}
+                        </button>
+
                         {/* LEFT: PORTRAIT & SCANNER */}
-                        <div className="w-full md:w-[32%] h-56 md:h-auto relative border-b md:border-b-0 md:border-r border-slate-800 shrink-0 overflow-hidden bg-slate-950">
+                        <div className="w-full md:w-[32%] h-44 sm:h-52 md:h-auto relative border-b md:border-b-0 md:border-r border-slate-800 shrink-0 overflow-hidden bg-slate-950">
                             <img src={selectedHeroImageUrl} className="w-full h-full object-cover object-top filter contrast-105 brightness-95" referrerPolicy="no-referrer" alt={selectedHero.alias} />
 
                             {/* SCANNING BEAM */}
@@ -1154,7 +1163,7 @@ export const BunkerInterior: React.FC<BunkerInteriorProps> = ({
                         </div>
 
                         {/* RIGHT: BIOMETRICS & REPORT */}
-                        <div className="flex-1 p-5 md:p-6 relative overflow-y-auto flex flex-col min-h-0 scrollbar-thin scrollbar-thumb-cyan-900" style={{ backgroundColor: '#090f1d' }}>
+                        <div className="flex-1 p-4 sm:p-5 md:p-6 relative md:overflow-y-auto flex flex-col md:min-h-0 scrollbar-thin scrollbar-thumb-cyan-900" style={{ backgroundColor: '#090f1d' }}>
                             <div className="flex items-center justify-between gap-4 border-b border-slate-800 pb-3 mb-3.5 shrink-0">
                                 <div className="flex flex-wrap items-center gap-2.5">
                                     <span className="text-[10px] font-black uppercase tracking-[0.26em] text-cyan-400">{heroDossierUi.combatProfile}</span>
