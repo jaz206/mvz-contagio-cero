@@ -150,6 +150,36 @@ export const RulesQuickRefModal: React.FC<RulesQuickRefModalProps> = ({
                                     <li><strong className="text-white">2.ª caída (Irreversible):</strong> Su cuerpo rechaza el Suero Omega y queda <strong>Zombi para siempre</strong>.</li>
                                 </ul>
                             </section>
+
+                            <section className="md:col-span-2 p-4 bg-slate-950/75 border border-cyan-500/45 rounded-sm space-y-2.5">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <h3 className="text-xs font-mono font-black uppercase tracking-[0.2em] text-cyan-300">
+                                        {language === 'es' ? 'Ejemplo Paso a Paso de Agarre (Cap. América Z · Res 3 → 6 Fichas)' : 'Step-by-Step Grab Example (Zombie Cap · Toughness 3 → 6 Tokens)'}
+                                    </h3>
+                                    <span className="text-[9.5px] font-mono text-slate-400 uppercase">COOPERATIVO EN MISMA FASE</span>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-[11px] text-slate-300 leading-snug">
+                                    <div className="p-2.5 bg-slate-900/80 border border-cyan-900/60 rounded-sm">
+                                        <div className="text-[10px] font-mono font-black text-cyan-300 mb-1">1. SPIDEY (3/6)</div>
+                                        Gasta 1 Acción de Agarre en Zona A (Alcance 0). Saca 3 impactos → coloca <strong>3 fichas</strong> (sin dañar).
+                                    </div>
+                                    <div className="p-2.5 bg-slate-900/80 border border-emerald-900/60 rounded-sm">
+                                        <div className="text-[10px] font-mono font-black text-emerald-300 mb-1">2. PANTHER (6/6)</div>
+                                        En la misma Fase entra y suma +3 impactos → <strong>6/6 ¡Capturado!</strong> Gana <strong>+2 PX</strong> y lo carga en su hueco civil.
+                                    </div>
+                                    <div className="p-2.5 bg-slate-900/80 border border-amber-900/60 rounded-sm">
+                                        <div className="text-[10px] font-mono font-black text-amber-300 mb-1">3. 1D6 Y RELEVO</div>
+                                        Inicio Fase Enemigos: tira <strong>1d6</strong> (1 = 1 Herida). En su turno gasta <strong>1 Acción</strong> para pasarlo a Thor en su Zona.
+                                    </div>
+                                    <div className="p-2.5 bg-slate-900/80 border border-sky-900/60 rounded-sm">
+                                        <div className="text-[10px] font-mono font-black text-sky-300 mb-1">4. EXIT → BÚNKER</div>
+                                        Salen por <strong>EXIT</strong> con él → entra a la Cárcel ARGUS. Allí <strong>1 Vial Omega</strong> lo cura y lo une a AESIR.
+                                    </div>
+                                </div>
+                                <div className="text-[10.5px] text-slate-400 leading-relaxed border-t border-slate-800 pt-2">
+                                    <strong className="text-slate-200">FAQ rápido:</strong> No aplicable a Jefes Únicos (Fisk, Magneto, Doom), Silver Surfer ni Apóstoles sin ficha jugable. Si faltan fichas al cerrar la Fase se zafa y se retiran todas. Si el portador cae a 0 HP, el prisionero queda suelto en esa Zona.
+                                </div>
+                            </section>
                         </div>
                     )}
 
