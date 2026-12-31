@@ -120,7 +120,7 @@ export const IntroSequence: React.FC<IntroSequenceProps> = ({ language, onComple
     const isLastSlide = currentIndex === localizedSlides.length - 1;
 
     return (
-        <div className="fixed inset-0 z-[100] flex flex-col overflow-hidden bg-slate-950 font-sans md:flex-row">
+        <div className="fixed inset-0 h-[100dvh] z-[100] flex flex-col overflow-hidden bg-slate-950 font-sans md:flex-row">
             {/* Lightweight CSS Ambient Glow (avoids decoding large animated GIFs twice under blur-3xl) */}
             <div
                 className="absolute inset-0 z-0 pointer-events-none"
@@ -135,7 +135,7 @@ export const IntroSequence: React.FC<IntroSequenceProps> = ({ language, onComple
             <div className="absolute inset-0 z-[40] pointer-events-none bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.2)_50%)] bg-[length:100%_4px]" />
 
             {/* Left Visual Feed */}
-            <div className="relative z-10 flex h-[48vh] flex-1 items-center justify-center border-b border-slate-800 bg-slate-950/60 p-4 backdrop-blur-sm md:h-auto md:border-b-0 md:border-r md:p-10">
+            <div className="relative z-10 flex h-[34dvh] sm:h-[40dvh] shrink-0 items-center justify-center border-b border-slate-800 bg-slate-950/60 p-3 sm:p-4 backdrop-blur-sm md:h-auto md:flex-1 md:border-b-0 md:border-r md:p-10">
                 <div className={`relative flex h-full w-full max-h-[82vh] max-w-5xl items-center justify-center overflow-hidden border bg-black p-1.5 shadow-[0_0_50px_rgba(0,0,0,0.7)] ${borderColor}`}>
                     <div className={`absolute left-0 top-0 z-20 h-4 w-4 border-l-2 border-t-2 ${borderColor}`} />
                     <div className={`absolute right-0 top-0 z-20 h-4 w-4 border-r-2 border-t-2 ${borderColor}`} />
@@ -174,8 +174,8 @@ export const IntroSequence: React.FC<IntroSequenceProps> = ({ language, onComple
             </div>
 
             {/* Right Narrative Terminal */}
-            <div className="relative z-20 flex w-full flex-col border-l border-slate-800 bg-slate-950/95 shadow-2xl md:w-[460px]">
-                <div className={`border-b border-slate-800 px-6 py-5 ${bgColor}`}>
+            <div className="relative z-20 flex flex-1 min-h-0 w-full flex-col border-l border-slate-800 bg-slate-950/95 shadow-2xl md:flex-none md:w-[460px]">
+                <div className={`shrink-0 border-b border-slate-800 px-4 sm:px-6 py-3.5 sm:py-5 ${bgColor}`}>
                     <div className="mb-3 flex items-center justify-between gap-2">
                         <div>
                             <div className="text-[9px] font-mono font-bold uppercase tracking-[0.3em] text-slate-400">
@@ -210,7 +210,7 @@ export const IntroSequence: React.FC<IntroSequenceProps> = ({ language, onComple
                 </div>
 
                 <div
-                    className="relative flex-1 overflow-y-auto p-6 md:p-7 cursor-pointer scrollbar-thin scrollbar-thumb-cyan-900"
+                    className="relative flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 md:p-7 cursor-pointer scrollbar-thin scrollbar-thumb-cyan-900"
                     onClick={() => { if (isStillTyping) setSkipTyping(true); }}
                     title={isStillTyping ? (isEs ? 'Haz clic para mostrar el texto completo' : 'Click to show full text') : undefined}
                 >
@@ -240,7 +240,7 @@ export const IntroSequence: React.FC<IntroSequenceProps> = ({ language, onComple
                     )}
                 </div>
 
-                <div className="border-t border-slate-800 bg-slate-950/90 p-5 flex items-center gap-3">
+                <div className="shrink-0 border-t border-slate-800 bg-slate-950/95 p-3.5 sm:p-5 flex items-center gap-3 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
                     <button
                         type="button"
                         onClick={handlePrev}
