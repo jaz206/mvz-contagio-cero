@@ -444,7 +444,8 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
     );
 
     const step1Complete = ownedExpansions.size > 0;
-    const step2Complete = selectedHeroes.length === 6;
+    const targetSquadSize = coreOnlySelected && !isZombie ? 4 : 6;
+    const step2Complete = selectedHeroes.length >= targetSquadSize;
     const step3Ready = selectedHeroes.length > 0;
 
     const renderExpansionItem = (exp: typeof GAME_EXPANSIONS[number], isCoreBox = false) => {

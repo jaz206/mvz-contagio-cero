@@ -11,7 +11,7 @@ interface RulesQuickRefModalProps {
     hasGalactusExpansion?: boolean;
 }
 
-type RulesTab = 'CORE' | 'FISK' | 'MAGNETO' | 'DOOM' | 'COSMIC';
+type RulesTab = 'CORE' | 'SETUP' | 'FISK' | 'MAGNETO' | 'DOOM' | 'COSMIC';
 
 /**
  * Interactive tabletop quick-reference modal for Contagio Cero house rules
@@ -41,6 +41,7 @@ export const RulesQuickRefModal: React.FC<RulesQuickRefModalProps> = ({
 
     const tabs: { id: RulesTab; label: string; accent: string }[] = [
         { id: 'CORE', label: language === 'es' ? 'REGLAS BASE' : 'CORE RULES', accent: 'border-cyan-400 text-cyan-300 bg-cyan-950/50' },
+        { id: 'SETUP', label: language === 'es' ? 'CAJA BASE / EXTRAS' : 'CORE BOX / EXTRAS', accent: 'border-emerald-400 text-emerald-300 bg-emerald-950/50' },
         { id: 'FISK', label: 'FISK (NE)', accent: 'border-purple-400 text-purple-300 bg-purple-950/50' },
         { id: 'MAGNETO', label: 'MAGNETO (O)', accent: 'border-red-400 text-red-300 bg-red-950/50' },
         { id: 'DOOM', label: 'DOOM (SE)', accent: 'border-sky-400 text-sky-300 bg-sky-950/50' },
@@ -132,7 +133,7 @@ export const RulesQuickRefModal: React.FC<RulesQuickRefModalProps> = ({
                                 <ul className="space-y-1.5 text-xs text-slate-300 leading-relaxed">
                                     <li><strong className="text-white">Stock irrepetible:</strong> Solo existen <strong>15 Viales del Suero Omega</strong> en toda la campaña.</li>
                                     <li><strong className="text-white">Reparto oficial:</strong> <span className="font-mono text-emerald-300">1</span> Prólogo + <span className="font-mono text-purple-300">3</span> Fisk + <span className="font-mono text-red-300">3</span> Magneto + <span className="font-mono text-sky-300">4</span> Doom + <span className="font-mono text-cyan-300">4</span> Bases S.H.I.E.L.D. = <strong>15</strong>.</li>
-                                    <li><strong className="text-white">Uso en Búnker:</strong> 1 Vial cura a 1 prisionero capturado o financia un Rastreo Cerebro.</li>
+                                    <li><strong className="text-white">Uso en Búnker:</strong> 1 Vial cura a 1 prisionero capturado. Ritual Paciente Cero (Hulk): requiere <strong>3 Viales</strong>.</li>
                                 </ul>
                             </section>
 
@@ -145,6 +146,56 @@ export const RulesQuickRefModal: React.FC<RulesQuickRefModalProps> = ({
                                     <li><strong className="text-white">1.ª caída (Recuperable):</strong> Sale del roster y entra al mazo enemigo como Zombi. Puede recapturarse y curarse <strong>1 sola vez</strong>.</li>
                                     <li><strong className="text-white">2.ª caída (Irreversible):</strong> Su cuerpo rechaza el Suero Omega y queda <strong>Zombi para siempre</strong>.</li>
                                 </ul>
+                            </section>
+                        </div>
+                    )}
+
+                    {activeTab === 'SETUP' && (
+                        <div className="space-y-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <section className="p-4 bg-emerald-950/20 border border-emerald-700/50 rounded-sm space-y-2">
+                                    <h3 className="text-xs font-mono font-black uppercase tracking-[0.2em] text-emerald-300">
+                                        {language === 'es' ? '1. Jugar SOLO con la Caja Base' : '1. Playing with Core Box ONLY'}
+                                    </h3>
+                                    <ul className="space-y-1.5 text-xs text-slate-300 leading-relaxed">
+                                        <li><strong className="text-white">Losetas 100% Caja Base:</strong> Todas las 30 misiones usan únicamente las 9 losetas (1R–9V) de <em>Marvel Zombies: A Zombicide Game</em>.</li>
+                                        <li><strong className="text-white">Escuadrón inicial (4 Héroes):</strong> Arrancas con <strong>Black Panther, Ms. Marvel, Spider-Man y Thor</strong> (Strange y Scarlet Witch se desbloquean por historia). Con <em>X-Men Resistance</em> eliges hasta 6.</li>
+                                        <li><strong className="text-white">Escáner Biométrico:</strong> Marca solo <code>Core Box</code>; los zombis sorteados saldrán solo de tu caja. Si se agotan los vivos rescatables, usa un Transeúnte Aliado.</li>
+                                    </ul>
+                                </section>
+
+                                <section className="p-4 bg-cyan-950/20 border border-cyan-700/50 rounded-sm space-y-2">
+                                    <h3 className="text-xs font-mono font-black uppercase tracking-[0.2em] text-cyan-300">
+                                        {language === 'es' ? '2. Expansiones Oficiales y Extras' : '2. Official Expansions & Extras'}
+                                    </h3>
+                                    <ul className="space-y-1.5 text-xs text-slate-300 leading-relaxed">
+                                        <li><strong className="text-white">Expansiones Oficiales:</strong> Marca las cajas que posees en el selector ARGUS. La Web amplía el Escuadrón AESIR, el Escáner Biométrico y activa <strong>Silver Surfer → Galactus</strong> si tienes Galactus.</li>
+                                        <li><strong className="text-white">Módulos Opcionales (3D / Custom):</strong> Próximamente <strong>Doom Bots de Latveria</strong> (módulo extra opcional para Doomsberg <code>MHD1–MHD4</code> con tarjeta de enemigo y mini-mazo de Aparición imprimible).</li>
+                                    </ul>
+                                </section>
+                            </div>
+
+                            <section className="p-4 bg-slate-900/70 border border-slate-700/70 rounded-sm space-y-2.5">
+                                <h3 className="text-xs font-mono font-black uppercase tracking-[0.2em] text-amber-300">
+                                    {language === 'es' ? '3. Tabla de Proxies (Solo Caja Base)' : '3. Core Box Proxy Reference'}
+                                </h3>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300">
+                                    <div className="p-2.5 bg-slate-950/60 border border-slate-800 rounded-sm">
+                                        <span className="font-mono text-emerald-300 font-bold">Hulk · Scarlet Witch · Strange:</span> Ya incluidos en Caja Base.
+                                    </div>
+                                    <div className="p-2.5 bg-slate-950/60 border border-slate-800 rounded-sm">
+                                        <span className="font-mono text-purple-300 font-bold">Wilson Fisk (MHK2):</span> Bruto destacado o Hulk Zombi + Hoja de Jefe.
+                                    </div>
+                                    <div className="p-2.5 bg-slate-950/60 border border-slate-800 rounded-sm">
+                                        <span className="font-mono text-red-300 font-bold">Magneto (MHMM2):</span> Captain America Zombi o Iron Man Zombi + Hoja de Jefe.
+                                    </div>
+                                    <div className="p-2.5 bg-slate-950/60 border border-slate-800 rounded-sm">
+                                        <span className="font-mono text-sky-300 font-bold">Doctor Doom (MHD1–MHD4):</span> Iron Man Zombi + Hoja Progresiva I–IV.
+                                    </div>
+                                    <div className="p-2.5 bg-slate-950/60 border border-slate-800 rounded-sm sm:col-span-2">
+                                        <span className="font-mono text-amber-300 font-bold">Lugartenientes (Kraven · Electro · Mysterio · Emma · Bestia):</span> Cualquier Héroe Zombi libre de Caja Base (Deadpool, Capt. Marvel, Wasp…) usando el perfil de la misión.
+                                    </div>
+                                </div>
                             </section>
                         </div>
                     )}
