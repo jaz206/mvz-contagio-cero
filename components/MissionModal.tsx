@@ -36,6 +36,8 @@ interface MissionModalProps {
     onDeployBiometrics?: (missionId: string, forceReroll?: boolean) => void;
     /** Reveals a hidden biometric slot (e.g. SH04 Green Token). */
     onRevealBiometricSlot?: (missionId: string, slotId: string) => void;
+    /** True when the optional 3D Doom Bots of Latveria module is enabled in ownedExpansions. */
+    hasDoomBotsModule?: boolean;
 }
 
 type ModalTab = 'BRIEFING' | 'SETUP' | 'OUTCOME';
@@ -76,7 +78,8 @@ export const MissionModal: React.FC<MissionModalProps> = ({
     hasBiometricSlots = false,
     biometricAssignment,
     onDeployBiometrics,
-    onRevealBiometricSlot
+    onRevealBiometricSlot,
+    hasDoomBotsModule = false
 }) => {
     const [reporting, setReporting] = useState(false);
     const [reportSuccess, setReportSuccess] = useState(false);
@@ -612,6 +615,19 @@ export const MissionModal: React.FC<MissionModalProps> = ({
                             {campaignChoices.mhm4WandaOutcome === 'CAPTURED'
                                 ? (language === 'es' ? '✦ ECO DE MHM4: Wanda fue capturada viva y enviada a ARGUS — el último susurro de Magneto reflejará que su hija sigue con vida.' : '✦ MHM4 ECHO: Wanda was captured alive — Magneto\'s final whisper reflects that she still lives.')
                                 : (language === 'es' ? '✦ ECO DE MHM4: Wanda cayó en Oregón — el último susurro de Magneto en el altar se quebrará en culpa.' : '✦ MHM4 ECHO: Wanda fell in Oregon — Magneto\'s final whisper breaks in guilt.')}
+                        </div>
+                    )}
+
+                    {!showOutcome && hasDoomBotsModule && ['m_mhd1', 'm_mhd2', 'm_mhd3', 'm_mhd4', 'm_sh07', 'm_sh08', 'm_sh09'].includes(mission.id) && (
+                        <div className="mb-4 px-3.5 py-2.5 border border-emerald-400/70 bg-emerald-950/35 rounded-sm text-[11px] font-mono text-emerald-100 space-y-1">
+                            <div className="font-black tracking-wider text-emerald-300 uppercase">
+                                🤖 {language === 'es' ? 'MÓDULO EXTRA ACTIVO // DOOM BOTS DE LATVERIA' : 'OPTIONAL MODULE ACTIVE // DOOM BOTS OF LATVERIA'}
+                            </div>
+                            <p className="text-slate-200 leading-relaxed">
+                                {language === 'es'
+                                    ? 'Baraja las 6 Cartas de Aparición de Doom Bots (DB-01 a DB-06) en el Mazo de Aparición (6–8 minis). Perfil: 1 Acc · Res 2 · Rayo Repulsor Alcance 0–1 (1 Herida) · +2 PX · Escudo Doombot en Zona de Doom.'
+                                    : 'Shuffle the 6 Doom Bot Spawn Cards (DB-01 to DB-06) into the Spawn Deck (6–8 minis). Profile: 1 Act · Toughness 2 · Repulsor Beam Range 0–1 (1 Wound) · +2 XP · Doombot Shield in Doom\'s Zone.'}
+                            </p>
                         </div>
                     )}
 

@@ -9,6 +9,8 @@ interface RulesQuickRefModalProps {
     omegaCylinders: number;
     /** When true, exposes the conditional COSMIC tab for Silver Surfer & Galactus tabletop rules. */
     hasGalactusExpansion?: boolean;
+    /** When true, highlights the optional Doom Bots of Latveria module as active. */
+    hasDoomBotsModule?: boolean;
 }
 
 type RulesTab = 'CORE' | 'SETUP' | 'FISK' | 'MAGNETO' | 'DOOM' | 'COSMIC';
@@ -24,7 +26,8 @@ export const RulesQuickRefModal: React.FC<RulesQuickRefModalProps> = ({
     language,
     totalVialsFound,
     omegaCylinders,
-    hasGalactusExpansion = false
+    hasGalactusExpansion = false,
+    hasDoomBotsModule = false
 }) => {
     const [activeTab, setActiveTab] = useState<RulesTab>('CORE');
 
@@ -170,10 +173,30 @@ export const RulesQuickRefModal: React.FC<RulesQuickRefModalProps> = ({
                                     </h3>
                                     <ul className="space-y-1.5 text-xs text-slate-300 leading-relaxed">
                                         <li><strong className="text-white">Expansiones Oficiales:</strong> Marca las cajas que posees en el selector ARGUS. La Web amplía el Escuadrón AESIR, el Escáner Biométrico y activa <strong>Silver Surfer → Galactus</strong> si tienes Galactus.</li>
-                                        <li><strong className="text-white">Módulos Opcionales (3D / Custom):</strong> Próximamente <strong>Doom Bots de Latveria</strong> (módulo extra opcional para Doomsberg <code>MHD1–MHD4</code> con tarjeta de enemigo y mini-mazo de Aparición imprimible).</li>
+                                        <li><strong className="text-white">Módulos Opcionales (3D / Custom):</strong> Activa <strong>Doom Bots de Latveria</strong> en el selector de expansiones para desplegar su mini-mazo de 6 cartas en todo el reino de Doomsberg (<code>MHD1–MHD4</code> y <code>SH07–SH09</code>).</li>
                                     </ul>
                                 </section>
                             </div>
+
+                            <section className={`p-4 rounded-sm space-y-2.5 border ${hasDoomBotsModule ? 'bg-emerald-950/30 border-emerald-400/70' : 'bg-slate-900/70 border-slate-700/70'}`}>
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <h3 className="text-xs font-mono font-black uppercase tracking-[0.2em] text-emerald-300">
+                                        🤖 {language === 'es' ? 'Módulo Opcional: Doom Bots de Latveria (MHD1–MHD4 · SH07–SH09)' : 'Optional Module: Doom Bots of Latveria (MHD1–MHD4 · SH07–SH09)'}
+                                    </h3>
+                                    <span className={`px-2 py-0.5 text-[9px] font-mono font-black uppercase border rounded-sm ${hasDoomBotsModule ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200' : 'border-slate-600 bg-slate-950/60 text-slate-400'}`}>
+                                        {hasDoomBotsModule ? (language === 'es' ? 'ACTIVO EN TU CAMPAÑA' : 'ACTIVE') : (language === 'es' ? 'OPCIONAL (6–8 MINIS)' : 'OPTIONAL (6–8 MINIS)')}
+                                    </span>
+                                </div>
+                                <p className="text-xs text-slate-300 leading-relaxed">
+                                    <strong className="text-white">Perfil Unificado:</strong> 1 Acción · <strong className="text-emerald-300">Res 2</strong> · <strong className="text-cyan-300">Rayo Repulsor Alcance 0–1</strong> (1 Herida) · <strong className="text-amber-300">+2 PX</strong>. Prioridad: 1. Brutos/Doom Bots. En Zona de Doom actúan como <strong>Escudo Doombot</strong> (y en <code>MHD2–MHD4</code> explotan con 5–6 al morir). Si faltan minis al aparecer: Activación Extra de todos los Doom Bots.
+                                </p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] font-mono text-slate-300">
+                                    <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-emerald-300">DB-01/02 Patrulla (×2):</strong> Az 1 · Am 1 · Na 2 · Ro 2</div>
+                                    <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-emerald-300">DB-03/04 Repulsor (×2):</strong> Az 1 · Am 2 · Na 2 · Ro 3</div>
+                                    <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-emerald-300">DB-05 Escolta (×1):</strong> Az 1 · Am 1(+1 Doom) · Na 2(+1) · Ro 2(+2)</div>
+                                    <div className="p-2 bg-slate-950/60 border border-slate-800 rounded-sm"><strong className="text-amber-300">DB-06 Protocolo (×1):</strong> Az 1 · Am/Na/Ro ¡Activación Extra!</div>
+                                </div>
+                            </section>
 
                             <section className="p-4 bg-slate-900/70 border border-slate-700/70 rounded-sm space-y-2.5">
                                 <h3 className="text-xs font-mono font-black uppercase tracking-[0.2em] text-amber-300">

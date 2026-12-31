@@ -253,6 +253,7 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                     biometricAssignment={state.missionBiometrics[state.selectedMission.id]}
                     onDeployBiometrics={actions.handleDeployMissionBiometrics}
                     onRevealBiometricSlot={actions.handleRevealBiometricSlot}
+                    hasDoomBotsModule={state.ownedExpansions.has('doombots_3d')}
                     isEditorMode={state.isEditorMode && !publishedPreviewMode}
                     onEdit={canEditMissions ? (mission) => {
                         actions.setMissionToEdit(mission);
@@ -279,6 +280,7 @@ const GameLayout: React.FC<{ children: React.ReactNode; publishedPreviewMode?: b
                 totalVialsFound={state.totalVialsFound}
                 omegaCylinders={state.omegaCylinders}
                 hasGalactusExpansion={state.ownedExpansions.has('galactus')}
+                hasDoomBotsModule={state.ownedExpansions.has('doombots_3d')}
             />
 
             <TabletopUtilityDrawer

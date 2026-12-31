@@ -255,5 +255,11 @@ export const GAME_EXPANSIONS: GameExpansion[] = [
             createHero('sg_z_wintersoldier', 'Bucky Barnes', 'WINTER SOLDIER (Z)', 'SCOUT', 'Soldado.', GENERIC_IMG, {s:7, a:8, i:6}),
             createHero('sg_z_wolverine', 'Logan', 'WOLVERINE (Z)', 'BRAWLER', 'Garras.', GENERIC_IMG, {s:8, a:8, i:6})
         ]
+    },
+    {
+        id: 'doombots_3d',
+        name: 'Módulo Extra (3D): Doom Bots de Latveria',
+        heroes: [],
+        zombieHeroes: []
     }
 ];
