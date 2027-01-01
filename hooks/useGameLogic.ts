@@ -414,7 +414,7 @@ export const useGameLogic = () => {
     const [storyConfig, setStoryConfig] = useState<StoryConfig>(getDefaultStoryConfig());
     const [expandedZones, setExpandedZones] = useState<Set<string>>(new Set(['kingpin', 'magneto', 'hulk', 'doom', 'neutral']));
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-    const [ownedExpansions, setOwnedExpansions] = useState<Set<string>>(new Set(['core_box']));
+    const [ownedExpansions, setOwnedExpansions] = useState<Set<string>>(new Set(['core_box', 'xmen_resistance']));
     const [showExpansionConfig, setShowExpansionConfig] = useState(false);
     const previousControlledZonesRef = useRef<Record<'magneto' | 'kingpin' | 'hulk' | 'doom', boolean>>({
         magneto: false,
@@ -948,7 +948,7 @@ export const useGameLogic = () => {
         if (select) {
             updateOwnedExpansions(new Set(GAME_EXPANSIONS.map((item) => item.id)));
         } else {
-            updateOwnedExpansions(new Set(['core_box']));
+            updateOwnedExpansions(new Set(['core_box', 'xmen_resistance']));
         }
     };
 

@@ -421,16 +421,19 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
         []
     );
 
-    const coreExpansion = useMemo(
-        () => GAME_EXPANSIONS.find((e) => e.id === 'core_box') || GAME_EXPANSIONS[0],
+    const coreExpansions = useMemo(
+        () => GAME_EXPANSIONS.filter((e) => e.id === 'core_box' || e.id === 'xmen_resistance'),
         []
     );
     const extraExpansions = useMemo(
-        () => GAME_EXPANSIONS.filter((e) => e.id !== coreExpansion.id),
-        [coreExpansion.id]
+        () => GAME_EXPANSIONS.filter((e) => e.id !== 'core_box' && e.id !== 'xmen_resistance'),
+        []
     );
     const allExpansionsSelected = ownedExpansions.size >= GAME_EXPANSIONS.length;
-    const coreOnlySelected = ownedExpansions.size === 1 && ownedExpansions.has('core_box');
+    const coreOnlySelected =
+        ownedExpansions.size === 2 &&
+        ownedExpansions.has('core_box') &&
+        ownedExpansions.has('xmen_resistance');
     const totalOwnedAlignmentHeroes = useMemo(
         () => GAME_EXPANSIONS.reduce((acc, exp) => {
             if (!ownedExpansions.has(exp.id)) return acc;
@@ -444,7 +447,7 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
     );
 
     const step1Complete = ownedExpansions.size > 0;
-    const targetSquadSize = coreOnlySelected && !isZombie ? 4 : 6;
+    const targetSquadSize = 6;
     const step2Complete = selectedHeroes.length >= targetSquadSize;
     const step3Ready = selectedHeroes.length > 0;
 
@@ -1056,7 +1059,7 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                                         : 'border-slate-700/80 bg-slate-900/70 text-slate-400 hover:border-slate-500 hover:text-white'
                                 }`}
                             >
-                                {isEs ? 'SOLO BASE' : 'CORE ONLY'}
+                                {isEs ? '2 CAJAS BASE' : '2 CORE BOXES'}
                             </button>
                         </div>
                     </div>
@@ -1064,9 +1067,9 @@ export const ExpansionSelector: React.FC<ExpansionSelectorProps> = ({
                     <div className="flex-1 overflow-y-auto p-2.5 space-y-3 scrollbar-thin scrollbar-thumb-slate-700">
                         <div className="space-y-1.5">
                             <div className="px-1 text-[8.5px] font-black uppercase tracking-[0.22em] text-slate-500">
-                                {isEs ? 'CAJA BASE' : 'CORE BOX'}
+                                {isEs ? 'CAJAS BASE (2)' : 'CORE BOXES (2)'}
                             </div>
-                            {renderExpansionItem(coreExpansion, true)}
+                            {coreExpansions.map((exp) => renderExpansionItem(exp, true))}
                         </div>
 
                         <div className="space-y-1.5">
