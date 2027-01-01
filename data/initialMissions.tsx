@@ -74,7 +74,7 @@ export const getInitialMissions = (t: any): Mission[] => [
         ],
         specialRules: [
             'Conmoción Cerebral (Ronda 1): -1 Acción y sin generar ni gastar Poder durante la Ronda 1.',
-            'Black Widow (Escolta Táctica, 3 HP): Acompaña automáticamente al Héroe escolta (relevo gratis en misma Zona; no ocupa hueco). Apoyo de Fuego: 1 vez/ronda en misma Zona que un Héroe, 4+ elimina 1 Caminante adyacente. 0 Salud = derrota inmediata.',
+            'Black Widow (Escolta Táctica, 3 HP): Acompaña automáticamente al Héroe escolta (relevo gratis en misma Zona; no ocupa hueco). Apoyo de Fuego: 1 vez/ronda en misma Zona que un Héroe, 4+ elimina 1 Caminante adyacente. 0 Salud = derrota inmediata. Si un jugador elige a Black Widow como Héroe jugable: no se coloca el Transeúnte de Combate ni se aplica Apoyo de Fuego; la propia jugadora cumple su rol narrativo y debe llegar viva a EXIT (si cae a 0 Salud, derrota inmediata).',
             'Protocolo de Rescate (Punto A): Si el Héroe Zombi del Punto A muere, derrota inmediata. Captura con Agarre (1 Acción a Alcance 0, umbral Res × 2 = 6 fichas); traslado con Riesgo de Mordisco (1 en 1d6 al inicio de Fase de Enemigos → 1 Herida).',
             'Segunda Oportunidad: Un Héroe a 0 Salud pasa a Zombi recuperable 1 vez; la misión continúa mientras quede al menos 1 Héroe vivo.'
         ],
